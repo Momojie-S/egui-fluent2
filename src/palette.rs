@@ -1,0 +1,153 @@
+//! 设计 token 与手绘位取色（SPEC §3）。
+//!
+//! 手绘位取色唯一入口 [`palette()`]：每帧传 `ctx.theme()`（crate 级铁律 1）。
+
+use egui::{Color32, Theme};
+
+/// Win11 Fluent 色板：字段即实现验收标准（SPEC §3 token 表）。
+///
+/// - `pressed_bg` = hover 再深一档（Fluent Subtle Tertiary 档，交互反馈定稿）
+/// - `selected_bg` = Win11 ListView 选中淡底（accent 叠 panel_bg 的定值，非运行时派生）
+/// - `danger_press` = 标题栏 ✕ hover 红（Win11 close，深浅同值）
+pub struct Palette {
+    pub window_bg: Color32,
+    pub panel_bg: Color32,
+    /// 下沉层（TextEdit/滚动条）
+    pub input_bg: Color32,
+    pub hover_bg: Color32,
+    pub pressed_bg: Color32,
+    pub selected_bg: Color32,
+    pub border_default: Color32,
+    pub border_focus: Color32,
+    /// 分隔线/缩进线
+    pub border_strong: Color32,
+    pub text_primary: Color32,
+    pub text_secondary: Color32,
+    /// 占位/空态等弱化手绘文字（egui 禁用态走 disabled_alpha，无独立槽位）
+    pub text_muted: Color32,
+    /// Win11 系统强调蓝（深色 #0078D4 / 浅色 #005FB8）
+    pub accent: Color32,
+    /// accent 底上的反白文字（filled_button / 选中态文字）
+    pub accent_fg: Color32,
+    pub success: Color32,
+    pub warning: Color32,
+    pub danger: Color32,
+    /// 标题栏 ✕ hover 红（Win11 close，深浅同值 #C42B1C）
+    pub danger_press: Color32,
+    pub faint_bg: Color32,
+    pub code_bg: Color32,
+}
+
+const fn rgb(r: u8, g: u8, b: u8) -> Color32 {
+    Color32::from_rgb(r, g, b)
+}
+
+/// 深色主题（默认）：Win11 深色分层 + 系统强调蓝
+pub const DARK: Palette = Palette {
+    window_bg: rgb(0x17, 0x18, 0x1A),
+    panel_bg: rgb(0x1D, 0x1F, 0x22),
+    input_bg: rgb(0x13, 0x14, 0x16),
+    hover_bg: rgb(0x26, 0x28, 0x2C),
+    pressed_bg: rgb(0x2C, 0x2F, 0x33),
+    // accent #0078D4 以 ~30% 叠加在 panel_bg 上的近似值（Win11 ListView 淡底）
+    selected_bg: rgb(0x1B, 0x33, 0x45),
+    border_default: rgb(0x2C, 0x2F, 0x33),
+    border_focus: rgb(0x3A, 0x3D, 0x42),
+    border_strong: rgb(0x3A, 0x3D, 0x42),
+    text_primary: rgb(0xE8, 0xEA, 0xED),
+    text_secondary: rgb(0x9A, 0xA0, 0xA6),
+    text_muted: rgb(0x5F, 0x63, 0x68),
+    accent: rgb(0x00, 0x78, 0xD4),
+    accent_fg: rgb(0xFF, 0xFF, 0xFF),
+    success: rgb(0x3F, 0xB9, 0x50),
+    warning: rgb(0xD2, 0x99, 0x22),
+    danger: rgb(0xF8, 0x51, 0x49),
+    danger_press: rgb(0xC4, 0x2B, 0x1C),
+    faint_bg: rgb(0x1A, 0x1C, 0x1F),
+    code_bg: rgb(0x1A, 0x1C, 0x1F),
+};
+
+/// 浅色主题：Win11 浅色分层 + 浅色强调蓝 #005FB8
+pub const LIGHT: Palette = Palette {
+    window_bg: rgb(0xF6, 0xF7, 0xF8),
+    panel_bg: rgb(0xFF, 0xFF, 0xFF),
+    input_bg: rgb(0xFF, 0xFF, 0xFF),
+    hover_bg: rgb(0xEC, 0xEE, 0xF0),
+    pressed_bg: rgb(0xE2, 0xE4, 0xE8),
+    // accent #005FB8 以 ~14% 叠加在白面板上的近似值
+    selected_bg: rgb(0xDD, 0xEB, 0xF8),
+    border_default: rgb(0xE1, 0xE3, 0xE6),
+    border_focus: rgb(0xC9, 0xCD, 0xD3),
+    border_strong: rgb(0xD0, 0xD3, 0xD8),
+    text_primary: rgb(0x24, 0x29, 0x2F),
+    text_secondary: rgb(0x57, 0x60, 0x6A),
+    text_muted: rgb(0x6E, 0x77, 0x81),
+    accent: rgb(0x00, 0x5F, 0xB8),
+    accent_fg: rgb(0xFF, 0xFF, 0xFF),
+    success: rgb(0x1A, 0x7F, 0x37),
+    warning: rgb(0x9A, 0x67, 0x00),
+    danger: rgb(0xCF, 0x22, 0x2E),
+    danger_press: rgb(0xC4, 0x2B, 0x1C),
+    faint_bg: rgb(0xF0, 0xF1, 0xF3),
+    code_bg: rgb(0xF0, 0xF1, 0xF3),
+};
+
+/// 手绘位取色唯一入口：**每帧传 `ctx.theme()`**（system 偏好下 OS 深浅切换时
+/// 手绘位跟随），禁止启动时缓存 Theme
+pub fn palette(theme: Theme) -> &'static Palette {
+    match theme {
+        Theme::Dark => &DARK,
+        Theme::Light => &LIGHT,
+    }
+}
+
+/// 两色线性插值（a 向 b 走 t∈[0,1]）；Color32 无内建 mix，手写 u8 插值；
+/// 只支持不透明色——调用处 fill 均为实底
+pub fn mix_colors(a: Color32, b: Color32, t: f32) -> Color32 {
+    let lr = a.r() as f32 + (b.r() as f32 - a.r() as f32) * t;
+    let lg = a.g() as f32 + (b.g() as f32 - a.g() as f32) * t;
+    let lb = a.b() as f32 + (b.b() as f32 - a.b() as f32) * t;
+    Color32::from_rgb(lr as u8, lg as u8, lb as u8)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn t_fluent_tokens() {
+        // SPEC §3：accent 深浅两值、danger_press 深浅同值、选中底随主题派生
+        assert_eq!(DARK.accent, rgb(0x00, 0x78, 0xD4), "深色 accent #0078D4");
+        assert_eq!(LIGHT.accent, rgb(0x00, 0x5F, 0xB8), "浅色 accent #005FB8");
+        assert_eq!(DARK.danger_press, rgb(0xC4, 0x2B, 0x1C), "Win11 close 红");
+        assert_eq!(LIGHT.danger_press, DARK.danger_press, "深浅同值");
+        assert_ne!(DARK.selected_bg, DARK.panel_bg, "选中底与面板底可区分");
+        assert_ne!(LIGHT.selected_bg, LIGHT.panel_bg);
+    }
+
+    #[test]
+    fn t_palette_state_ladders() {
+        // 交互状态档不变量（两主题对称）：hover/pressed/选中/描边/文字均须与底可辨
+        for (name, p) in [("dark", &DARK), ("light", &LIGHT)] {
+            assert_ne!(p.hover_bg, p.panel_bg, "{name}: hover 必须可见");
+            assert_ne!(p.pressed_bg, p.hover_bg, "{name}: pressed 比 hover 深一档");
+            assert_ne!(p.text_primary, p.panel_bg, "{name}: 正文与底可辨");
+            assert_ne!(p.text_secondary, p.panel_bg, "{name}: 次要文字与底可辨");
+            assert_ne!(p.border_default, p.panel_bg, "{name}: 描边划界");
+            assert_ne!(p.faint_bg, p.panel_bg, "{name}: faint 底可辨");
+        }
+    }
+
+    #[test]
+    fn t_mix_colors() {
+        let black = rgb(0, 0, 0);
+        let white = rgb(255, 255, 255);
+        assert_eq!(mix_colors(black, white, 0.0), black, "t=0 → a");
+        assert_eq!(mix_colors(black, white, 1.0), white, "t=1 → b");
+        // 中点：0.5×255 = 127.5 → u8 截断 127
+        assert_eq!(mix_colors(black, white, 0.5).r(), 127);
+        // 同色插值恒等（hover 提亮/压暗混合路径的退化情形）
+        let c = rgb(0x4C, 0x8D, 0xFF);
+        assert_eq!(mix_colors(c, c, 0.5), c);
+    }
+}

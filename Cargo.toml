@@ -1,0 +1,25 @@
+[package]
+name = "egui-fluent2"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "自用 Fluent 2（Windows 11 / WinUI 3）主题与控件子集，实现于 egui 0.37"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+egui = "0.37"
+log = "0.4"
+
+[dev-dependencies]
+# demo 示例窗：与 rust-switchhosts 同渲染器选型（wgpu——glow 在 RDP 会话崩溃，
+# egui #2573）；system_fonts 提供中文兜底
+eframe = { version = "0.37", default-features = false, features = [
+    "wgpu",
+    "default_fonts",
+    "system_fonts",
+] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
