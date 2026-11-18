@@ -1,0 +1,818 @@
+//! button 家族行为断言 A1–A13（40-acceptance §一）与状态快照矩阵 30 张
+//! （filled 8 + icon 8 + flat 6 + caption 8，40-acceptance §二 / 10-ui
+//! 权威矩阵）。
+//!
+//! 确定性来源与 snapshot.rs 相同（内置字体 / allow_missing_glyphs /
+//! with_context_setup / 钉死 pixels_per_point 与主题）。
+//!
+//! 值前置纪律（AGENTS.md §4.4 / 50-plan 值前置块）：断言中的规格值为
+//! tokens.md / 组件页逐字复制，有意与实现常量解耦——值是决策，写法是劳动。
+
+use std::sync::{Mutex, PoisonError};
+
+use egui::FontId;
+use egui_kittest::kittest::{NodeT, Queryable};
+
+/// wgpu 头less 设备并行创建在本机会触发驱动级崩溃（STATUS_ACCESS_VIOLATION，
+/// RDP 会话对并发 GPU 实例敏感）——快照渲染经此锁全局串行；纯断言测试不
+/// 渲染、不受影响。cargo 对不同 test 二进制本就顺序执行，锁只需管住本文件
+/// 内并发。（check_box 先例原样随迁）
+static RENDER_LOCK: Mutex<()> = Mutex::new(());
+
+// ---------------------------------------------------------------------------
+// harness（行为断言）
+// ---------------------------------------------------------------------------
+
+/// filled（enabled 可调）：A1 尺寸 / A9 聚焦
+fn filled_harness(enabled: bool) -> egui_kittest::Harness<'static, bool> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, enabled| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let p = egui_fluent2::palette(ui.ctx().theme());
+                    egui_fluent2::filled_button(ui, "保存", p.accent, *enabled);
+                });
+            },
+            enabled,
+        )
+}
+
+/// disabled filled：state = 点击旗标（resp.clicked() → true；A2 断交互）
+fn disabled_filled_harness() -> egui_kittest::Harness<'static, bool> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, clicked| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let p = egui_fluent2::palette(ui.ctx().theme());
+                    let resp = egui_fluent2::filled_button(ui, "保存", p.accent, false);
+                    if resp.clicked() {
+                        *clicked = true;
+                    }
+                });
+            },
+            false,
+        )
+}
+
+/// icon：state = 点击旗标（A3 命中区 / A4 label / A8 Enter 激活）
+fn icon_harness() -> egui_kittest::Harness<'static, bool> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, clicked| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let resp =
+                        egui_fluent2::icon_button(ui, egui_fluent2::icon::CLOSE, 13.0, "关闭");
+                    if resp.clicked() {
+                        *clicked = true;
+                    }
+                });
+            },
+            false,
+        )
+}
+
+/// flat：state = 点击旗标（A5 轻量档差 / A8 Space 激活）
+fn flat_harness() -> egui_kittest::Harness<'static, bool> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, clicked| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let resp = egui_fluent2::flat_text_button(ui, "取消");
+                    if resp.clicked() {
+                        *clicked = true;
+                    }
+                });
+            },
+            false,
+        )
+}
+
+/// A12 宽度探针：state = 文本 galley 宽（同一字体字号实量，非 Label 撞查询）
+fn width_probe_harness() -> egui_kittest::Harness<'static, f32> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 120.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, text_w| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.scope(|ui| {
+                        // 容器 item_spacing 归零（A12 前置条件，40-acceptance）
+                        ui.style_mut().spacing.item_spacing = egui::Vec2::ZERO;
+                        // 按钮文字的字体 = Style Button 档（proportional 14，
+                        // style.rs 字阶表）——galley 宽度实量
+                        let galley = ui.painter().layout_no_wrap(
+                            "保存".to_owned(),
+                            FontId::proportional(14.0),
+                            egui::Color32::WHITE,
+                        );
+                        *text_w = galley.size().x;
+                        let p = egui_fluent2::palette(ui.ctx().theme());
+                        egui_fluent2::filled_button(ui, "保存", p.accent, true);
+                    });
+                });
+            },
+            0.0,
+        )
+}
+
+// ---------------------------------------------------------------------------
+// 断言（A1–A5 / A8–A12；A6/A7/A13 归 stage2 caption）
+// ---------------------------------------------------------------------------
+
+/// A1：filled 响应高 = 32（本库钉值——官方无钉高，坑注）
+#[test]
+fn a1_filled_height_is_32() {
+    let harness = filled_harness(true);
+    let rect = harness.get_by_label("保存").rect();
+    assert_eq!(rect.height(), 32.0, "filled 高 = BUTTON_HEIGHT 32");
+}
+
+/// A2：filled enabled=false 点击不触发
+#[test]
+fn a2_disabled_filled_click_does_not_trigger() {
+    let mut harness = disabled_filled_harness();
+    harness.get_by_label("保存").click();
+    harness.run();
+    assert!(!*harness.state(), "disabled filled 点击不得触发 clicked");
+}
+
+/// A3：icon 命中区 26×26 方形（scope 覆盖 interact_size.y 压过主题 28 下限）
+#[test]
+fn a3_icon_hit_area_is_26_square() {
+    let harness = icon_harness();
+    let rect = harness.get_by_label("关闭").rect();
+    assert_eq!(rect.width(), 26.0, "icon 命中区宽 = ICON_BUTTON_SIZE");
+    assert_eq!(rect.height(), 26.0, "icon 命中区高 = ICON_BUTTON_SIZE");
+}
+
+/// A4：icon a11y label = tip 文本（WidgetInfo::labeled 覆盖 egui 默认字形串）
+#[test]
+fn a4_icon_label_is_tip() {
+    let harness = icon_harness();
+    let node = harness.get_by_label("关闭");
+    assert_eq!(
+        node.accesskit_node().label().as_deref(),
+        Some("关闭"),
+        "tip 兼作 a11y label"
+    );
+}
+
+/// A5：flat 无 32 下限（轻量档差——常态 28 = 主题 interact_size.y）
+#[test]
+fn a5_flat_has_no_32_floor() {
+    let harness = flat_harness();
+    let h = harness.get_by_label("取消").rect().height();
+    assert!(h < 32.0, "flat 高 {h} 应低于 BUTTON_HEIGHT(32)——轻量档差");
+}
+
+/// A8a：filled 键盘 Space 激活
+#[test]
+fn a8a_filled_activates_via_space() {
+    let mut harness = keyboard_filled_harness();
+    harness.key_press(egui::Key::Tab);
+    harness.key_press(egui::Key::Space);
+    harness.run();
+    assert!(*harness.state(), "Space 激活 filled");
+}
+
+/// A8b：icon 键盘 Enter 激活
+#[test]
+fn a8b_icon_activates_via_enter() {
+    let mut harness = icon_harness();
+    harness.key_press(egui::Key::Tab);
+    harness.key_press(egui::Key::Enter);
+    harness.run();
+    assert!(*harness.state(), "Enter 激活 icon");
+}
+
+/// A8c：flat 键盘 Space 激活
+#[test]
+fn a8c_flat_activates_via_space() {
+    let mut harness = flat_harness();
+    harness.key_press(egui::Key::Tab);
+    harness.key_press(egui::Key::Space);
+    harness.run();
+    assert!(*harness.state(), "Space 激活 flat");
+}
+
+/// A9：聚焦态 has_focus 生效（Tab 后 Outside 环挂点在）
+#[test]
+fn a9_focus_via_tab() {
+    let mut harness = filled_harness(true);
+    harness.key_press(egui::Key::Tab);
+    harness.run();
+    assert!(
+        harness.get_by_label("保存").is_focused(),
+        "Tab 后 filled 应持焦点"
+    );
+}
+
+/// A10：hover 淡入时长常量 = 0.083（与 toggle 精确值对齐）
+#[test]
+fn a10_hover_anim_secs_is_083() {
+    assert_eq!(egui_fluent2::BUTTON_HOVER_ANIM_SECS, 0.083);
+}
+
+/// A11：filled disabled 底色 = mix 公式。
+///
+/// 因子 0.45 = indicator.rs `DISABLED_SELECTED_MIX` 逐字复制（pub(crate)，
+/// tests/ 外部不可见——真源锚 indicator.rs:39，探针 P2 核实）；FILL 取
+/// accent（公式吃传入色非硬编码 accent，任取一实底锚定数学）。期望值
+/// mix_colors 语义实算（rustc 划痕脚本，非手算）：#0078D4 → #17181A @
+/// 0.45 = (10.35, 76.8, 128.3) 逐通道截断 → (10, 76, 128)。
+#[test]
+fn a11_filled_disabled_fill_mix_formula() {
+    assert_eq!(
+        egui_fluent2::mix_colors(
+            egui_fluent2::DARK.accent,
+            egui_fluent2::DARK.window_bg,
+            0.45
+        ),
+        egui::Color32::from_rgb(10, 76, 128),
+    );
+}
+
+/// A12：filled 宽 = 文本宽 + 2×11（容器 item_spacing 归零后量）
+#[test]
+fn a12_filled_width_is_text_plus_padding() {
+    let mut harness = width_probe_harness();
+    harness.run();
+    let text_w = *harness.state();
+    let rect = harness.get_by_label("保存").rect();
+    assert_eq!(
+        rect.width(),
+        text_w + 22.0,
+        "filled 宽 = 文本宽 + BUTTON_PADDING.x×2"
+    );
+}
+
+/// A8a 复用：filled 键盘 harness（与 filled_harness 同构 + 点击旗标 state）
+fn keyboard_filled_harness() -> egui_kittest::Harness<'static, bool> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, clicked| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let p = egui_fluent2::palette(ui.ctx().theme());
+                    let resp = egui_fluent2::filled_button(ui, "保存", p.accent, true);
+                    if resp.clicked() {
+                        *clicked = true;
+                    }
+                });
+            },
+            false,
+        )
+}
+
+// ---------------------------------------------------------------------------
+// caption 断言（A6 / A7 / A13，40-acceptance §一；stage2）
+// ---------------------------------------------------------------------------
+
+/// A6/A7 复用：caption harness（固定 rect = 官方 40×28 收敛值，单一交互
+/// 控件）。查询通道一律 role；kittest 可访问性名检查关闭——caption 无
+/// tip/name 参数（20-api 定稿保面 v0.1.0，语义命名归调用方标题栏语境），
+/// label 通道为空，Button 角色检查必触发生成期 panic，非本迭代验收面
+/// （slider 先例同口径）。非 close 传 hover_bg（is_close=true 时传入值
+/// 应被库定 danger_press 顶替——A7 正是要证这一点）
+fn caption_harness(glyph: char, is_close: bool) -> egui_kittest::Harness<'static, ()> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            move |ui, _| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let p = egui_fluent2::palette(ui.ctx().theme());
+                    egui_fluent2::caption_button_at(
+                        ui,
+                        egui::Rect::from_min_size(egui::pos2(50.0, 20.0), egui::vec2(40.0, 28.0)),
+                        glyph,
+                        10.0,
+                        p.hover_bg,
+                        is_close,
+                    );
+                });
+            },
+            (),
+        )
+}
+
+/// caption 命中区 rect（A6 期望值——官方 40×28 收敛值）
+fn caption_rect() -> egui::Rect {
+    egui::Rect::from_min_size(egui::pos2(50.0, 20.0), egui::vec2(40.0, 28.0))
+}
+
+/// A6：caption 命中区 = 传入 rect（逐值相等）
+#[test]
+fn a6_caption_hit_area_is_passed_rect() {
+    let harness = caption_harness(egui_fluent2::icon::CAPTION_MIN, false);
+    let node = harness.get_by_role(egui::accesskit::Role::Button);
+    assert_eq!(node.rect(), caption_rect(), "命中区 = 传入 rect 逐值相等");
+}
+
+/// A7：close hover 红底生效——传入 hover_fill 被库定 danger_press 顶替，
+/// hover 收敛后填充区采样 = #C42B1C。字形居中覆盖 rect 正中（替换形字形），
+/// 填充采样取中心 ±10（40 宽 rect 内、字形带外）。渲染全程持 RENDER_LOCK。
+#[test]
+fn a7_close_hover_red_fill() {
+    let mut harness = caption_harness(egui_fluent2::icon::CAPTION_CLOSE, true);
+    let center = harness
+        .get_by_role(egui::accesskit::Role::Button)
+        .rect()
+        .center();
+    harness.hover_at(center);
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run(); // with_step_dt 足步收敛 hover 淡入终态
+    let img = harness.render().unwrap();
+    let cx = center.x.round() as i64;
+    let cy = center.y.round() as i64;
+    for dx in [-10i64, 10] {
+        let px = img.get_pixel((cx + dx) as u32, cy as u32);
+        assert_eq!(
+            [px[0], px[1], px[2]],
+            [0xC4, 0x2B, 0x1C],
+            "close hover 填充应 = danger_press #C42B1C（传入 hover_fill 被顶替）"
+        );
+    }
+}
+
+/// A13：caption pressed 档 = hover 基色向 BLACK 混 12%（家族公式，双式）。
+/// 因子 0.12 = indicator.rs `SELECTED_PRESSED_MIX` 逐字复制（pub(crate)，
+/// tests/ 外部不可见——真源锚 indicator.rs:35，探针 P2 核实）。期望值
+/// mix_colors 语义实算（rustc 划痕脚本，非手算）：
+/// 非 close 从传入 hover_fill 起混——锚 demo dark 示例 #2F2F2F：
+/// 47 − 47×0.12 = 41.36 → (41, 41, 41)；
+/// close 从 danger_press #C42B1C 起混：196−23.52 / 43−5.16 / 28−3.36
+/// → (172, 37, 24)。
+#[test]
+fn a13_caption_pressed_mix_formulas() {
+    // 非 close：从传入 hover_fill 起混（锚 demo dark 示例 #2F2F2F）
+    assert_eq!(
+        egui_fluent2::mix_colors(
+            egui::Color32::from_rgb(0x2F, 0x2F, 0x2F),
+            egui::Color32::BLACK,
+            0.12
+        ),
+        egui::Color32::from_rgb(41, 41, 41),
+    );
+    // close：从 danger_press 起混（#C42B1C）
+    assert_eq!(
+        egui_fluent2::mix_colors(egui_fluent2::DARK.danger_press, egui::Color32::BLACK, 0.12),
+        egui::Color32::from_rgb(172, 37, 24),
+    );
+}
+
+/// caption 不进键盘链（10-ui：手绘 `Sense::CLICK` 常量非 focusable——
+/// `Sense::click()` 方法自带 FOCUSABLE 的坑不回归；Tab 后不得持焦点）
+#[test]
+fn caption_not_in_tab_order() {
+    let mut harness = caption_harness(egui_fluent2::icon::CAPTION_MIN, false);
+    harness.key_press(egui::Key::Tab);
+    harness.run();
+    assert!(
+        !harness
+            .get_by_role(egui::accesskit::Role::Button)
+            .is_focused(),
+        "caption 不进 tab 序"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// 快照矩阵（40-acceptance §二 / 10-ui 权威表）：filled 8 + icon 8 + flat 6
+// + caption 8，共 30 张。
+//
+// - hover 淡入 0.083s 动画拍稳定终态：with_step_dt(1/60) + max_steps(16)
+//   足步推进收敛（家规）
+// - pressed：raw 事件注入指针按下不释放（hover_at + drag_at，不补 drop_at）
+// - focus：Tab 聚焦唯一交互控件（指针不入场，避免叠 hover）
+// - disabled：filled 走自身 enabled 参直落 add_enabled(false)；icon/flat
+//   走 `add_enabled_ui(false)` 包裹（家族先例）；caption 无 disabled 档
+// - set_render_cursor(false) 家规；内置字体链无图标字形，icon/caption
+//   快照为替换形；caption 查询通道 role（无 name 参数——slider 先例，
+//   可访问性名检查关闭）
+// ---------------------------------------------------------------------------
+
+fn filled_snap(theme: egui::Theme, disabled: bool) -> egui_kittest::Harness<'static, ()> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_theme(theme)
+        .allow_missing_glyphs()
+        .with_context_setup(egui_fluent2::install_styles)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            move |ui, _| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let p = egui_fluent2::palette(ui.ctx().theme());
+                    egui_fluent2::filled_button(ui, "保存", p.accent, !disabled);
+                });
+            },
+            (),
+        )
+}
+
+fn icon_snap(theme: egui::Theme, disabled: bool) -> egui_kittest::Harness<'static, ()> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_theme(theme)
+        .allow_missing_glyphs()
+        .with_context_setup(egui_fluent2::install_styles)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            move |ui, _| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.add_enabled_ui(!disabled, |ui| {
+                        egui_fluent2::icon_button(ui, egui_fluent2::icon::CLOSE, 13.0, "关闭");
+                    });
+                });
+            },
+            (),
+        )
+}
+
+fn flat_snap(theme: egui::Theme, disabled: bool) -> egui_kittest::Harness<'static, ()> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_theme(theme)
+        .allow_missing_glyphs()
+        .with_context_setup(egui_fluent2::install_styles)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            move |ui, _| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.add_enabled_ui(!disabled, |ui| {
+                        egui_fluent2::flat_text_button(ui, "取消");
+                    });
+                });
+            },
+            (),
+        )
+}
+
+fn snap(mut harness: egui_kittest::Harness<'static, ()>, name: &str) {
+    // 渲染（含 LazyRenderer 首次建 wgpu 设备）全程持锁串行
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run();
+    harness.snapshot(name);
+}
+
+fn snap_hover(
+    harness: egui_kittest::Harness<'static, ()>,
+    label: &str,
+) -> egui_kittest::Harness<'static, ()> {
+    harness.get_by_label(label).hover();
+    harness
+}
+
+fn snap_pressed(
+    harness: egui_kittest::Harness<'static, ()>,
+    label: &str,
+) -> egui_kittest::Harness<'static, ()> {
+    let center = harness.get_by_label(label).rect().center();
+    harness.hover_at(center);
+    harness.drag_at(center); // 按下不释放：无对应 drop_at
+    harness
+}
+
+fn snap_focus(harness: egui_kittest::Harness<'static, ()>) -> egui_kittest::Harness<'static, ()> {
+    harness.key_press(egui::Key::Tab); // 聚焦唯一交互控件
+    harness
+}
+
+// ---- filled dark 5 态 + light 3 态 ----
+
+#[test]
+fn snapshot_filled_dark_rest() {
+    snap(
+        filled_snap(egui::Theme::Dark, false),
+        "button-filled-dark-rest",
+    );
+}
+
+#[test]
+fn snapshot_filled_dark_hover() {
+    snap(
+        snap_hover(filled_snap(egui::Theme::Dark, false), "保存"),
+        "button-filled-dark-hover",
+    );
+}
+
+#[test]
+fn snapshot_filled_dark_pressed() {
+    snap(
+        snap_pressed(filled_snap(egui::Theme::Dark, false), "保存"),
+        "button-filled-dark-pressed",
+    );
+}
+
+#[test]
+fn snapshot_filled_dark_disabled() {
+    snap(
+        filled_snap(egui::Theme::Dark, true),
+        "button-filled-dark-disabled",
+    );
+}
+
+#[test]
+fn snapshot_filled_dark_focus() {
+    snap(
+        snap_focus(filled_snap(egui::Theme::Dark, false)),
+        "button-filled-dark-focus",
+    );
+}
+
+#[test]
+fn snapshot_filled_light_rest() {
+    snap(
+        filled_snap(egui::Theme::Light, false),
+        "button-filled-light-rest",
+    );
+}
+
+#[test]
+fn snapshot_filled_light_hover() {
+    snap(
+        snap_hover(filled_snap(egui::Theme::Light, false), "保存"),
+        "button-filled-light-hover",
+    );
+}
+
+#[test]
+fn snapshot_filled_light_pressed() {
+    snap(
+        snap_pressed(filled_snap(egui::Theme::Light, false), "保存"),
+        "button-filled-light-pressed",
+    );
+}
+
+// ---- icon dark 5 态 + light 3 态 ----
+
+#[test]
+fn snapshot_icon_dark_rest() {
+    snap(icon_snap(egui::Theme::Dark, false), "button-icon-dark-rest");
+}
+
+#[test]
+fn snapshot_icon_dark_hover() {
+    snap(
+        snap_hover(icon_snap(egui::Theme::Dark, false), "关闭"),
+        "button-icon-dark-hover",
+    );
+}
+
+#[test]
+fn snapshot_icon_dark_pressed() {
+    snap(
+        snap_pressed(icon_snap(egui::Theme::Dark, false), "关闭"),
+        "button-icon-dark-pressed",
+    );
+}
+
+#[test]
+fn snapshot_icon_dark_disabled() {
+    snap(
+        icon_snap(egui::Theme::Dark, true),
+        "button-icon-dark-disabled",
+    );
+}
+
+#[test]
+fn snapshot_icon_dark_focus() {
+    snap(
+        snap_focus(icon_snap(egui::Theme::Dark, false)),
+        "button-icon-dark-focus",
+    );
+}
+
+#[test]
+fn snapshot_icon_light_rest() {
+    snap(
+        icon_snap(egui::Theme::Light, false),
+        "button-icon-light-rest",
+    );
+}
+
+#[test]
+fn snapshot_icon_light_hover() {
+    snap(
+        snap_hover(icon_snap(egui::Theme::Light, false), "关闭"),
+        "button-icon-light-hover",
+    );
+}
+
+#[test]
+fn snapshot_icon_light_disabled() {
+    snap(
+        icon_snap(egui::Theme::Light, true),
+        "button-icon-light-disabled",
+    );
+}
+
+// ---- flat dark 4 态 + light 2 态 ----
+
+#[test]
+fn snapshot_flat_dark_rest() {
+    snap(flat_snap(egui::Theme::Dark, false), "button-flat-dark-rest");
+}
+
+#[test]
+fn snapshot_flat_dark_hover() {
+    snap(
+        snap_hover(flat_snap(egui::Theme::Dark, false), "取消"),
+        "button-flat-dark-hover",
+    );
+}
+
+#[test]
+fn snapshot_flat_dark_pressed() {
+    snap(
+        snap_pressed(flat_snap(egui::Theme::Dark, false), "取消"),
+        "button-flat-dark-pressed",
+    );
+}
+
+#[test]
+fn snapshot_flat_dark_disabled() {
+    snap(
+        flat_snap(egui::Theme::Dark, true),
+        "button-flat-dark-disabled",
+    );
+}
+
+#[test]
+fn snapshot_flat_light_rest() {
+    snap(
+        flat_snap(egui::Theme::Light, false),
+        "button-flat-light-rest",
+    );
+}
+
+#[test]
+fn snapshot_flat_light_hover() {
+    snap(
+        snap_hover(flat_snap(egui::Theme::Light, false), "取消"),
+        "button-flat-light-hover",
+    );
+}
+
+// ---- caption dark 6 态 + light 2 态 ----
+
+fn caption_snap(
+    theme: egui::Theme,
+    glyph: char,
+    is_close: bool,
+) -> egui_kittest::Harness<'static, ()> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_theme(theme)
+        .allow_missing_glyphs()
+        .with_accessibility_check(false) // caption 无 name 参数——slider 先例同口径
+        .with_context_setup(egui_fluent2::install_styles)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            move |ui, _| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let p = egui_fluent2::palette(ui.ctx().theme());
+                    egui_fluent2::caption_button_at(
+                        ui,
+                        caption_rect(),
+                        glyph,
+                        10.0,
+                        p.hover_bg,
+                        is_close,
+                    );
+                });
+            },
+            (),
+        )
+}
+
+fn snap_caption_hover(
+    harness: egui_kittest::Harness<'static, ()>,
+) -> egui_kittest::Harness<'static, ()> {
+    harness.get_by_role(egui::accesskit::Role::Button).hover();
+    harness
+}
+
+fn snap_caption_pressed(
+    harness: egui_kittest::Harness<'static, ()>,
+) -> egui_kittest::Harness<'static, ()> {
+    let center = harness
+        .get_by_role(egui::accesskit::Role::Button)
+        .rect()
+        .center();
+    harness.hover_at(center);
+    harness.drag_at(center); // 按下不释放：无对应 drop_at
+    harness
+}
+
+#[test]
+fn snapshot_caption_dark_min_rest() {
+    snap(
+        caption_snap(egui::Theme::Dark, egui_fluent2::icon::CAPTION_MIN, false),
+        "button-caption-dark-min-rest",
+    );
+}
+
+#[test]
+fn snapshot_caption_dark_min_hover() {
+    snap(
+        snap_caption_hover(caption_snap(
+            egui::Theme::Dark,
+            egui_fluent2::icon::CAPTION_MIN,
+            false,
+        )),
+        "button-caption-dark-min-hover",
+    );
+}
+
+#[test]
+fn snapshot_caption_dark_min_pressed() {
+    snap(
+        snap_caption_pressed(caption_snap(
+            egui::Theme::Dark,
+            egui_fluent2::icon::CAPTION_MIN,
+            false,
+        )),
+        "button-caption-dark-min-pressed",
+    );
+}
+
+#[test]
+fn snapshot_caption_dark_close_rest() {
+    snap(
+        caption_snap(egui::Theme::Dark, egui_fluent2::icon::CAPTION_CLOSE, true),
+        "button-caption-dark-close-rest",
+    );
+}
+
+#[test]
+fn snapshot_caption_dark_close_hover() {
+    snap(
+        snap_caption_hover(caption_snap(
+            egui::Theme::Dark,
+            egui_fluent2::icon::CAPTION_CLOSE,
+            true,
+        )),
+        "button-caption-dark-close-hover",
+    );
+}
+
+#[test]
+fn snapshot_caption_dark_close_pressed() {
+    snap(
+        snap_caption_pressed(caption_snap(
+            egui::Theme::Dark,
+            egui_fluent2::icon::CAPTION_CLOSE,
+            true,
+        )),
+        "button-caption-dark-close-pressed",
+    );
+}
+
+#[test]
+fn snapshot_caption_light_min_hover() {
+    snap(
+        snap_caption_hover(caption_snap(
+            egui::Theme::Light,
+            egui_fluent2::icon::CAPTION_MIN,
+            false,
+        )),
+        "button-caption-light-min-hover",
+    );
+}
+
+#[test]
+fn snapshot_caption_light_close_hover() {
+    snap(
+        snap_caption_hover(caption_snap(
+            egui::Theme::Light,
+            egui_fluent2::icon::CAPTION_CLOSE,
+            true,
+        )),
+        "button-caption-light-close-hover",
+    );
+}

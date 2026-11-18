@@ -439,6 +439,51 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         }),
     );
     state.dialog_open = dialog_open;
+    // 按钮区（button 家族 P1-1）：三钮 rest 排 + disabled 排 + caption
+    // 独立小节。人验收载体（40-acceptance H1/H2）：三钮形态 / hover 淡入
+    // 0.083s 手感 / disabled 弱化 / caption 三钮贴边排布与 close 红底反
+    // 白。gallery 展示材质——四钮无状态需求，响应丢弃（progress 行同款
+    // 口径）
+    ui.horizontal(|ui| {
+        let p = crate::palette(ui.ctx().theme());
+        let _ = crate::filled_button(ui, "保存", p.accent, true);
+        let _ = crate::icon_button(ui, crate::icon::ADD, 13.0, "新增");
+        let _ = crate::flat_text_button(ui, "取消");
+    });
+    ui.horizontal(|ui| {
+        let p = crate::palette(ui.ctx().theme());
+        let _ = crate::filled_button(ui, "保存", p.accent, false);
+        ui.add_enabled_ui(false, |ui| {
+            let _ = crate::icon_button(ui, crate::icon::ADD, 13.0, "新增");
+            let _ = crate::flat_text_button(ui, "取消");
+        });
+    });
+    // caption 独立小节：官方 40×28（dxaml WindowCaptionButton 正源），
+    // 三钮贴边排布（allocate_rect 不推进布局光标——x 步进 + 尾部
+    // add_space 调用方自推，v0.1.0 坑注口径）；min/max hover 示例值
+    // #E9E9E9/#2F2F2F 系本库自定（坑注留档），close 红底库定顶替传入
+    ui.label("标题栏钮（40×28 官方）:");
+    let caption_hover = if ui.ctx().theme() == egui::Theme::Dark {
+        egui::Color32::from_rgb(0x2F, 0x2F, 0x2F)
+    } else {
+        egui::Color32::from_rgb(0xE9, 0xE9, 0xE9)
+    };
+    let row_origin = ui.cursor().min;
+    for (i, (glyph, is_close)) in [
+        (crate::icon::CAPTION_MIN, false),
+        (crate::icon::CAPTION_MAX, false),
+        (crate::icon::CAPTION_CLOSE, true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let rect = egui::Rect::from_min_size(
+            row_origin + egui::vec2(40.0 * i as f32, 0.0),
+            egui::vec2(40.0, 28.0),
+        );
+        let _ = crate::caption_button_at(ui, rect, glyph, 10.0, caption_hover, is_close);
+    }
+    ui.add_space(28.0);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项

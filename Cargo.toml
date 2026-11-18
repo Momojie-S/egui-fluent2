@@ -20,6 +20,8 @@ eframe = { version = "0.37", default-features = false, features = [
 ] }
 # 快照测试：与 egui 严格同版（跨版不保渲染一致）
 egui_kittest = { version = "0.37", features = ["snapshot", "wgpu"] }
+# A7 像素断言读 Harness::render() 返回的 RgbaImage（kittest 同源同版，仅测试面）
+image = "0.25"
 
 [profile.release]
 strip = true

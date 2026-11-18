@@ -33,9 +33,10 @@
 ## 几何
 
 控件圆角 `CORNER_CONTROL`、窗口/菜单圆角 `CORNER_WINDOW`（官方参考-1）；间距
-4px 网格（button_padding (`BUTTON_PADDING_X`, `BUTTON_PADDING_Y`)、
-item_spacing (`ITEM_SPACING_X`, `ITEM_SPACING_Y`)、interact_size.y
-`INTERACT_HEIGHT`）。常量清单与值见 tokens.md「共享几何 / 动效常量」节。
+4px 网格（button_padding——全局 Style 槽位 (12,6)，per-widget 钮内距常量
+`BUTTON_PADDING`、item_spacing (`ITEM_SPACING_X`, `ITEM_SPACING_Y`)、
+interact_size.y `INTERACT_HEIGHT`）。常量清单与值见 tokens.md「共享几何 /
+动效常量」节。
 
 ## 字阶
 

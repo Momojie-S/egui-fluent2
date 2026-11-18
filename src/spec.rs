@@ -12,10 +12,16 @@
 // 警告；全部常量均有消费者后移除本 allow。
 #![allow(dead_code)]
 
+use egui::Vec2;
+
 pub(crate) const CORNER_CONTROL: u8 = 4;
 pub(crate) const CORNER_WINDOW: u8 = 8;
-pub(crate) const BUTTON_PADDING_X: f32 = 12.0;
-pub(crate) const BUTTON_PADDING_Y: f32 = 6.0;
+/// Fluent ButtonPadding 11,5,11,6 的 Vec2 收敛（非对称上下差 1px 取 5——
+/// egui 对称通道容不下，坑注）。公开面（lib.rs 单条 re-export，FONT_SIZE_TITLE
+/// 先例）；per-widget 消费用子 Ui 作用域覆盖主题 `spacing.button_padding`
+/// （egui Button 无 padding API——内距真源是主题样式）。全局 Style 槽位
+/// (12,6) 不动（content_dialog 的 egui::Button 仍吃全局值）。
+pub const BUTTON_PADDING: Vec2 = Vec2::new(11.0, 5.0);
 pub(crate) const ITEM_SPACING_X: f32 = 8.0;
 pub(crate) const ITEM_SPACING_Y: f32 = 8.0;
 pub(crate) const INTERACT_HEIGHT: f32 = 28.0;
@@ -40,8 +46,7 @@ mod tests {
     fn t_constants_match_foundations() {
         assert_eq!(CORNER_CONTROL, 4);
         assert_eq!(CORNER_WINDOW, 8);
-        assert_eq!(BUTTON_PADDING_X, 12.0);
-        assert_eq!(BUTTON_PADDING_Y, 6.0);
+        assert_eq!(BUTTON_PADDING, Vec2::new(11.0, 5.0));
         assert_eq!(ITEM_SPACING_X, 8.0);
         assert_eq!(ITEM_SPACING_Y, 8.0);
         assert_eq!(INTERACT_HEIGHT, 28.0);

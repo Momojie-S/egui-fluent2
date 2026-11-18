@@ -1,22 +1,135 @@
-# 按钮
+# filled_button / icon_button / flat_text_button / caption_button_at
 
-## filled_button
+## 用途
 
-实底按钮（primary/danger 等 accent/danger 填充钮）。复刻 Button 尺寸
-（button_padding + Button 字阶）；hover 提亮 10%、pressed 压暗 12%+下移 1px、
-disabled 混底压暗 45%。
+按钮家族四钮：`filled_button` 主操作（新建/保存/确认；fill 裸传
+任意底色，danger 填充钮是本库语义扩展）；`icon_button` 行内图标
+操作（工具条、行尾操作，tooltip 必填）；`flat_text_button` 轻量
+次级操作（行内文字命令、对话框次按钮）；`caption_button_at`
+eframe 自绘标题栏的最小化/最大化/关闭钮（绝对坐标命中）。
 
-## icon_button
+官方对应面：filled = AccentButtonStyle；flat / icon =
+SubtleButtonStyle（官方无 IconButton 专属件——icon 是 Subtle +
+图标内容的组合用法）；caption = WindowCaptionButton；
+DefaultButtonStyle（半透明底+描边）本库无对应件（够用即停）。
 
-26×26 行内图标钮。hover 0.08s 淡入底（官方 Bare-Minimum Fade 83ms 取整，
-官方参考-3）、pressed 下移 1px；tooltip 必填。
+## 规格
 
-## flat_text_button
+- 色档公式（filled 底色）：rest = 传入 fill 原色；hover =
+  `mix_colors(fill, p.accent_fg, SELECTED_HOVER_MIX)`、pressed =
+  `mix_colors(fill, Color32::BLACK, SELECTED_PRESSED_MIX)`、
+  disabled 底 = `mix_colors(fill, p.window_bg, DISABLED_SELECTED_MIX)`
+  （indicator.rs 单源三因子——三个混合目标三个槽位，吃传入色非
+  硬编码 accent，accent 与 danger 一视同仁）
+- icon / flat 底色（Subtle 中性淡底档）：rest 全透明；hover =
+  `hover_bg`、pressed = `pressed_bg`；disabled 底恒全透明
+- hover 淡入 0.083s（`BUTTON_HOVER_ANIM_SECS`）；判定顺序 disabled
+  → pressed → hover → rest
+- filled：高 `BUTTON_HEIGHT`(32)、圆角 `CORNER_CONTROL`、padding
+  `BUTTON_PADDING`(11,5)；文字 `accent_fg`（恒白——本库 accent
+  较深白字对比度优）；disabled 文字 `text_muted`
+- icon：`ICON_BUTTON_SIZE`(26×26) 方形、内容居中；字形 `text_primary`；
+  disabled 字形 `text_muted`；tip 悬停 tooltip 且兼作 a11y label
+  （`WidgetInfo::labeled` 覆盖 egui 默认字形串 label）
+- flat：padding `FLAT_BUTTON_PADDING`(6,4)；高常态 28（egui Button
+  主题 interact_size.y 下限）、内容更高时随内容（无 32 下限——与
+  filled 的档差就是「轻量」，28 = 家族交互件标准高 INTERACT_HEIGHT）；
+  文字 `text_primary`；disabled 文字 `text_muted`
+- caption：尺寸 = 调用方 rect（demo 收敛官方 40×28）、**无圆角**
+  （直角贴边）、字形居中 `text_primary`；hover = 传入 hover_fill；
+  pressed = `mix_colors(hover_fill, Color32::BLACK,
+  SELECTED_PRESSED_MIX)`；close 特化（is_close=true）hover 库定
+  palette token `danger_press`(#C42B1C 深浅同值——传入 hover_fill 对
+  close 不生效) + 字形反白 `accent_fg`、pressed 底 =
+  `mix_colors(danger_press, Color32::BLACK,
+  SELECTED_PRESSED_MIX)`；不进键盘 tab 序（`Sense::CLICK` 手绘，
+  鼠标操作面）；无 disabled 档
+- 键盘（filled/icon/flat）：egui::Button 内建 Tab / Space / Enter；
+  聚焦画 `paint_focus_ring`（Outside）
+- 无 pressed 位移（Fluent 2 官方 Button 无按下位移）
 
-扁平文本钮（设置行/次级动作）。文字 + pad(6,4)；整块命中；hover 淡入 +
-pressed 下移。
+## 使用的 token 与常量
 
-## caption_button_at
+token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
+`pressed_bg`、`danger_press`（palette）。常量：
+`SELECTED_HOVER_MIX` / `SELECTED_PRESSED_MIX` /
+`DISABLED_SELECTED_MIX`（indicator.rs）、`CORNER_CONTROL`、
+`BUTTON_PADDING`（spec.rs）、`BUTTON_HEIGHT`、
+`BUTTON_HOVER_ANIM_SECS`、`ICON_BUTTON_SIZE`、`FLAT_BUTTON_PADDING`
+（button.rs 旁）。
 
-标题栏 caption 钮（绝对坐标命中，close hover 红）。绝对坐标 `allocate_rect`
-（不推进光标，调用方补 add_space）；按下档优先判定；close 位 hover 反白文字。
+## 坑注
+
+- **官方偏离：accent 钮文字槽**——官方 accent 底取
+  SystemAccentColorLight2（更浅）故文字用黑（on_accent_fg）；本库
+  accent 钉 #0078D4 较深、白字（accent_fg）对比度优。家族分裂现状
+  留档：toggle knob 用 on_accent_fg，按钮文字用 accent_fg
+- **官方偏离：accent 色档方向**（dark）——官方 dark hover 比 rest
+  深（#026FC2）、本库 mix 公式 dark hover 向 accent_fg（白）混故比
+  rest 浅（#1985D8）；「同效不同源」只在 light 成立。换轨官方半透明
+  系是跨家族议题（indicator 三因子五家共用），独立立项
+- **BUTTON_HEIGHT 32 无官方正源锚**：官方 Button 模板无 MinHeight
+  setter（Button_themeresources.xaml 全文零命中）——官方钉的是
+  Padding 11,5,11,6 + 14px 字阶，自然高恰在 32 附近；32 是本库钉值
+- **BUTTON_PADDING 非对称收敛**：官方 ButtonPadding 11,5,11,6，
+  egui `Vec2` 对称通道容不下 5/6 上下差，收敛 (11,5) 下差取 5；
+  egui `button_padding` 是 `Vec2`（Style 间距槽），per-widget 内距
+  经子 Ui 作用域 `style_mut().spacing.button_padding` 覆盖（egui
+  Button 无 padding API——内距真源是主题样式）
+- **filled enabled 参全库唯一（控件函数口径）**：迁库 drop-in 保面
+  （消费方调用点零改）——NavigationItem.enabled 是数据字段 +
+  builder 方法，非函数参，不在唯一性断言内；家族新控件口径是外层
+  `add_enabled_ui`——两风格并存，新控件勿仿
+- **caption close 的 hover_fill 被顶替**：is_close=true 时 hover 库定
+  `danger_press`，传入 `hover_fill` 不生效——v0.1.0 语义是 close 吃
+  传入值（demo 恰传 danger_press 属视觉巧合）；行为变化已申报
+  40-acceptance §五 #8
+- **icon 26×26 / flat (6,4) 无官方锚**：v0.1.0 自定值保留；官方无
+  IconButton 专属件，flat padding 官方无对应小钮档
+- **Button 主题下限顶破自定义尺寸**：egui Button 的 atom 布局下限 =
+  主题 `interact_size.y`（本库 28——style.rs:81），builder min_size
+  与之逐向取大（`Vec2::at_least` = 逐向 max）——icon 26×26 须经子
+  Ui scope 覆盖 `interact_size.y = 26` 压过（否则命中区 26×28，断言
+  假红）；flat 接受该下限（常态 28 高 = 家族交互件标准高
+  INTERACT_HEIGHT，轻量档差 < 32 仍成立）；filled 高 32 > 28 天然
+  不受此限。迁库基线（40-acceptance §五）：v0.1.0 flat 高随内容
+  （≈27）→ 常态 28，≈1px 级微变非回归
+- **载体描边压制**：现象——egui Button 载体白得主题 frame 状态描边
+  （`widgets.{inactive,hovered,active}.bg_stroke`，本库
+  border_default/border_focus 1px，style.rs:58-71），rest/hover/pressed
+  各态浮一圈未申报的描边圈、disabled 同残留——「rest 全透明」
+  （icon/flat）不可达成。根因——本家族状态档只有 fill 档无描边档；
+  egui 0.37 `WidgetState` 枚举无 Disabled 档（Noninteractive/Inactive/
+  Hovered/Active，widget_style/mod.rs:191-196），disabled 经
+  `Ui::disable()`（painter fade + enabled 翻转、sense 保持 interactive）
+  后 `widget_state()` 落 Inactive。解法——子 Ui scope 内把三态
+  `bg_stroke` 归零（info_bar 压 bg_stroke 先例同向），三态归零即全
+  覆盖（disabled 快照全色普查零描边环色实证）；**勿改用 builder
+  `.stroke(Stroke::NONE)`**——主题 frame 的布局补偿式
+  `apply_stroke_and_expansion_without_layout_shift` 已按 1px 描边宽
+  预扣内距，builder 后换 0 不退补偿，响应矩形缩 2px（A12 文本+2×11
+  假红；实测 builder 归零=34 / scope 归零=36 / 原样=36）。官方偏离
+  随条留档：官方 Subtle rest 描边全透明、**hover 现描边**（Btn.xaml），
+  本库按状态档总表 fill-only 实现（suppress 连 hover 态描边一并归
+  零）——设计既定取舍，防未来「对齐官方」时误当回归
+- **caption hover_fill 示例值自定**：min/max 示例 #E9E9E9/#2F2F2F
+  系是本库示例无官方正源；官方语义锚 =
+  WindowCaptionButtonBackgroundPointerOver（资源链归
+  SystemControlBackgroundBaseLow，色值在 OS 域未进 xaml 仓）
+- **caption 三值并存**：40×28 = dxaml WindowCaptionButton 官方正源
+  （demo 收敛此值，g.xaml §15702-15703）；46×36 = v0.1.0 自定无锚
+  废弃；36×22 = OS 实测注册表可自定义非稳定规范值。caption 尺寸由
+  调用方 rect 决定，库不定死
+- **caption 不进键盘链**：手绘 `allocate_rect(rect, Sense::CLICK)`
+  ——常量 `Sense::CLICK` 纯 click 非 focusable（`Sense::click()`
+  方法自带 FOCUSABLE 会进 Tab 链）；官方 caption 同为鼠标操作面
+  （IsTabStop False）；nav 汉堡钮/chevron 口径同源。a11y label 通道
+  空（读屏不念钮名）——设计未定义 label 参数（20-api 保面裁定），
+  语义命名归独立 API 迭代
+- **DefaultButtonStyle 无对应件**：官方普通钮（半透明底+描边）本库
+  不补——消费场景被 egui 原生 `ui.button` 顶替，够用即停
+
+## 验收标准
+
+见 change `40-acceptance.md`（快照矩阵 30 张：filled 8 + icon 8 +
+flat 6 + caption 8）。

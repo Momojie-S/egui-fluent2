@@ -43,6 +43,7 @@ let p = palette(ctx.theme());
 
 | 函数 | 说明 |
 |---|---|
+| `filled_button` / `icon_button` / `flat_text_button` / `caption_button_at` | 按钮家族四钮：主操作实底钮（色档公式吃传入 fill）、26×26 图标钮（tooltip 兼 a11y label）、扁平文字钮、标题栏钮（绝对坐标、close 红底反白）（Fluent 状态档） |
 | `check_box` | 两态复选框：整行命中、键盘可切、矢量对勾（Fluent 状态档） |
 | `radio_selected` / `radio_value` | 单选钮：bool 与枚举两入口，互斥语义（Fluent 状态档） |
 | `text_edit` / `text_edit_with_hint` / `multiline_text_edit` | 文本框：单行（32px 高、聚焦下划线、清除按钮）与多行（高度自适应+封顶滚动、高度动画、Enter 换行）两形态（Fluent 状态档） |

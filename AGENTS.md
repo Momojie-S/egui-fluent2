@@ -20,6 +20,7 @@ egui-fluent2/
 │   ├── icons.rs        # icon() / icon_text() / icon_label()：图标码位常量与图标文本
 │   └── widgets/        # 控件集（一组件一文件；规格见 docs/dev/components/）
 │       ├── mod.rs
+│       ├── button.rs
 │       ├── focus_ring.rs
 │       ├── check_box.rs
 │       ├── indicator.rs

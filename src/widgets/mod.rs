@@ -5,6 +5,7 @@
 //! 重建时随组件落地规格测试与坑注。一组件一文件；公共原语（焦点环）与
 //! 控件共享层（选中指示器状态档）各独占一文件。
 
+mod button;
 mod check_box;
 mod combo_box;
 mod content_dialog;
@@ -22,6 +23,10 @@ mod tab_view;
 mod text_edit;
 mod toggle_switch;
 
+pub use button::{
+    BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, FLAT_BUTTON_PADDING, ICON_BUTTON_SIZE,
+    caption_button_at, filled_button, flat_text_button, icon_button,
+};
 pub use check_box::check_box;
 pub use combo_box::{
     COMBO_ARROW_COLUMN_WIDTH, COMBO_ARROW_GLYPH_SIZE, COMBO_ARROW_MARGIN_RIGHT,

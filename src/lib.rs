@@ -35,17 +35,18 @@ pub mod widgets;
 pub use fonts::{BOLD_FAMILY, FontFallback, install_fonts};
 pub use icons::{icon, icon_label, icon_text};
 pub use palette::{DARK, LIGHT, Palette, mix_colors, palette};
-pub use spec::FONT_SIZE_TITLE;
+pub use spec::{BUTTON_PADDING, FONT_SIZE_TITLE};
 pub use style::{apply_preference, install_styles};
 pub use widgets::{
-    COMBO_ARROW_COLUMN_WIDTH, COMBO_ARROW_GLYPH_SIZE, COMBO_ARROW_MARGIN_RIGHT,
-    COMBO_CONTENT_MARGIN, COMBO_HEIGHT, COMBO_ITEM_CORNER, COMBO_ITEM_MARGIN, COMBO_ITEM_PADDING,
-    COMBO_MAX_DROPDOWN_HEIGHT, COMBO_MIN_WIDTH, COMBO_PADDING, COMBO_PILL_CORNER,
-    COMBO_PILL_HEIGHT, COMBO_PILL_PRESSED_SCALE, COMBO_PILL_SCALE_ANIM_SECS, COMBO_PILL_WIDTH,
-    COMBO_POPUP_MIN_WIDTH, CONTENT_DIALOG_BUTTON_SPACING, CONTENT_DIALOG_CLOSE_SCALE_SECS,
-    CONTENT_DIALOG_FADE_SECS, CONTENT_DIALOG_MAX_HEIGHT, CONTENT_DIALOG_MAX_WIDTH,
-    CONTENT_DIALOG_MIN_HEIGHT, CONTENT_DIALOG_MIN_WIDTH, CONTENT_DIALOG_OPEN_SCALE_SECS,
-    CONTENT_DIALOG_PADDING, CONTENT_DIALOG_SMOKE, CONTENT_DIALOG_TITLE_SPACE_BELOW,
+    BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, COMBO_ARROW_COLUMN_WIDTH, COMBO_ARROW_GLYPH_SIZE,
+    COMBO_ARROW_MARGIN_RIGHT, COMBO_CONTENT_MARGIN, COMBO_HEIGHT, COMBO_ITEM_CORNER,
+    COMBO_ITEM_MARGIN, COMBO_ITEM_PADDING, COMBO_MAX_DROPDOWN_HEIGHT, COMBO_MIN_WIDTH,
+    COMBO_PADDING, COMBO_PILL_CORNER, COMBO_PILL_HEIGHT, COMBO_PILL_PRESSED_SCALE,
+    COMBO_PILL_SCALE_ANIM_SECS, COMBO_PILL_WIDTH, COMBO_POPUP_MIN_WIDTH,
+    CONTENT_DIALOG_BUTTON_SPACING, CONTENT_DIALOG_CLOSE_SCALE_SECS, CONTENT_DIALOG_FADE_SECS,
+    CONTENT_DIALOG_MAX_HEIGHT, CONTENT_DIALOG_MAX_WIDTH, CONTENT_DIALOG_MIN_HEIGHT,
+    CONTENT_DIALOG_MIN_WIDTH, CONTENT_DIALOG_OPEN_SCALE_SECS, CONTENT_DIALOG_PADDING,
+    CONTENT_DIALOG_SMOKE, CONTENT_DIALOG_TITLE_SPACE_BELOW, FLAT_BUTTON_PADDING, ICON_BUTTON_SIZE,
     INFOBAR_ACTION_WIDTH_BUDGET, INFOBAR_CLOSE_BUTTON_LABEL, INFOBAR_CLOSE_BUTTON_MARGIN,
     INFOBAR_CLOSE_BUTTON_SIZE, INFOBAR_CLOSE_GLYPH_SIZE, INFOBAR_CONTENT_LEFT_PADDING,
     INFOBAR_ICON_MARGIN, INFOBAR_ICON_SIZE, INFOBAR_LABEL, INFOBAR_MESSAGE_ACTION_MARGIN,
@@ -80,9 +81,10 @@ pub use widgets::{
 };
 pub use widgets::{
     ContentDialog, ContentDialogButton, ContentDialogResult, InfoBarSeverity, NavigationItem,
-    TabItem, TabWidthMode, check_box, combo_box, combo_item, content_dialog, flyout, info_bar,
-    menu_flyout, menu_item, menu_item_accelerator, menu_separator, multiline_text_edit,
-    navigation_view, paint_focus_ring, progress_bar, progress_ring, radio_selected, radio_value,
-    settings_card, settings_expander, settings_expander_item, slider, slider_stepped, tab_view,
-    text_edit, text_edit_with_hint, toggle_switch, toggle_switch_labeled,
+    TabItem, TabWidthMode, caption_button_at, check_box, combo_box, combo_item, content_dialog,
+    filled_button, flat_text_button, flyout, icon_button, info_bar, menu_flyout, menu_item,
+    menu_item_accelerator, menu_separator, multiline_text_edit, navigation_view, paint_focus_ring,
+    progress_bar, progress_ring, radio_selected, radio_value, settings_card, settings_expander,
+    settings_expander_item, slider, slider_stepped, tab_view, text_edit, text_edit_with_hint,
+    toggle_switch, toggle_switch_labeled,
 };

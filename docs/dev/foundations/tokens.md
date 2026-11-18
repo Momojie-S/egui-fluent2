@@ -50,7 +50,7 @@
 |---|---|---|---|
 | `CORNER_CONTROL` | u8 | 4 | 控件圆角（逻辑像素） |
 | `CORNER_WINDOW` | u8 | 8 | 窗口/菜单圆角（逻辑像素） |
-| `BUTTON_PADDING_X` / `BUTTON_PADDING_Y` | f32 | 12.0 / 6.0 | 按钮内距（逻辑像素） |
+| `BUTTON_PADDING` | Vec2 | (11.0, 5.0) | 官方 ButtonPadding 11,5,11,6 的 Vec2 收敛（上下差取 5） |
 | `ITEM_SPACING_X` / `ITEM_SPACING_Y` | f32 | 8.0 / 8.0 | 条目间距（逻辑像素） |
 | `INTERACT_HEIGHT` | f32 | 28.0 | 交互件标准高（逻辑像素） |
 | `FONT_SIZE_HEADING` / `FONT_SIZE_BODY` / `FONT_SIZE_SMALL` / `FONT_SIZE_MONO` | f32 | 16 / 14 / 12 / 13 | 字阶（逻辑像素） |
