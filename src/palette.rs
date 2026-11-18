@@ -68,6 +68,18 @@ pub struct Palette {
     /// 彩色盘上反色前景（官方 TextFillColorInverse `#E4000000` 89% 黑半透明
     /// 系——盘上低感知，收敛实色）
     pub text_inverse: Color32,
+    /// 内容对话框底（官方 SolidBackgroundFillColorBase 实色直译——v2 正源
+    /// ContentDialogBackground；与现役 layer_bg 不同源不同值，语义位独立
+    /// 保留先例 tab_selected_bg）
+    pub dialog_bg: Color32,
+    /// 内容对话框内容区提亮底（官方 ContentDialogTopOverlay = LayerFillColorAlt
+    /// `#0DFFFFFF` over dialog_bg 线性实算收敛实色，info_bg 先例同法；light 档
+    /// 官方即纯白不透明直填——Win11 对话框「上白下灰」辨识特征）
+    pub dialog_content_bg: Color32,
+    /// 内容对话框边框（官方 SurfaceStrokeColorDefault `#66757575` 线性叠算
+    /// 0.4α 收敛实色——dark 叠 dialog_bg 得 #424242，light 叠 #F3F3F3 得
+    /// #C1C1C1；research 勘误 12 同法验算）
+    pub dialog_border: Color32,
     pub faint_bg: Color32,
     pub code_bg: Color32,
 }
@@ -111,6 +123,11 @@ pub const DARK: Palette = Palette {
     expander_content_bg: rgb(0x24, 0x26, 0x29),
     tab_selected_bg: rgb(0x28, 0x28, 0x28),
     text_inverse: rgb(0x00, 0x00, 0x00),
+    // ContentDialog 三槽（v2 正源——迭代⑯；TopOverlay/SurfaceStroke 半透明
+    // 系 over dialog_bg 线性实算收敛实色，info_bg 先例同法）
+    dialog_bg: rgb(0x20, 0x20, 0x20),
+    dialog_content_bg: rgb(0x2B, 0x2B, 0x2B),
+    dialog_border: rgb(0x42, 0x42, 0x42),
     faint_bg: rgb(0x1A, 0x1C, 0x1F),
     code_bg: rgb(0x1A, 0x1C, 0x1F),
 };
@@ -150,6 +167,10 @@ pub const LIGHT: Palette = Palette {
     expander_content_bg: rgb(0xFA, 0xFA, 0xFA),
     tab_selected_bg: rgb(0xF9, 0xF9, 0xF9),
     text_inverse: rgb(0xFF, 0xFF, 0xFF),
+    // ContentDialog 三槽（同 DARK 注；light TopOverlay 官方即纯白不透明直填）
+    dialog_bg: rgb(0xF3, 0xF3, 0xF3),
+    dialog_content_bg: rgb(0xFF, 0xFF, 0xFF),
+    dialog_border: rgb(0xC1, 0xC1, 0xC1),
     faint_bg: rgb(0xF0, 0xF1, 0xF3),
     code_bg: rgb(0xF0, 0xF1, 0xF3),
 };

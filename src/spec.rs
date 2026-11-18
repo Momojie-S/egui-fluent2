@@ -20,6 +20,9 @@ pub(crate) const ITEM_SPACING_X: f32 = 8.0;
 pub(crate) const ITEM_SPACING_Y: f32 = 8.0;
 pub(crate) const INTERACT_HEIGHT: f32 = 28.0;
 pub(crate) const FONT_SIZE_HEADING: f32 = 16.0;
+/// 官方 ContentDialog 标题字阶（v2.xaml §238 直译）——字阶 ramp 新档；
+/// 消费者 content_dialog.rs（公开 re-export 面，lib.rs）
+pub const FONT_SIZE_TITLE: f32 = 20.0;
 pub(crate) const FONT_SIZE_BODY: f32 = 14.0;
 pub(crate) const FONT_SIZE_SMALL: f32 = 12.0;
 pub(crate) const FONT_SIZE_MONO: f32 = 13.0;
@@ -43,6 +46,7 @@ mod tests {
         assert_eq!(ITEM_SPACING_Y, 8.0);
         assert_eq!(INTERACT_HEIGHT, 28.0);
         assert_eq!(FONT_SIZE_HEADING, 16.0);
+        assert_eq!(FONT_SIZE_TITLE, 20.0);
         assert_eq!(FONT_SIZE_BODY, 14.0);
         assert_eq!(FONT_SIZE_SMALL, 12.0);
         assert_eq!(FONT_SIZE_MONO, 13.0);

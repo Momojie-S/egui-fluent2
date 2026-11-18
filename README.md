@@ -56,6 +56,7 @@ let p = palette(ctx.theme());
 | `settings_expander`（+ `settings_expander_item`） | 设置卡展开器：header 行 + 可展开子项区、平移+裁切展开动画、子项档卡（WCT SettingsExpander 规范） |
 | `tab_view` | 标签视图：tab 条区（图标+标题+关闭钮、可选 Add 钮）+ 内容区一体、选中底翼片形状、Equal/SizeToContent 两宽度档（WinUI TabView 规范） |
 | `navigation_view` | 导航视图：侧边 pane（汉堡钮开合 320↔48、导航项+选中指示器+子项内联展开）+ 内容区分栏（WinUI NavigationView 规范） |
+| `content_dialog` | 内容对话框：模态浮层（烟层+居中框、标题+内容闭包+三钮命令行、默认钮 accent 档、出入场动画、Esc/Enter/焦点链）（WinUI ContentDialog 规范） |
 | `paint_focus_ring` | 键盘焦点环原语（Outside accent 环，自绘控件收尾必调） |
 | `palette` / `DARK` / `LIGHT` / `mix_colors` | 深浅色板与插值 |
 | `install_styles` / `apply_preference` | 深浅双 Style 装配与偏好生效 |

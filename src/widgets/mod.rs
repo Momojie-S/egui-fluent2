@@ -7,6 +7,7 @@
 
 mod check_box;
 mod combo_box;
+mod content_dialog;
 mod focus_ring;
 pub(crate) mod indicator;
 mod info_bar;
@@ -30,6 +31,13 @@ pub use combo_box::{
     COMBO_POPUP_MIN_WIDTH,
 };
 pub use combo_box::{combo_box, combo_item};
+pub use content_dialog::{
+    CONTENT_DIALOG_BUTTON_SPACING, CONTENT_DIALOG_CLOSE_SCALE_SECS, CONTENT_DIALOG_FADE_SECS,
+    CONTENT_DIALOG_MAX_HEIGHT, CONTENT_DIALOG_MAX_WIDTH, CONTENT_DIALOG_MIN_HEIGHT,
+    CONTENT_DIALOG_MIN_WIDTH, CONTENT_DIALOG_OPEN_SCALE_SECS, CONTENT_DIALOG_PADDING,
+    CONTENT_DIALOG_SMOKE, CONTENT_DIALOG_TITLE_SPACE_BELOW, ContentDialog, ContentDialogButton,
+    ContentDialogResult, content_dialog,
+};
 pub use focus_ring::paint_focus_ring;
 pub use info_bar::{
     INFOBAR_ACTION_WIDTH_BUDGET, INFOBAR_CLOSE_BUTTON_LABEL, INFOBAR_CLOSE_BUTTON_MARGIN,

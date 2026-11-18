@@ -40,7 +40,9 @@ item_spacing (`ITEM_SPACING_X`, `ITEM_SPACING_Y`)、interact_size.y
 ## 字阶
 
 FontId.size = 逻辑像素：Heading `FONT_SIZE_HEADING`（`ui-bold` 命名族）、
-Body=Button `FONT_SIZE_BODY`、Small `FONT_SIZE_SMALL`、Monospace `FONT_SIZE_MONO`。
+Body=Button `FONT_SIZE_BODY`、Small `FONT_SIZE_SMALL`、Monospace `FONT_SIZE_MONO`、
+Title `FONT_SIZE_TITLE`（内容对话框标题档 20——官方 20 SemiBold 直译，
+SemiBold→Bold 槽映射）。
 
 ## 全局交互设置
 

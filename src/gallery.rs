@@ -72,6 +72,10 @@ pub struct GalleryState {
     /// NavigationView 演示当前选中路径（调用方持——官方 indexPath 直译；
     /// 越界路径控件每帧清空写回，勿缓存副本）
     pub nav_selected: Vec<usize>,
+    /// ContentDialog 演示开合态（调用方持——官方 ShowAsync 每帧立即式化）
+    pub dialog_open: bool,
+    /// ContentDialog 演示结果显示（官方 Closed 回调直译暂存槽）
+    pub dialog_result: Option<crate::ContentDialogResult>,
 }
 
 impl Default for GalleryState {
@@ -102,6 +106,8 @@ impl Default for GalleryState {
             tab_static_selected: 0,
             nav_pane_open: true,
             nav_selected: vec![0],
+            dialog_open: false,
+            dialog_result: None,
         }
     }
 }
@@ -368,6 +374,37 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
             },
         );
     });
+    // ContentDialog 行：打开钮 + result 显示（对话框是模态浮层，不占纵向
+    // 流空间——演示行照常置流，浮层覆盖呈现）。人验收载体：出入场动画
+    // （250/167/83ms 缩放淡入）、模态烟层深度、Esc 关钮链 / Enter 默认钮、
+    // 点烟层不关、Result 双面（钮行显示暂存结果）、深浅对比。
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("ContentDialog:");
+        if ui.button("打开对话框").clicked() {
+            state.dialog_open = true;
+        }
+        ui.label(format!("result：{:?}", state.dialog_result));
+    });
+    let demo_dialog = crate::ContentDialog::new("示例对话框")
+        .primary("确定")
+        .secondary("取消")
+        .close("关闭")
+        .default_button(crate::ContentDialogButton::Primary);
+    let mut dialog_open = state.dialog_open;
+    let dialog_result = &mut state.dialog_result;
+    let _ = crate::content_dialog(
+        ui.ctx(),
+        ui.make_persistent_id("gallery_content_dialog"),
+        &mut dialog_open,
+        &demo_dialog,
+        |ui| {
+            ui.label("这是一只示例对话框——模态浮层，出入场带缩放淡入动画。");
+        },
+        Some(move |result| {
+            *dialog_result = Some(result);
+        }),
+    );
+    state.dialog_open = dialog_open;
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项

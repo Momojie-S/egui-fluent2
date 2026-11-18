@@ -34,7 +34,8 @@ egui-fluent2/
 │       ├── toggle_switch.rs
 │       ├── setting_expander.rs
 │       ├── tab_view.rs
-│       └── navigation_view.rs
+│       ├── navigation_view.rs
+│       └── content_dialog.rs
 ├── examples/
 │   └── demo.rs         # 全控件实机演示（cargo run --example demo）
 ├── docs/
