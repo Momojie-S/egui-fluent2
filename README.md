@@ -45,14 +45,14 @@ let p = palette(ctx.theme());
 |---|---|
 | `check_box` | 两态复选框：整行命中、键盘可切、矢量对勾（Fluent 状态档） |
 | `radio_selected` / `radio_value` | 单选钮：bool 与枚举两入口，互斥语义（Fluent 状态档） |
-| `text_edit` / `text_edit_with_hint` | 单行文本框：32px 高、聚焦 accent 下划线、清除按钮（Fluent 状态档） |
+| `text_edit` / `text_edit_with_hint` / `multiline_text_edit` | 文本框：单行（32px 高、聚焦下划线、清除按钮）与多行（高度自适应+封顶滚动、高度动画、Enter 换行）两形态（Fluent 状态档） |
 | `slider` / `slider_stepped` | 滑块：4px 轨 + 双层 thumb、点轨跳转、键盘含 Home/End（Fluent 状态档） |
 | `progress_bar` / `progress_ring` | 进度指示：3px 条 + 1px 背轨、32px 环、确定性/不确定动画（Fluent 规格） |
 | `flyout` / `menu_flyout`（+ `menu_item` 族） | 弹层基建：flyout 容器与菜单弹层、light dismiss、Fluent 预设 |
 | `combo_box`（+ `combo_item`） | 下拉选择：32px 按钮 + 菜单弹层、淡底选中档 + accent pill、键盘导航（Fluent 规格） |
 | `info_bar` | 信息条：四档严重级别横幅、彩色图标盘 + 反色字形、可选动作钮、关闭钮（Fluent 规格） |
 | `setting_card` | 设置卡：图标 + Header/Description 双行 + 动作区闭包槽、双形态（静态/可点击）、476/286 双阈值换向（WCT SettingsCard 规范） |
-| `toggle_switch` | 开关：40×20 胶囊轨道 + 圆 knob 双态、On accent 底 + 位移动画、整行命中（Fluent 规格） |
+| `toggle_switch` / `toggle_switch_labeled` | 开关：纯开关件（40×30 独立命中，卡片/行内装配）与整行带 label 两形态、40×20 胶囊轨道 + 圆 knob 双态、On accent 底 + 位移动画（Fluent 规格） |
 | `settings_expander`（+ `settings_expander_item`） | 设置卡展开器：header 行 + 可展开子项区、平移+裁切展开动画、子项档卡（WCT SettingsExpander 规范） |
 | `tab_view` | 标签视图：tab 条区（图标+标题+关闭钮、可选 Add 钮）+ 内容区一体、选中底翼片形状、Equal/SizeToContent 两宽度档（WinUI TabView 规范） |
 | `navigation_view` | 导航视图：侧边 pane（汉堡钮开合 320↔48、导航项+选中指示器+子项内联展开）+ 内容区分栏（WinUI NavigationView 规范） |

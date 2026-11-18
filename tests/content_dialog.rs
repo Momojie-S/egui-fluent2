@@ -21,6 +21,9 @@ use egui_kittest::kittest::Queryable;
 
 use egui_fluent2::{ContentDialog, ContentDialogButton, ContentDialogResult};
 
+/// wgpu 头less 设备并行创建在本机触发驱动级崩溃（STATUS_ACCESS_VIOLATION，
+/// RDP 会话对并发 GPU 实例敏感）——渲染（快照 + 像素断言 `render()`）经此
+/// 锁全局串行；纯逻辑断言测试不受影响。
 static RENDER_LOCK: Mutex<()> = Mutex::new(());
 
 /// 钉死文案（标题/钮文本即 label——20-api 零独立 label 常量口径）。
@@ -894,9 +897,12 @@ fn snapshot_content_dialog_light_two_button() {
 /// Secondary 呈普通钮底；Tab 焦点移到 Secondary → accent 移到 Secondary
 /// （像素呈 accent 原值）、Primary 退普通钮底（与静置 Secondary 同值）。
 /// 像素取样 = 钮左内缘 (left+10, 垂直中)——避开中心文字字形；渲染像素
-/// 与 Color32 逐值一致（kittest 直出，探针实证）。
+/// 与 Color32 逐值一致（kittest 直出，探针实证）。`render()` 是渲染——
+/// 全程持 RENDER_LOCK（并发 wgpu 设备创建 = 驱动级崩溃家族病，M-4 批
+/// 实测撞上：原「断言测试不渲染」前提被像素断言打破）。
 #[test]
 fn accent_moves_to_focused_button() {
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let sample =
         |harness: &mut egui_kittest::Harness<'static, DialogState>, label: &str| -> [u8; 3] {
             let rect = harness.get_by_role_and_label(Role::Button, label).rect();
@@ -938,6 +944,8 @@ fn accent_moves_to_focused_button() {
 /// 对账（implementation-report §9）。
 #[test]
 fn disabled_accent_renders_faded() {
+    // render() 是渲染——持锁同 accent_moves_to_focused_button（家族病防御）
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let dialog = ContentDialog::new(TITLE)
         .primary(PRIMARY_LABEL)
         .secondary(SECONDARY_LABEL)

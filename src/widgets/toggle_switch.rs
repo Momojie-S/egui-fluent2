@@ -2,14 +2,26 @@
 //! docs/dev/components/toggle-switch.md 文档阶段）。
 //!
 //! WinUI ToggleSwitch（标准版直译）：40×20 胶囊轨道 + 圆 knob 双态切换，
-//! **整行命中**（点文字也切换，check_box 家族同构）。Off 半透明黑系收敛底
-//! （ControlAltFill 三档 over panel_bg 线性实算，palette 实色字段）+ On
-//! accent 底；knob 位移 83ms (0,0,0,1) 边沿触发动画（combo pill 手法全套
-//! ——per-id Memory temp 时间锚 + key_spline）；尺寸静态三档（rest 12 /
-//! hover 14 / pressed 17×14——slider「尺寸动画不做」取舍先例，pressed 锚定
-//! 直译：Off 向右伸、On 向左伸）。a11y `Role::Switch` + Toggled（官方
-//! ControlType=Button + Toggle pattern ≙ accesskit 专属 switch 角色，
-//! set_toggled 直达）。
+//! 两形态共用一个交互内核（轨道/动画/键盘/色档/焦点/a11y 全量一致）：
+//!
+//! - [`toggle_switch`] **纯开关件**：命中区 40×30 精确占位（40 宽
+//!   × 命中高 30——官方 SwitchAreaGrid Margin "0,5" 直译），不拉满
+//!   `available_width`——消费方自行控制外距与并排布局（设置卡片右缘、
+//!   列表行内等装配位）；节点无 label
+//! - [`toggle_switch_labeled`] **整行带 label 形态**：命中区拉满
+//!   `available_width`（点文字也切换，check_box 家族同构）、轨道贴行
+//!   左缘、label 组合即 a11y label（官方 Header 角色对应）
+//!
+//! 迁移指引：原三参 `toggle_switch(ui, checked, text)`（紧凑迭代前签名）
+//! 一律改 [`toggle_switch_labeled`]；纯开关场景用 [`toggle_switch`]。
+//!
+//! 视觉与机制（迭代⑫ 交付逐项）：Off 半透明黑系收敛底（ControlAltFill
+//! 三档 over panel_bg 线性实算，palette 实色字段）+ On accent 底；knob
+//! 位移 83ms (0,0,0,1) 边沿触发动画（combo pill 手法全套——per-id Memory
+//! temp 时间锚 + key_spline）；尺寸静态三档（rest 12 / hover 14 / pressed
+//! 17×14——slider「尺寸动画不做」取舍先例，pressed 锚定直译：Off 向右伸、
+//! On 向左伸）。a11y `Role::Switch` + Toggled（官方 ControlType=Button +
+//! Toggle pattern ≙ accesskit 专属 switch 角色，set_toggled 直达）。
 //!
 //! 坑注（官方偏离与取舍，随实现留档）：
 //!
@@ -22,20 +34,22 @@
 //! - **键盘 Enter 白得**：官方仅 Space 触发（`HandlesKey` 不含 Enter）、
 //!   Enter 不切换——egui `clicked()` 白得机制 Space+Enter 皆触发，家族
 //!   check_box 同口径，接受偏离
-//! - **On/Off 文本槽 / Header / 拖拽 / MinWidth 154 不做**：本库 text 即
-//!   标签与 a11y label（家族口径）；拖拽是触控增强非目标（官方 Dragging
-//!   全链留档备将来）；MinWidth 语义被整行命中覆盖；knob On 描边
+//! - **On/Off 文本槽 / Header / 拖拽 / MinWidth 154 不做**：labeled 形态
+//!   text 即标签与 a11y label（家族口径，纯件无文本列）；拖拽是触控增强
+//!   非目标（官方 Dragging 全链留档备将来）；MinWidth 语义被命中区设计
+//!   覆盖（labeled 整行 / 纯件精确占位）；knob On 描边
 //!   （CircleElevationBorderBrush 纵向渐变）egui 单色 stroke 无渐变，省略
 //! - **焦点目标收敛本体视觉件**：官方焦点环钉整命中区含文本列 +
 //!   FocusVisualMargin 外扩，本库对轨道 rect（40×20）画 Outside 环、环角 10
-//!   随轨道胶囊形态（CORNER_CONTROL=4 是方角控件档，胶囊控件环角随形）
+//!   随轨道胶囊形态（CORNER_CONTROL=4 是方角控件档，胶囊控件环角随形）——
+//!   两形态同构（紧凑迭代核实项 1 实现期确认，结论回填 10-ui）
 //! - **rest ±1 margin 忽略**：官方 knob On/Off margin（0,0,1,0 / -1,0,0,0）
 //!   是 knob Center 对齐的 1px 偏心修正，本库整像素制忽略（rest 中心 =
 //!   容器中心与 On/Off 位移位直给）
 
 use egui::{
     Color32, CornerRadius, Id, Rect, Response, Role, Sense, Stroke, StrokeKind, TextStyle,
-    TextWrapMode, Ui, WidgetInfo, WidgetText, pos2, vec2,
+    TextWrapMode, Ui, Vec2, WidgetInfo, WidgetText, pos2, vec2,
 };
 
 use super::indicator::{
@@ -85,22 +99,54 @@ const KNOB_PRESSED_ANCHOR: f32 = 3.0;
 /// pill 先例）
 const KNOB_ANIM_ID_SALT: &str = "fluent2_toggle_knob_anim";
 
-/// Fluent 开关：40×20 胶囊轨道 + 圆 knob 双态切换，整行命中（点文字也切换）。
-/// `text` 即标签与 a11y label（check_box 家族口径）。键盘 Space/Enter 切换
-/// 由 egui 内建（`clicked()` 同时覆盖鼠标 + 键盘 + 无障碍点击；官方仅 Space
-/// 的偏离已接受）。状态档判定复用 [`indicator`] 共享层（disabled → pressed
-/// → hovered 判定序），配色本组件自持（开关 Off 底是半透明黑系收敛、On 底
-/// accent 系，与指示器 accent 系状态表不同源）。
-pub fn toggle_switch(ui: &mut Ui, checked: &mut bool, text: impl Into<WidgetText>) -> Response {
-    let enabled = ui.is_enabled();
+/// Fluent 开关（纯开关件）：40×20 胶囊轨道 + 圆 knob 双态、On accent
+/// 底 + 位移动画、命中区 40×30（官方 SwitchAreaGrid Margin "0,5"
+/// 直译）。`checked` 调用方持；Space 切换白得；整行命中带 label 的
+/// 形态见 [`toggle_switch_labeled`]。
+pub fn toggle_switch(ui: &mut Ui, checked: &mut bool) -> Response {
+    // 纯件命中区 40×30 精确占位——不读 available_width（与 labeled 形态
+    // 的本质差异）；消费方自行控制外距与并排布局
+    switch_impl(
+        ui,
+        checked,
+        vec2(TOGGLE_SWITCH_WIDTH, TOGGLE_SWITCH_HIT_HEIGHT),
+        None,
+    )
+}
 
+/// Fluent 开关（整行带 label 形态）：命中区拉满 `available_width`、
+/// 轨道贴行左缘、label 组合（官方 Header 角色对应；check_box 家族
+/// 同构口径）。交互/视觉与纯件一致。
+pub fn toggle_switch_labeled(
+    ui: &mut Ui,
+    checked: &mut bool,
+    text: impl Into<WidgetText>,
+) -> Response {
+    let text = text.into();
     // 整行命中区（轨道 + gap + label 一个 Response，check_box 家族同构）；
     // 轨道贴行左缘、垂直居中于命中行（官方 margin 0,5 直译的布局落位：行高
     // 30，轨道 top 偏移 = (30−20)/2 = 5）
-    let (row_rect, mut response) = ui.allocate_exact_size(
+    switch_impl(
+        ui,
+        checked,
         vec2(ui.available_width(), TOGGLE_SWITCH_HIT_HEIGHT),
-        Sense::click(), // 自带 FOCUSABLE：Tab 可聚焦
-    );
+        Some(text),
+    )
+}
+
+/// 交互内核（两形态共用全量）：命中区分配/轨道绘制/动画/键盘/色档/焦点
+/// 环/a11y。`hit_size` = 命中区尺寸（纯件 40×30 / labeled 整行宽×30——
+/// 分配只发生在内核一次，壳只算尺寸）；`label` = Some 即画文本列并作
+/// a11y label，None 即纯件（无文本列、a11y 空标签——role 通道恒在）。
+fn switch_impl(
+    ui: &mut Ui,
+    checked: &mut bool,
+    hit_size: Vec2,
+    label: Option<WidgetText>,
+) -> Response {
+    let enabled = ui.is_enabled();
+
+    let (row_rect, mut response) = ui.allocate_exact_size(hit_size, Sense::click());
     let track_rect = Rect::from_min_size(
         pos2(
             row_rect.left(),
@@ -109,8 +155,9 @@ pub fn toggle_switch(ui: &mut Ui, checked: &mut bool, text: impl Into<WidgetText
         vec2(TOGGLE_SWITCH_WIDTH, TOGGLE_SWITCH_HEIGHT),
     );
 
-    let text = text.into();
-    let label = text.text().to_string();
+    let label_str = label
+        .as_ref()
+        .map_or(String::new(), |text| text.text().to_string());
 
     if response.clicked() {
         // knob 位移动画锚（边沿触发）：from = 翻转前值、start = now（combo
@@ -123,8 +170,9 @@ pub fn toggle_switch(ui: &mut Ui, checked: &mut bool, text: impl Into<WidgetText
         response.mark_changed();
     }
     // AccessKit：role=Switch + toggled 态（set_toggled 直达；未选中也写
-    // Toggled::False，radio/check_box 同口径）
-    response.widget_info(|| WidgetInfo::selected(Role::Switch, enabled, *checked, label.clone()));
+    // Toggled::False，radio/check_box 同口径；纯件空标签——紧凑迭代口径）
+    response
+        .widget_info(|| WidgetInfo::selected(Role::Switch, enabled, *checked, label_str.clone()));
 
     if ui.is_rect_visible(row_rect) {
         // ---- 状态档（10-ui 权威表）：判定复用 indicator 共享层（disabled →
@@ -227,30 +275,34 @@ pub fn toggle_switch(ui: &mut Ui, checked: &mut bool, text: impl Into<WidgetText
         };
         painter.rect_filled(knob_rect, CornerRadius::same(KNOB_CORNER_RADIUS), knob_fg);
 
-        // 文字：轨道右侧 TEXT_GAP 起，行内垂直居中；hover/pressed 不变色，
-        // disabled → text_muted。字号走 Style 的 Body 档（家族口径）
-        let text_color = if enabled {
-            p.text_primary
-        } else {
-            p.text_muted
-        };
-        let galley = text.into_galley(
-            ui,
-            Some(TextWrapMode::Extend),
-            f32::INFINITY,
-            TextStyle::Body,
-        );
-        painter.galley(
-            pos2(
-                track_rect.right() + TOGGLE_SWITCH_TEXT_GAP,
-                row_rect.center().y - galley.size().y * 0.5,
-            ),
-            galley,
-            text_color,
-        );
+        // 文字（labeled 形态）：轨道右侧 TEXT_GAP 起，行内垂直居中；
+        // hover/pressed 不变色，disabled → text_muted。字号走 Style 的
+        // Body 档（家族口径）；纯件无文本列
+        if let Some(text) = label {
+            let text_color = if enabled {
+                p.text_primary
+            } else {
+                p.text_muted
+            };
+            let galley = text.into_galley(
+                ui,
+                Some(TextWrapMode::Extend),
+                f32::INFINITY,
+                TextStyle::Body,
+            );
+            painter.galley(
+                pos2(
+                    track_rect.right() + TOGGLE_SWITCH_TEXT_GAP,
+                    row_rect.center().y - galley.size().y * 0.5,
+                ),
+                galley,
+                text_color,
+            );
+        }
 
         // 焦点：对轨道 rect 画 Outside 环（环角 10 随轨道胶囊形态——模块
-        // 坑注；Inside 在 accent 选中底上不可见，家族决策 5 同因）
+        // 坑注；Inside 在 accent 选中底上不可见，家族决策 5 同因）——两形态
+        // 同构（命中区形状与环目标解耦，紧凑迭代核实项 1 确认）
         if response.has_focus() {
             crate::paint_focus_ring(ui, &response, track_rect, TOGGLE_SWITCH_CORNER_RADIUS as u8);
         }

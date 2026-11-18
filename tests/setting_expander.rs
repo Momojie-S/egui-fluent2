@@ -58,10 +58,11 @@ fn build_with(theme: egui::Theme, expanded: bool) -> egui_kittest::Harness<'stat
                         Some(DESC),
                         Some(egui_fluent2::icon::SETTINGS),
                         Some(|ui: &mut egui::Ui| {
-                            // toggle_switch 自由函数直调（r1-M8：Response
-                            // 不实现 Widget，ui.add 不可编译；点击翻转在
-                            // 函数内自完成）
-                            egui_fluent2::toggle_switch(
+                            // toggle_switch_labeled 自由函数直调（r1-M8：
+                            // Response 不实现 Widget，ui.add 不可编译；点击
+                            // 翻转在函数内自完成；紧凑迭代改名迁移——原
+                            // toggle_switch 三参签名拆两形态）
+                            egui_fluent2::toggle_switch_labeled(
                                 ui,
                                 &mut state.content_clicked,
                                 CONTENT_TOGGLE,

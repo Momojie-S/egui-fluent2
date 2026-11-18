@@ -1,10 +1,18 @@
-# text_edit / text_edit_with_hint
+# text_edit / text_edit_with_hint / multiline_text_edit
 
 ## 用途
 
-单行文本输入：表单字段、行内编辑。占位文本在缓冲空时显示；聚焦出现底边
-accent 下划线；输入非空且聚焦时右缘出现清除按钮。Enter 丢焦点（egui 内建，
-提交判定用 `lost_focus()`）；多行/密码本库暂未封装（egui 原生可用）。
+文本框（WinUI 3 TextBox 直译——官方 TextBox 是单行/多行一体的控件，
+单模板视觉链零差异）。三函数：
+
+- `text_edit` / `text_edit_with_hint`——**单行**：表单字段、行内
+  编辑。占位文本在缓冲空时显示；聚焦出现底边 accent 下划线；输入
+  非空且聚焦时右缘出现清除按钮。Enter 丢焦点（egui 内建，提交判定
+  用 `lost_focus()`）
+- `multiline_text_edit`——**多行**：段落/正文/备注编辑（hosts 条目
+  正文编辑器等常驻编辑区场景）。Enter 换行不丢焦、高度随内容自适应
+  + `max_height` 封顶滚动、无清除钮（官方多行恒无）、高度变化
+  100ms 插值动画（官方多行专有直译）
 
 ## 规格
 
@@ -29,6 +37,35 @@ accent 下划线；输入非空且聚焦时右缘出现清除按钮。Enter 丢�
   （不进 tab 序）。让位几何自证不压字：文本区右界（框右 −40px）恒比按钮
   左界（框右 −34px）靠左 6px，文本任意长不进按钮区
 
+### 多行（multiline_text_edit）
+
+- 视觉链与单行逐项同（官方单模板实证）：`input_bg` 底 + 1px
+  `border_default` + `CORNER_CONTROL` 圆角 + 聚焦 accent 2px 底边
+  下划线 + hint + disabled `text_muted`
+- **结构：框 = 视口外沿**——Frame 包外层纵向滚动区 + 内层 TextEdit
+  无框（内层带框会在封顶态把边框画进内容自然高底、随内容滚走被
+  裁）；margin
+  10,5 归属随之转移为内层文本 inset；聚焦下划线画在外层框上，
+  **分形态目标**——未封顶画内容自然高底边（与视口底重合）、封顶态
+  画视口底缘内缩 1px（官方聚焦线恒在视口底，画内容底会随内容滚走
+  不可见）
+- 高度 = 内容自然高，两态都套外层滚动区：`max_height = Some(h)`
+  封顶 + 内建纵向滚动（光标跟随滚动内建）、`None` 显示高逐帧逼近
+  内容自然高（稳定态等同不封顶）；空框地板 = `desired_rows(2)`，
+  Fluent 框高实测 34.25（内容自然高 32.25 + 上下边框 2；裸 egui
+  默认 desired_rows(4) 当量 63.9 明显高于官方 MinHeight 32——显式
+  调档收敛）
+- 高度变化 100ms（`MULTILINE_HEIGHT_ANIM_SECS`）Linear 插值动画，
+  载体 = 滚动区 max_height 侧显示高（egui min_size 是下限语义不可
+  作载体）；四道门槛不动画：首帧 / 变化 <1px / 无焦点（布局性高度
+  变化即变——窗宽折行重排等）/ 封顶态
+- Enter 插入换行不丢焦（单行版 Enter 丢焦的差异点）；Tab 切焦点；
+  粘贴保留换行；折行 Wrap 单档（按可用宽折行）
+- disabled 文本呈 `text_muted` 经框架 alpha 的混合档（(muted+底)/2
+  当量——单行版「框架 alpha 弱化」家族条同口径）
+- a11y：accesskit role = `MultilineTextInput`（与单行 TextInput
+  不同）
+
 ## 使用的 token 与常量
 
 token：`input_bg`、`border_default`、`accent`、`accent_fg`、
@@ -39,7 +76,8 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
 `TEXT_BOX_MARGIN_X = 10.0`、`TEXT_BOX_MARGIN_Y = 5.0`、
 `CLEAR_BUTTON_WIDTH = 30.0`、`CLEAR_BUTTON_INSET_Y = 4.0`（官方
 `TextBoxInnerButtonMargin` 0,4,4,4 口径）、`CLEAR_BUTTON_GLYPH_SIZE = 12.0`、
-`FOCUS_UNDERLINE_HEIGHT = 2.0`。
+`FOCUS_UNDERLINE_HEIGHT = 2.0`；多行私有：`MULTILINE_HEIGHT_ANIM_SECS = 0.100`
+（官方 OnSizeChanged Height DoubleAnimation 直译）。
 
 ## 坑注
 
@@ -69,7 +107,29 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
   Body=14——ramp 层决策不因单控件翻（2026-11-17 记录）
 - disabled 双重弱化：正文见 indicator.rs `DISABLED_ALPHA` 常量旁（本页坑注
   同 check_box；TextBox 自身不设 DISABLED_ALPHA，仅吃框架层）
+- **多行无清除钮**（官方多行恒无）；单行清除钮案 B 手法不迁移
+- **NoWrap 换行档后置**：egui `clip_text()` 对 multiline 静默无效、
+  `desired_width(INFINITY)` 被可用宽截断——NoWrap 无免费路径，本库
+  现役 Wrap 单档；官方 TextWrapping 三成员（NoWrap/Wrap/
+  WrapWholeWords；第三档对 TextBox 抛异常）留档
+- **多行 id 预查走真实 Id 捕获**：Frame + ScrollArea 双层子 ui 下
+  `next_auto_id` ≠ 真实 id（peek 恒 false）——帧首预查/帧末回写走
+  真实 Id 捕获表（content_dialog 迭代同款手法）
+- **动画帧序**：动画锚（上一稳定高 + 起点高 + 起始时间）帧末回写，
+  次帧逼近——插值视觉连续；动画期光标跟随滚动 egui 内建白得（官方
+  动画期禁 bring-into-view，本库无禁用面——白得偏离留档）
+- **滚动区双前提**：`min_scrolled_height(0)` 压平 egui 64px 默认地板
+  + `auto_shrink([true, false])`（横向收缩纵向撑满）——高度动画两向
+  有效的前提
+- 官方 ScrollBar 链（thumb=ControlStrongFillColorDefault 叠算 dark
+  #949495/light #8D8D8D）留档后置——egui 内建滚动条维持家族样式；
+  官方 MaxLength 只限键入、egui char_limit 连粘贴截——语义不一致，
+  本库不暴露 char_limit 留档
+- **家族 API 风格并存**：单行 hint 可选（text_edit / with_hint 两
+  函数）、多行 hint 必填（单函数全参——max_height 参数面使两函数
+  变体组合爆炸）——同家族两风格并存留档
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark×8 态 + light×4 态 = 12 张）。
+见 change `40-acceptance.md`（快照矩阵：单行 dark×8 + light×4 =
+12 张；多行 dark×7 + light×4 = 11 张）。

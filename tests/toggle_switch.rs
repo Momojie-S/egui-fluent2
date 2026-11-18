@@ -1,9 +1,13 @@
 //! toggle_switch 行为断言 + 规格值断言 + 快照矩阵（迭代规格
-//! .temp/changes/2026-11-18-toggle-switch/）。
+//! .temp/changes/2026-11-18-toggle-switch/ 与
+//! 2026-11-18-toggle-switch-compact/）。
 //!
-//! 断言六条（40-acceptance #3/#4/#5/#6 + #1 命中高载体）+ 规格值断言
-//! （#1，十一常量值前置块照 40 逐字）+ 快照矩阵 13 张（dark×10 + light×3，
-//! #7；名一律带 theme 段——快照目录扁平按名唯一，r1-I1）。
+//! 迭代⑫ 断言六条（40-acceptance #3/#4/#5/#6 + #1 命中高载体）+ 规格值
+//! 断言（#1，十一常量值前置块照 40 逐字）+ 快照矩阵 13 张（dark×10 +
+//! light×3，#7；名一律带 theme 段——快照目录扁平按名唯一，r1-I1）——
+//! 全部跑在 labeled 形态（`toggle_switch_labeled`，紧凑迭代改名迁移）。
+//! 紧凑迭代新增纯件断言 C-1~C-5（40-acceptance 新档）+ 纯件快照 4 张
+//! （toggle-compact-{dark,light}-{off,on}）。
 //!
 //! 确定性来源与 check_box.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / 钉死主题）；动画收敛：knob 位移是边沿触发动画，
@@ -15,8 +19,10 @@ use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
 
 /// wgpu 头less 设备并行创建在本机会触发驱动级崩溃（STATUS_ACCESS_VIOLATION，
-/// RDP 会话对并发 GPU 实例敏感）——快照渲染经此锁全局串行；断言测试不渲染、
-/// 不受影响。cargo 对不同 test 二进制本就顺序执行，锁只需管住本文件内并发。
+/// RDP 会话对并发 GPU 实例敏感）——快照渲染经此锁全局串行；本文件断言测试
+/// 不渲染、不受影响（content_dialog 迭代教训：像素断言 `render()` 也是渲染
+/// ——若引入须同持本锁）。cargo 对不同 test 二进制本就顺序执行，锁只需管住
+/// 本文件内并发。
 static RENDER_LOCK: Mutex<()> = Mutex::new(());
 
 /// 钉死 helper 状态袋（checked 持久态，初始值由构造 helper 给）
@@ -40,7 +46,7 @@ fn build_with_theme(theme: egui::Theme) -> egui_kittest::Harness<'static, Toggle
         .build_ui_state(
             |ui, state: &mut ToggleState| {
                 egui::CentralPanel::default().show(ui, |ui| {
-                    egui_fluent2::toggle_switch(ui, &mut state.checked, "示例开关");
+                    egui_fluent2::toggle_switch_labeled(ui, &mut state.checked, "示例开关");
                 });
             },
             ToggleState::default(),
@@ -63,7 +69,7 @@ fn build_snap(
             move |ui, state: &mut ToggleState| {
                 egui::CentralPanel::default().show(ui, |ui| {
                     ui.add_enabled_ui(!disabled, |ui| {
-                        egui_fluent2::toggle_switch(ui, &mut state.checked, "示例开关");
+                        egui_fluent2::toggle_switch_labeled(ui, &mut state.checked, "示例开关");
                     });
                 });
             },
@@ -317,5 +323,255 @@ fn snapshot_light_on_rest() {
     snap(
         build_snap(egui::Theme::Light, true, false),
         "toggle-light-on-rest",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// 纯件断言（紧凑迭代 40-acceptance C-1~C-5）+ 纯件快照 4 张（C-6）
+// ---------------------------------------------------------------------------
+
+/// 纯件构造 helper（紧凑迭代：`toggle_switch` 两参；disabled 经
+/// `add_enabled_ui(false)` 包裹——家族口径）。纯件节点设计上无 label
+/// （20-api 口径），kittest 的 a11y 无名检查对纯件恒拒——关检查
+/// （with_accessibility_check(false)——slider / snapshot 家族先例同款，
+/// r1-M1 注释出处勘正）
+fn build_pure(
+    theme: egui::Theme,
+    checked: bool,
+    disabled: bool,
+) -> egui_kittest::Harness<'static, ToggleState> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(300.0, 120.0))
+        .with_theme(theme)
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            move |ui, state: &mut ToggleState| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.add_enabled_ui(!disabled, |ui| {
+                        egui_fluent2::toggle_switch(ui, &mut state.checked);
+                    });
+                });
+            },
+            ToggleState { checked },
+        )
+}
+
+/// C-1：纯件命中区 40×30（精确占位——载体 = a11y 节点 rect == Response rect）
+#[test]
+fn pure_hit_rect_40x30() {
+    let mut harness = build_pure(egui::Theme::Dark, false, false);
+    harness.run();
+    let rect = harness.get_by_role(Role::Switch).rect();
+    assert_eq!(rect.width(), 40.0, "纯件命中宽 == TOGGLE_SWITCH_WIDTH 40");
+    assert_eq!(
+        rect.height(),
+        30.0,
+        "纯件命中高 == TOGGLE_SWITCH_HIT_HEIGHT 30"
+    );
+}
+
+/// C-2：纯件交互全口径——点击翻转（双态往返）
+#[test]
+fn pure_click_toggles() {
+    let mut harness = build_pure(egui::Theme::Dark, false, false);
+    harness.get_by_role(Role::Switch).click();
+    harness.run();
+    assert!(harness.state().checked, "点击后 checked 应翻转 true");
+    harness.get_by_role(Role::Switch).click();
+    harness.run();
+    assert!(!harness.state().checked, "再点击应翻回 false（双态往返）");
+}
+
+/// C-2：Space 白得翻转（聚焦合成点击）
+#[test]
+fn pure_keyboard_space_toggles() {
+    let mut harness = build_pure(egui::Theme::Dark, false, false);
+    harness.get_by_role(Role::Switch).focus();
+    harness.key_press(egui::Key::Space);
+    harness.run();
+    assert!(harness.state().checked, "键盘 Space 后应为开");
+}
+
+/// C-2：disabled 点击不响应（与 labeled 同机制）
+#[test]
+fn pure_disabled_no_toggle() {
+    let mut harness = build_pure(egui::Theme::Dark, false, true);
+    harness.get_by_role(Role::Switch).click();
+    harness.run();
+    assert!(!harness.state().checked, "disabled 下点击不翻转");
+}
+
+/// C-3①：纯件布局无整行侵入——垂直容器内放纯件后容器 min_rect().width()
+/// == 40.0（整行版 == available_width——区分度锚；egui min_rect 不含尾随
+/// spacing）
+#[test]
+fn pure_switch_no_full_row_intrusion() {
+    let pure_w = std::cell::Cell::new(0.0_f32);
+    let labeled_w = std::cell::Cell::new(0.0_f32);
+    let avail_w = std::cell::Cell::new(0.0_f32);
+    let mut harness = egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_accessibility_check(false) // 含纯件节点（无 label 设计）
+        .with_size(egui::vec2(300.0, 160.0))
+        .with_theme(egui::Theme::Dark)
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, state: &mut ToggleState| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    avail_w.set(ui.available_width());
+                    let v = ui.vertical(|ui| {
+                        egui_fluent2::toggle_switch(ui, &mut state.checked);
+                    });
+                    pure_w.set(v.response.rect.width());
+                    let vl = ui.vertical(|ui| {
+                        egui_fluent2::toggle_switch_labeled(ui, &mut state.checked, "示例开关");
+                    });
+                    labeled_w.set(vl.response.rect.width());
+                });
+            },
+            ToggleState::default(),
+        );
+    harness.run();
+    assert_eq!(
+        pure_w.get(),
+        40.0,
+        "纯件容器宽 == 40（精确占位，不拉满整行）"
+    );
+    assert_eq!(
+        labeled_w.get(),
+        avail_w.get(),
+        "整行版容器宽 == available_width（区分度锚）"
+    );
+}
+
+/// C-3②：水平容器纯件 + label 并排——label 左缘 == 开关左缘 + 40.0。
+/// 测试容器 `item_spacing` 置 `Vec2::ZERO` 构造（egui 水平推进含 spacing，
+/// 缺省 8.0 会得 +48.0；归零后几何关系纯化——评审两轮校准值照条转写）
+#[test]
+fn pure_switch_inline_layout_advances_by_width() {
+    let mut harness = egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_accessibility_check(false) // 含纯件节点（无 label 设计）
+        .with_size(egui::vec2(300.0, 120.0))
+        .with_theme(egui::Theme::Dark)
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, state: &mut ToggleState| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.horizontal(|row| {
+                        row.spacing_mut().item_spacing = egui::Vec2::ZERO;
+                        egui_fluent2::toggle_switch(row, &mut state.checked);
+                        row.label("并排标签");
+                    });
+                });
+            },
+            ToggleState::default(),
+        );
+    harness.run();
+    let switch_left = harness.get_by_role(Role::Switch).rect().left();
+    let label_left = harness.get_by_label("并排标签").rect().left();
+    assert_eq!(
+        label_left - switch_left,
+        40.0,
+        "label 左缘 == 开关左缘 + 40（纯件精确占位推进——item_spacing 归零构造）"
+    );
+}
+
+/// C-4：labeled 迁移等价补充钉——整行命中（Response rect 宽 ==
+/// available_width；载体 = a11y 节点 rect；点击/键盘/a11y toggled 通道由
+/// 迭代⑫ 迁移断言在新名下逐条绿兜底）
+#[test]
+fn labeled_hit_full_row_width() {
+    let avail_w = std::cell::Cell::new(0.0_f32);
+    let mut harness = egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(300.0, 120.0))
+        .with_theme(egui::Theme::Dark)
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, state: &mut ToggleState| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    avail_w.set(ui.available_width());
+                    egui_fluent2::toggle_switch_labeled(ui, &mut state.checked, "示例开关");
+                });
+            },
+            ToggleState::default(),
+        );
+    harness.run();
+    let width = harness.get_by_label("示例开关").rect().width();
+    assert_eq!(
+        width,
+        avail_w.get(),
+        "labeled 命中宽 == available_width（整行命中）"
+    );
+}
+
+/// C-5：两形态 a11y 均为 Role::Switch 单节点 + toggled 通道；纯件节点无
+/// label（WidgetInfo 空标签——role 通道恒在）
+#[test]
+fn a11y_both_forms_switch_role() {
+    // labeled：单 Switch 节点 + label 通道（迭代⑫ a11y_switch_toggled 兜底）
+    let mut labeled = build();
+    labeled.run();
+    assert_eq!(
+        labeled.query_all_by_role(Role::Switch).count(),
+        1,
+        "labeled 形态单 Switch 节点"
+    );
+    // 纯件：单 Switch 节点 + toggled 通道 + 无 label
+    let mut pure = build_pure(egui::Theme::Dark, false, false);
+    pure.run();
+    assert_eq!(
+        pure.query_all_by_role(Role::Switch).count(),
+        1,
+        "纯件形态单 Switch 节点"
+    );
+    let node = pure.get_by_role(Role::Switch);
+    assert_eq!(
+        node.accesskit_node().toggled(),
+        Some(Toggled::False),
+        "纯件 toggled 通道在档（初始 False）"
+    );
+    assert!(
+        node.accesskit_node()
+            .label()
+            .is_none_or(|label| label.is_empty()),
+        "纯件节点无 label（WidgetInfo 空标签口径）"
+    );
+}
+
+// ---- 纯件快照 4 张（C-6：toggle-compact-{dark,light}-{off,on}，构造态直拍）----
+
+#[test]
+fn snapshot_compact_dark_off() {
+    snap(
+        build_pure(egui::Theme::Dark, false, false),
+        "toggle-compact-dark-off",
+    );
+}
+
+#[test]
+fn snapshot_compact_dark_on() {
+    snap(
+        build_pure(egui::Theme::Dark, true, false),
+        "toggle-compact-dark-on",
+    );
+}
+
+#[test]
+fn snapshot_compact_light_off() {
+    snap(
+        build_pure(egui::Theme::Light, false, false),
+        "toggle-compact-light-off",
+    );
+}
+
+#[test]
+fn snapshot_compact_light_on() {
+    snap(
+        build_pure(egui::Theme::Light, true, false),
+        "toggle-compact-light-on",
     );
 }

@@ -81,8 +81,8 @@ pub use widgets::{
 pub use widgets::{
     ContentDialog, ContentDialogButton, ContentDialogResult, InfoBarSeverity, NavigationItem,
     TabItem, TabWidthMode, check_box, combo_box, combo_item, content_dialog, flyout, info_bar,
-    menu_flyout, menu_item, menu_item_accelerator, menu_separator, navigation_view,
-    paint_focus_ring, progress_bar, progress_ring, radio_selected, radio_value, settings_card,
-    settings_expander, settings_expander_item, slider, slider_stepped, tab_view, text_edit,
-    text_edit_with_hint, toggle_switch,
+    menu_flyout, menu_item, menu_item_accelerator, menu_separator, multiline_text_edit,
+    navigation_view, paint_focus_ring, progress_bar, progress_ring, radio_selected, radio_value,
+    settings_card, settings_expander, settings_expander_item, slider, slider_stepped, tab_view,
+    text_edit, text_edit_with_hint, toggle_switch, toggle_switch_labeled,
 };

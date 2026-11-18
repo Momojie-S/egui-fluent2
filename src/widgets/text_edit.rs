@@ -1,9 +1,17 @@
-//! Fluent 单行文本框（规格：迭代 change 10-ui.md 权威表，正典回写归
+//! Fluent 文本框（规格：迭代 change 10-ui.md 权威表，正典回写归
 //! docs/dev/components/text-edit.md 文档阶段）。
 //!
-//! egui 原生 `TextEdit` 输入/选区/光标/IME 全内建，本模块只做 Fluent 化封装：
-//! builder.frame 整只换框（32px 高 + 1px `border_default` 边框 + `input_bg` 底
-//! + [`CORNER_CONTROL`] 圆角）+ 聚焦底边 accent 2px 下划线 + 清除按钮。
+//! egui 原生 `TextEdit` 输入/选区/光标/IME 全内建，本模块只做 Fluent 化封装，
+//! 两形态（官方单模板实证——多行迭代 research 勘误 1，视觉逐项同语言）：
+//!
+//! - [`text_edit`] / [`text_edit_with_hint`] **单行**：builder.frame 整只换框
+//!   （32px 高 + 1px `border_default` 边框 + `input_bg` 底 + [`CORNER_CONTROL`]
+//!   圆角）+ 聚焦底边 accent 2px 下划线 + 清除按钮
+//! - [`multiline_text_edit`] **多行**：官方 TextBox 多行模式直译——Enter 换行
+//!   不丢焦、高度随内容自适应（100ms 插值动画四门槛）、`max_height` 封顶 +
+//!   内建纵向滚动、**无清除钮**（官方多行恒无）；框 = 视口外沿（Frame 包
+//!   ScrollArea），内层 TextEdit 无框（margin 10,5 文本 inset）——结构见
+//!   函数 doc 与坑注「框外沿」条
 //!
 //! 坑注（迭代 review 实锤的机制结论，随实现留档）：
 //!
@@ -38,10 +46,45 @@
 //!   只在「按下且已移位」的帧发生——press 与 release 之间必须有移动帧，缺
 //!   移动帧则选区停在起点（kittest 每事件一帧，hover_at/drag_at/hover_at/
 //!   drop_at 天然满足；测试见 tests/text_edit.rs 快照 focus-选中 档）
+//! - **多行框外沿结构（多行迭代探针修正，10-ui 核实项 3 回填）**：框
+//!   （input_bg 底 + 边框 + 圆角）画在 ScrollArea **视口外沿**（Frame 包
+//!   ScrollArea），内层 TextEdit `frame(NONE)`——「内层带 frame」在封顶态
+//!   会把边框画到内容自然高底（视口外被裁，框无底边）。官方「固定高框内
+//!   滚动」同构
+//! - **多行 ScrollArea 两项地板/收缩口径（探针实证）**：
+//!   `min_scrolled_height(0)` 压平 egui 默认 64 地板（否则 None 态矮内容
+//!   稳定态 ≠ 自然高）；`auto_shrink([true, false])` 纵向不收缩是高度动画
+//!   双向前提（纵向收缩会让减高向瞬时贴内容无动画——视口 = anim_height
+//!   逐帧插值，减高向视口内暂留空白 = 官方 Height 动画同视觉）
+//! - **多行动画期 bring-into-view 白得**：egui changed() 时
+//!   scroll_to_rect 光标跟随滚动内建（官方光标跟随滚动直译）；官方「动画
+//!   期禁 bring-into-view」无免费路径关闭——100ms 过渡期光标滚动 egui
+//!   白得，偏离坑注留档
+//! - **多行无清除钮**：官方多行恒无（research A 节）——单行案 B 手法
+//!   （点击分流/gate 锁存）不迁移
+//! - **多行返回 Response rect 口径**：信号面（changed/lost_focus/焦点）
+//!   = 内层 TextEdit 逐字透传；rect = 可见框外沿（视口 + 2px 边框——
+//!   20-api「全透传」的 rect 口径注记，多行迭代回填）
+//! - **多行 id 预查走真实 Id 捕获（content_dialog I-5 手法）**：单行版
+//!   `next_auto_id` peek 前提是 edit 直接 `ui.add` 在调用 ui 上；多行
+//!   edit 分配在 Frame + ScrollArea 双层子 ui 下，外层 auto id ≠ TextEdit
+//!   真实 id——上帧真实 id 存 Memory temp，本帧帧首聚焦预查消费（授焦
+//!   滞后一帧与单行版坑注同型；帧末回写见函数体）
+//! - **多行高度动画帧序（锚回写在帧末）**：内容变化帧本帧显示高仍是旧值
+//!   （自然高帧内才可测），次帧起逼近新目标——门槛③（无焦点直落）呈
+//!   「次帧 == 新自然高、无插值中间帧」，与 egui 帧间直跳同型（10-ui
+//!   核实项 2 口径）；插值未收敛帧 `request_repaint` 驱动帧循环（
+//!   content_dialog M-1 手法）
+//! - **封顶态 a11y 节点中心在视口外**：a11y 节点 rect = 内容自然高
+//!   （> 视口）——指针点击打节点中心会落到框外背景（kittest `node.click()`
+//!   不可用）；测试聚焦走 accesskit Focus action（`node.focus()`，egui
+//!   request_focus 通路与几何无关）。另：kittest 默认往帧面合成白色软
+//!   指针，指针入场的像素断言/快照必须 `set_render_cursor(false)`
+//!   （combo_box 家规）
 
 use egui::{
-    CornerRadius, Frame, Margin, Rect, Response, Role, Sense, Stroke, TextStyle, TextWrapMode, Ui,
-    WidgetInfo, WidgetText, pos2, vec2,
+    CornerRadius, Frame, Id, Margin, Rect, Response, Role, Sense, Stroke, TextStyle, TextWrapMode,
+    Ui, WidgetInfo, WidgetText, pos2, vec2,
 };
 
 use crate::icons;
@@ -74,6 +117,33 @@ const CLEAR_BUTTON_ID_SALT: &str = "fluent2_clear_button";
 /// 清除按钮分流 gate 锁存子 id salt（由 TextEdit 的 auto id 派生；存「按钮
 /// 上一帧已可见」，语义与冻结规则见模块坑注「案 B」条）
 const CLEAR_BUTTON_LATCH_ID_SALT: &str = "fluent2_clear_button_latch";
+/// 多行高度动画时长（官方 OnSizeChanged Height DoubleAnimation 100ms 直译）
+const MULTILINE_HEIGHT_ANIM_SECS: f32 = 0.100;
+/// 多行高度动画锚 temp 子 id salt（由 TextEdit 的 auto id 派生——content
+/// dialog 动画锚同款防全局 id）
+const ML_HEIGHT_ANIM_SALT: &str = "fluent2_ml_height_anim";
+/// 多行真实 Id 捕获 temp 子 id salt（content_dialog I-5 手法：TextEdit
+/// 实际分配在 Frame + ScrollArea 双层子 ui 下，外层 `next_auto_id` ≠
+/// TextEdit 真实 id——上帧真实 id 存 temp，本帧帧首聚焦预查用）
+const ML_REAL_ID_SALT: &str = "fluent2_ml_real_id";
+/// 多行视口高扣减（框边框 1px×2 计入框高——官方 MinHeight 含边框口径，
+/// 单行版 TEXT_BOX_HEIGHT 同口径）
+const ML_VIEWPORT_INSET: f32 = 2.0;
+/// 多行首帧视口高（门槛①：temp 缺省帧的临时值——desired_rows(2) 地板
+/// 实测当量 32.25（kittest 内置字体下框高 34.25 − 2px 边框），次帧起实测
+/// 自然高跟踪；框内口径，不含 2px 边框。取实测值使首帧 == 稳定地板，
+/// 零首帧跳动）
+const ML_FIRST_VIEWPORT_H: f32 = 32.25;
+
+/// 多行高度动画锚（Memory temp——content_dialog 防御手法）：`natural` =
+/// 上一帧实测内容自然高（插值目标）；`from`/`start` = 当前插值锚
+/// （from == natural 即无进行中动画，显示高直落 natural）
+#[derive(Clone, Copy)]
+struct HeightAnim {
+    natural: f32,
+    from: f32,
+    start: f64,
+}
 
 /// Fluent 单行文本框：高 32、1px 边框、聚焦底边 accent 下划线、
 /// 输入非空且聚焦时右缘出现清除按钮。Enter 丢焦点（egui 内建），
@@ -209,6 +279,175 @@ pub fn text_edit_with_hint(
             .memory_mut(|mem| mem.data.insert_temp(clear_latch_id, button_visible));
     }
 
+    response
+}
+
+/// Fluent 多行文本框（官方 TextBox 多行模式直译——官方单模板，视觉
+/// 与单行 [`text_edit`] 逐项同语言）：Enter 换行不丢焦、高度随内容
+/// 自适应、`max_height` 封顶 + 内建纵向滚动、聚焦 accent 2px 底边
+/// 下划线、hint 支持。**无清除钮**（官方多行恒无）。换行 Wrap 单档
+/// （NoWrap 后置——egui 无免费路径，坑注）。
+///
+/// `text` 调用方持；`hint` 为空串等效无占位；`max_height = None`
+/// 不封顶自然长高、`Some(h)` 封顶 + 超出滚动。高度变化 100ms 插值
+/// 动画（官方多行专有直译——首帧/<1px/无焦点/封顶态四道门槛不动画）。
+/// `Response` 信号全透传（`changed()` / `lost_focus()` 等；rect = 可见
+/// 框外沿——模块坑注口径）。
+///
+/// 结构（模块坑注「框外沿」条——探针修正）：Frame 包 ScrollArea（视口
+/// 外沿画框），内层 TextEdit 无框、`desired_rows(2)` 地板（官方 MinHeight
+/// 32 当量——10-ui 核实项 1 探针结论）；统一 ScrollArea 两态：
+/// `Some(h)` 视口恒 `h − 2`（边框计入框高）；None 态视口 = anim_height
+/// 插值（稳定态 == 内容自然高）。下划线分形态：未封顶画内容底、封顶画
+/// 视口底（10-ui 聚焦下划线节）。
+pub fn multiline_text_edit(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: impl Into<WidgetText>,
+    max_height: Option<f32>,
+) -> Response {
+    let enabled = ui.is_enabled();
+    let p = palette(ui.ctx().theme());
+
+    // id 预查（content_dialog I-5 真实 Id 捕获手法——单行版 next_auto_id
+    // peek 在多层子 ui 嵌套下失效）：TextEdit 真实 id 上帧存 temp，本帧
+    // 帧首聚焦预查用（首帧无捕获 → 无焦点——门槛①同帧语义；授焦滞后一
+    // 帧与单行版「滞后授焦一帧」坑注同型）
+    let id = ui.next_auto_id();
+    let focused = ui.ctx().memory(|mem| {
+        mem.data
+            .get_temp::<Id>(id.with(ML_REAL_ID_SALT))
+            .is_some_and(|real_id| mem.has_focus(real_id))
+    });
+    let now = ui.ctx().input(|input| input.time);
+    let anim_id = id.with(ML_HEIGHT_ANIM_SALT);
+    let anim = ui
+        .ctx()
+        .memory(|mem| mem.data.get_temp::<HeightAnim>(anim_id));
+
+    // ---- 高度动画（四道门槛直译；载体 = ScrollArea max_height 侧——egui
+    // min_size 是下限语义 only raise，增高向插值无效，10-ui 高度节实证）----
+    // 门槛①：首帧 temp 缺省 → ML_FIRST_VIEWPORT_H 直落（次帧起实测跟踪）
+    // 门槛③：无焦点 → 直落实测自然高（布局性变化即变）
+    // 门槛④：Some(h) 封顶态 → 恒 h−2（无动画面，anim 不消费）
+    let display_h = match (max_height, anim) {
+        (Some(h), _) => (h - ML_VIEWPORT_INSET).max(1.0),
+        (None, None) => ML_FIRST_VIEWPORT_H,
+        (None, Some(a)) => {
+            if !focused || a.from == a.natural {
+                a.natural
+            } else {
+                let progress =
+                    ((now - a.start) as f32 / MULTILINE_HEIGHT_ANIM_SECS).clamp(0.0, 1.0);
+                if progress < 1.0 {
+                    // 插值未收敛——请求下一帧（动画推进驱动，content_dialog
+                    // M-1 手法；收敛帧不再请求，帧循环自然停）
+                    ui.ctx().request_repaint();
+                }
+                a.from + (a.natural - a.from) * progress
+            }
+        }
+    };
+
+    // builder.frame 整只换框——**画在视口外沿**（模块坑注「框外沿」条）：
+    // 框 = 视口 + 2px 边框；内层 TextEdit 无框、margin(10,5) 文本 inset
+    // （单行版框 margin 同值迁移）、desired_rows(2) 地板（核实项 1 结论）
+    let frame = Frame {
+        fill: p.input_bg,
+        inner_margin: Margin::ZERO,
+        corner_radius: CornerRadius::same(CORNER_CONTROL),
+        stroke: Stroke::new(1.0, p.border_default),
+        ..Frame::default()
+    };
+
+    let mut edit = egui::TextEdit::multiline(text)
+        .hint_text(hint.into())
+        .frame(egui::Frame::NONE)
+        .desired_rows(2)
+        .margin(Margin {
+            left: TEXT_BOX_MARGIN_X as i8,
+            right: TEXT_BOX_MARGIN_X as i8,
+            top: TEXT_BOX_MARGIN_Y as i8,
+            bottom: TEXT_BOX_MARGIN_Y as i8,
+        });
+    if !enabled {
+        // disabled 键入文字 text_muted（单行版同口径——hint 色无 per-instance
+        // 通道，坑注）
+        edit = edit.text_color(p.text_muted);
+    }
+
+    // 统一 ScrollArea（10-ui 高度节）：两态都套；纵向不收缩（双向动画前提）
+    // + 压平 egui 64 地板（探针实证——模块坑注）
+    let mut viewport_rect = Rect::NOTHING;
+    let frame_out = frame.show(ui, |ui| {
+        let scroll = egui::ScrollArea::vertical()
+            .auto_shrink([true, false])
+            .min_scrolled_height(0.0)
+            .max_height(display_h)
+            .show(ui, |sa| sa.add(edit));
+        viewport_rect = scroll.inner_rect;
+        scroll.inner
+    });
+    let edit_resp = frame_out.inner;
+    let box_rect = frame_out.response.rect;
+
+    // ---- 高度动画锚回写（帧末：本帧实测自然高 → 下一帧插值目标）----
+    let natural = edit_resp.rect.height();
+    let new_anim = match anim {
+        // 门槛①：首帧首测——无动画直落
+        None => HeightAnim {
+            natural,
+            from: natural,
+            start: now,
+        },
+        Some(a) => {
+            if (natural - a.natural).abs() < 1.0 {
+                // 门槛②：<1px 变化不动画——锚不动（进行中动画照常推进）
+                a
+            } else if !focused || max_height.is_some() {
+                // 门槛③/④：无焦点（布局性变化即变）或封顶态（恒高）——直落
+                HeightAnim {
+                    natural,
+                    from: natural,
+                    start: now,
+                }
+            } else {
+                // 有焦点 + 变化 ≥1px → 新插值锚（from = 本帧显示高）
+                HeightAnim {
+                    natural,
+                    from: display_h,
+                    start: now,
+                }
+            }
+        }
+    };
+    ui.ctx()
+        .memory_mut(|mem| mem.data.insert_temp(anim_id, new_anim));
+    // 真实 Id 捕获回写（帧末——本帧实测，下帧帧首聚焦预查消费）
+    ui.ctx()
+        .memory_mut(|mem| mem.data.insert_temp(id.with(ML_REAL_ID_SALT), edit_resp.id));
+
+    // 聚焦底边 accent 2px 下划线——分形态目标（10-ui 聚焦下划线节）：
+    // 未封顶画内容自然高底边（稳定态与视口底重合）；封顶态画视口底缘
+    // 内缩 1px（内容滚动后下划线位置恒定——画内容底会随内容滚走不可见）
+    if edit_resp.has_focus() {
+        let bottom = if max_height.is_some() {
+            viewport_rect.bottom() - 1.0
+        } else {
+            edit_resp.rect.bottom()
+        };
+        let underline = Rect::from_min_max(
+            pos2(box_rect.left() + 1.0, bottom - FOCUS_UNDERLINE_HEIGHT),
+            pos2(box_rect.right() - 1.0, bottom),
+        );
+        ui.painter()
+            .rect_filled(underline, CornerRadius::same(CORNER_CONTROL), p.accent);
+    }
+
+    // Response 全透传（信号面 = 内层 TextEdit 逐字）；rect = 可见框外沿
+    //（模块坑注「多行返回 Response rect 口径」条）
+    let mut response = edit_resp;
+    response.rect = box_rect;
     response
 }
 

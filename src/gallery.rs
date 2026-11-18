@@ -27,6 +27,11 @@ pub struct GalleryState {
     pub checkbox: bool,
     /// ToggleSwitch 演示当前开关态
     pub toggle_on: bool,
+    /// SettingCard Content 槽右缘纯开关持态（紧凑迭代装配演示①——与顶部
+    /// 开关演示分开持态）
+    pub card_switch_on: bool,
+    /// 行内并排纯开关持态（紧凑迭代装配演示②）
+    pub inline_switch_on: bool,
     /// radio_value 组当前选中项（0/1/2 = 选项 A/B/C）
     pub radio: i32,
     /// combo 演示当前选中项
@@ -36,6 +41,8 @@ pub struct GalleryState {
     pub card_combo_choice: Option<ComboChoice>,
     /// 文本框内容
     pub text: String,
+    /// 多行文本框内容（无封顶演示行——高度动画键入流载体）
+    pub ml_text: String,
     /// slider 当前值
     pub slider_value: f32,
     /// flyout 演示层开关（调用方持态）
@@ -83,10 +90,13 @@ impl Default for GalleryState {
         Self {
             checkbox: false,
             toggle_on: false,
+            card_switch_on: false,
+            inline_switch_on: false,
             radio: 0,
             combo_choice: None,
             card_combo_choice: None,
             text: String::new(),
+            ml_text: String::new(),
             slider_value: 0.0,
             flyout_open: false,
             menu_open: false,
@@ -118,7 +128,13 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     crate::check_box(ui, &mut state.checkbox, "同步");
     // ToggleSwitch 行：双态切换 + text 示例（人验收载体：knob 位移动画 /
     // 悬停按下反馈 / 键盘 Space 切换 / 深浅对比——决策 13）
-    crate::toggle_switch(ui, &mut state.toggle_on, "示例开关");
+    crate::toggle_switch_labeled(ui, &mut state.toggle_on, "示例开关");
+    // 纯开关件装配演示②：行内并排（纯开关 + label 同行——消费方自行布局，
+    // 命中区 40×30 精确占位不拉满整行）
+    ui.horizontal(|ui| {
+        crate::toggle_switch(ui, &mut state.inline_switch_on);
+        ui.label("并排纯开关");
+    });
     crate::radio_value(ui, &mut state.radio, 0, "选项 A");
     crate::radio_value(ui, &mut state.radio, 1, "选项 B");
     crate::radio_value(ui, &mut state.radio, 2, "选项 C");
@@ -134,6 +150,10 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         ],
     );
     crate::text_edit_with_hint(ui, &mut state.text, "搜索…");
+    // 多行行：无封顶（高度动画键入流）+ Some 封顶（滚动体验）双形态——
+    // 人验收 #16 载体（键入流手感 / 封顶滚动 / 与单行并排观感一致性）
+    crate::multiline_text_edit(ui, &mut state.ml_text, "多行备注…", None);
+    crate::multiline_text_edit(ui, &mut state.ml_text, "封顶 120", Some(120.0));
     crate::slider(ui, &mut state.slider_value, 0.0..=100.0);
     // progress 行用字面量进度（gallery 是展示材质，无状态需求——GalleryState
     // 零改动）；indeterminate 行常驻重绘（demo 实机验收胶囊/弧动感的载体）
@@ -249,6 +269,20 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     );
     let _ = crate::settings_card(
         ui,
+        true,
+        "声音",
+        Some("系统提示音与通知"),
+        Some(crate::icon::SETTINGS),
+        Some(|ui: &mut Ui| {
+            // 纯开关件装配演示①：Content 槽右缘纯开关（卡片×开关独立命中
+            // 装配——消费方场景实机位；点卡片走卡片交互、点开关切自身态）
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                crate::toggle_switch(ui, &mut state.card_switch_on);
+            });
+        }),
+    );
+    let _ = crate::settings_card(
+        ui,
         false,
         "显示设置",
         None::<&str>, // 无 desc 单行文本列形态
@@ -279,7 +313,7 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         Some("展开查看组内设置项"),
         Some(crate::icon::SETTINGS),
         Some(|ui: &mut Ui| {
-            crate::toggle_switch(ui, &mut state.expander_toggle_on, "组内开关");
+            crate::toggle_switch_labeled(ui, &mut state.expander_toggle_on, "组内开关");
         }),
         |ui: &mut Ui| {
             // 官方 ItemsHeader 槽的闭包等效写法：任意内容（此处 InfoBar）

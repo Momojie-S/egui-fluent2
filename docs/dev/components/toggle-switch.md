@@ -1,11 +1,19 @@
-# toggle_switch
+# toggle_switch / toggle_switch_labeled
 
 ## 用途
 
-开关（WinUI 3 ToggleSwitch 标准版直译）：40×20 胶囊轨道 + 圆 knob，
-点击在 On/Off 双态间切换。用于**立即生效**的二元设置（官方设计指南
-口径：需提交步骤才生效的用 check_box）；整行命中，text 参数即标签与
-a11y label。
+开关（WinUI 3 ToggleSwitch 直译）：40×20 胶囊轨道 + 圆 knob，点击在
+On/Off 双态间切换。用于**立即生效**的二元设置（官方设计指南口径：
+需提交步骤才生效的用 check_box）。
+
+两形态：
+
+- `toggle_switch`——**纯开关件**：命中区 40×30（官方
+  SwitchAreaGrid Margin "0,5" 直译），精确占位不拉宽；用于设置卡片
+  右缘、列表行内等独立命中位（label 组合交调用方）
+- `toggle_switch_labeled`——**整行带 label 形态**（官方 Header 角
+  色对应）：命中区拉满 `available_width`、轨道贴行左缘、label 跟随
+  右 12；check_box 家族同构口径，text 参数即标签与 a11y label
 
 ## 规格
 
@@ -16,9 +24,11 @@ a11y label。
   ——官方 Pressed 态锚定 SwitchKnobOff→Left + margin 3 /
   SwitchKnobOn→Right + margin 0,0,3,0）；On 态 knob
   位移 20（`TOGGLE_SWITCH_TRAVEL`）
-- 命中：整行 × 高 30（`TOGGLE_SWITCH_HIT_HEIGHT`——官方命中区上下扩 5
-  直译）；轨道贴左、text 跟随右 12（`TOGGLE_SWITCH_TEXT_GAP`）、垂直
-  居中
+- 命中（纯件）：40（`TOGGLE_SWITCH_WIDTH`）× 高 30
+  （`TOGGLE_SWITCH_HIT_HEIGHT`——官方命中区上下扩 5 直译、水平不
+  外扩）；轨道贴命中区左缘、垂直居中；精确占位
+- 命中（labeled）：整行 × 高 30；轨道贴左、text 跟随右 12
+  （`TOGGLE_SWITCH_TEXT_GAP`）、垂直居中
 - 双态色面：Off 底 `toggle_off_bg`（hover/pressed 档
   `toggle_off_hover_bg`/`toggle_off_pressed_bg`）+ 描边 `border_strong`；
   On 底 `accent`（hover/pressed 走 `SELECTED_HOVER_MIX`/
@@ -38,9 +48,12 @@ a11y label。
   口径；官方颜色帧 83ms 线性是有意偏离，坑注）
 - 键盘：Tab 可聚焦 + Enter/Space 提交白得（聚焦合成点击家族机制）+
   `paint_focus_ring`（目标 = 轨道 rect、环角 10 随胶囊形态——官方
-  焦点目标钉整命中区含文本列 + 外扩，收敛差异坑注）
-- a11y：整行单节点 `Role::Switch` + selected(bool)——set_toggled 直达
-  （accesskit `Toggled::True/False`；断言走 `accesskit_node().toggled()`）
+  焦点目标钉整命中区含文本列 + 外扩，收敛差异坑注；两形态焦点环同
+  构——环画轨道 40×20 外沿，与命中区形状解耦）
+- a11y：单节点 `Role::Switch` + selected(bool)——set_toggled 直达
+  （accesskit `Toggled::True/False`；断言走
+  `accesskit_node().toggled()`）；labeled 形态 label 即 a11y label，
+  纯件无 label（a11y label 交调用方——节点 role 通道恒在）
 
 ## 使用的 token 与常量
 
@@ -78,10 +91,15 @@ token：`accent`、`accent_fg`、`on_accent_fg`、`toggle_off_bg`、
 - 拖拽 knob 官方全链（DragStarted/Delta/Completed + 过半判定 + 量程
   20px）本库未做——点击切换 + Space 键盘语义完整，触控增强场景留档
   备将来
-- OnContent/OffContent 文本槽（官方默认 "On"/"Off" 自动本地化标签）
-  本库未做——text 参数即标签（家族口径），整行命中语义不受影响
-- 官方 MinWidth 154 本库未消费——整行命中下无意义（家族 check_box
-  同口径）
+- OnContent/OffContent 文本槽（官方默认 "On"/"Off" 自动本地化）
+  两形态均未做——开关内文字留档后置
+- 官方 MinWidth 154 两形态均无消费：labeled 整行拉满、纯件固定 40
+  ——留档
+- 纯件命中区 40×30 **水平不外扩**（官方 SwitchAreaGrid 仅 Margin
+  "0,5" 上下扩）——卡片/行内装配的外距交调用方（`ui.add_space` 或
+  布局控制）；**宽度维度的 40 取轨道自宽系本库推导**：官方命中区
+  含文本槽、无纯轨道命中形态可直译——纯件是本库对官方 Header 可选
+  结构的拆分演绎（非直译面留档）
 - pressed 17×14 锚定变化：官方 Pressed 态把 knob 锚定从 Center 改为
   **SwitchKnobOff→Left（向右伸）/ SwitchKnobOn→Right（向左伸）**
   （xaml:284-287）——净效果 Off pressed knob 右缘贴容器右、On 左缘
@@ -96,7 +114,7 @@ token：`accent`、`accent_fg`、`on_accent_fg`、`toggle_off_bg`、
   同型边沿触发动画（83ms 值本身是官方 ControlFasterAnimationDuration）
 - 焦点环官方钉整命中区（SwitchAreaGrid 含文本列）+
   FocusVisualMargin -7,-3,-7,-3 外扩——本库收敛画轨道 rect 40×20、
-  环角 10 随胶囊形态（家族环画本体视觉件口径）
+  环角 10 随胶囊形态（家族环画本体视觉件口径；两形态焦点环同构）
 - `OFF 底三档收敛语境是 panel_bg`：开关落在 window_bg 直上时实算底
   语境与官方容器透明叠加语义存在层差——家族全实色制下的既有取舍
   （info_bg 同判）
@@ -105,5 +123,5 @@ token：`accent`、`accent_fg`、`on_accent_fg`、`toggle_off_bg`、
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark 10 张 + light 3 张 =
-13 张）。
+见 change `40-acceptance.md`（快照矩阵：dark 10 张 + light 3 张 +
+纯件 4 张 = 17 张）。
