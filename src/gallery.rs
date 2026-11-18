@@ -1,0 +1,408 @@
+//! demo 窗口与快照测试共用的 UI 渲染入口（demo 材质，非公共 API）。
+//!
+//! 组件随迭代逐个往 [`gallery_ui`] 里填充，状态统一收在 [`GalleryState`]；
+//! demo 窗口与 `tests/snapshot.rs` 都只走这一个函数，保证两者看到的是同一份 UI。
+//!
+//! 布局纪律：尾部恰好一个「占满剩余高」的容器组件（现役 =
+//! NavigationView）。TabView 与 NavigationView 的内容区都是 fill-height
+//! 容器（tab_view 连内容区封装 / nav 内容区直填窗底）——纵向 demo 流里
+//! 紧随其后的组件会被推出窗底（smoke 钉窗后必裁），TabView demo 因此
+//! 各自宿主在钉高子区呈现完整形态。
+
+use egui::{Align, Layout, Pos2, Rect, Ui, UiBuilder, pos2};
+
+use crate::InfoBarSeverity;
+use crate::TabItem;
+
+/// combo 演示的选项值（gallery 本地类型——20-api「gallery 连带（非破坏）」）
+#[derive(PartialEq, Clone)]
+pub enum ComboChoice {
+    Red,
+    Green,
+    Blue,
+}
+
+/// gallery 各控件共享的状态袋（demo 与快照测试各持一份）
+pub struct GalleryState {
+    pub checkbox: bool,
+    /// ToggleSwitch 演示当前开关态
+    pub toggle_on: bool,
+    /// radio_value 组当前选中项（0/1/2 = 选项 A/B/C）
+    pub radio: i32,
+    /// combo 演示当前选中项
+    pub combo_choice: Option<ComboChoice>,
+    /// SettingCard 静态卡 Content 槽 combo 的选中值（与顶部 combo 演示分开
+    /// 持态——两个下拉互不同步）
+    pub card_combo_choice: Option<ComboChoice>,
+    /// 文本框内容
+    pub text: String,
+    /// slider 当前值
+    pub slider_value: f32,
+    /// flyout 演示层开关（调用方持态）
+    pub flyout_open: bool,
+    /// menu_flyout 演示层开关（调用方持态）
+    pub menu_open: bool,
+    /// InfoBar 演示层开关（调用方持态——官方 IsOpen 直译；默认 false 与官方
+    /// IsOpen 默认一致）
+    pub infobar_open: bool,
+    /// InfoBar 演示当前严重级别（四档切换）
+    pub infobar_severity: InfoBarSeverity,
+    /// SettingsExpander 演示展开态（调用方持——官方 IsExpanded DP 直译）
+    pub expander_open: bool,
+    /// SettingsExpander header Content 槽开关持态（与顶部开关演示分开持态）
+    pub expander_toggle_on: bool,
+    /// expander items 闭包内 InfoBar 演示行 open（官方 ItemsHeader 槽的
+    /// 闭包等效写法演示；默认 true 使演示行首帧可见、点 ✕ 可关）
+    pub expander_infobar_open: bool,
+    /// TabView 演示的动态页签集（on_close 删项 / on_add 追加项闭环演示
+    /// ——官方恒有选中语义的钳制实感载体）
+    pub tab_tabs: Vec<TabItem>,
+    /// TabView 演示当前选中项（调用方持——官方 SelectedIndex DP 直译）
+    pub tab_selected: usize,
+    /// TabView on_close 回调暂存槽（回调闭包与 `tab_tabs` 借用不能共存
+    /// ——demo 用暂存槽在 `tab_view` 返回后删项）
+    pub tab_close_pending: Option<usize>,
+    /// TabView on_add 回调暂存计数（同上——返回后追加页签）
+    pub tab_add_pending: usize,
+    /// TabView SizeToContent 对比组的选中项（静态项集、无增删）
+    pub tab_static_selected: usize,
+    /// NavigationView 演示 pane 开合态（调用方持——官方 IsPaneOpen DP 直译；
+    /// 默认 true 与官方默认一致）
+    pub nav_pane_open: bool,
+    /// NavigationView 演示当前选中路径（调用方持——官方 indexPath 直译；
+    /// 越界路径控件每帧清空写回，勿缓存副本）
+    pub nav_selected: Vec<usize>,
+}
+
+impl Default for GalleryState {
+    fn default() -> Self {
+        Self {
+            checkbox: false,
+            toggle_on: false,
+            radio: 0,
+            combo_choice: None,
+            card_combo_choice: None,
+            text: String::new(),
+            slider_value: 0.0,
+            flyout_open: false,
+            menu_open: false,
+            infobar_open: false,
+            infobar_severity: InfoBarSeverity::default(),
+            expander_open: false,
+            expander_toggle_on: false,
+            expander_infobar_open: true,
+            tab_tabs: vec![
+                TabItem::new("文档").icon(crate::icon::PAGE),
+                TabItem::new("编辑"),
+                TabItem::new("预览").closable(false),
+            ],
+            tab_selected: 0,
+            tab_close_pending: None,
+            tab_add_pending: 0,
+            tab_static_selected: 0,
+            nav_pane_open: true,
+            nav_selected: vec![0],
+        }
+    }
+}
+
+/// 渲染 gallery 全部内容；demo 与测试的唯一 UI 入口。
+pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
+    ui.label("egui-fluent2 — 控件随迭代恢复");
+    crate::check_box(ui, &mut state.checkbox, "同步");
+    // ToggleSwitch 行：双态切换 + text 示例（人验收载体：knob 位移动画 /
+    // 悬停按下反馈 / 键盘 Space 切换 / 深浅对比——决策 13）
+    crate::toggle_switch(ui, &mut state.toggle_on, "示例开关");
+    crate::radio_value(ui, &mut state.radio, 0, "选项 A");
+    crate::radio_value(ui, &mut state.radio, 1, "选项 B");
+    crate::radio_value(ui, &mut state.radio, 2, "选项 C");
+    // combo 行：开合/选择/键盘导航/互斥的人验收载体（GalleryState 持选中值）
+    crate::combo_box(
+        ui,
+        &mut state.combo_choice,
+        "选择一个颜色",
+        [
+            (ComboChoice::Red, "红色"),
+            (ComboChoice::Green, "绿色"),
+            (ComboChoice::Blue, "蓝色"),
+        ],
+    );
+    crate::text_edit_with_hint(ui, &mut state.text, "搜索…");
+    crate::slider(ui, &mut state.slider_value, 0.0..=100.0);
+    // progress 行用字面量进度（gallery 是展示材质，无状态需求——GalleryState
+    // 零改动）；indeterminate 行常驻重绘（demo 实机验收胶囊/弧动感的载体）
+    crate::progress_bar(ui, Some(0.5));
+    crate::progress_bar(ui, None);
+    crate::progress_ring(ui, Some(0.25), 32.0);
+    crate::progress_ring(ui, None, 32.0);
+    // InfoBar 行：四档 severity 切换 + 开关 + 动作钮示例（人验收载体：四档
+    // 色面/关闭塌回/窄窗换向/深浅对比）
+    ui.horizontal(|ui| {
+        ui.label("InfoBar:");
+        crate::radio_value(
+            ui,
+            &mut state.infobar_severity,
+            InfoBarSeverity::Informational,
+            "信息",
+        );
+        crate::radio_value(
+            ui,
+            &mut state.infobar_severity,
+            InfoBarSeverity::Success,
+            "成功",
+        );
+        crate::radio_value(
+            ui,
+            &mut state.infobar_severity,
+            InfoBarSeverity::Warning,
+            "警告",
+        );
+        crate::radio_value(
+            ui,
+            &mut state.infobar_severity,
+            InfoBarSeverity::Error,
+            "错误",
+        );
+        if ui.button("开关").clicked() {
+            state.infobar_open = !state.infobar_open;
+        }
+    });
+    let _ = crate::info_bar(
+        ui,
+        &mut state.infobar_open,
+        state.infobar_severity,
+        Some("保存失败"),
+        "无法写入配置文件，请检查磁盘空间。",
+        Some(|ui: &mut Ui| {
+            if ui.button("重试").clicked() {
+                // 动作示例：行为调用方自掌（官方 ActionButton 点击不自动关层）
+            }
+        }),
+    );
+    // 弹层基建行：flyout 锚钮 + menu 锚钮（menu 演示含一项 disabled 菜单项——
+    // 人验收 disabled 呈现的载体）
+    let flyout_anchor = ui.button("Flyout 锚件");
+    if flyout_anchor.clicked() {
+        state.flyout_open = !state.flyout_open;
+    }
+    let _ = crate::flyout(ui, &flyout_anchor, &mut state.flyout_open, |ui| {
+        ui.label("flyout 内容");
+        if ui.button("层内按钮").clicked() {
+            state.checkbox = !state.checkbox;
+        }
+    });
+    let menu_anchor = ui.button("Menu 锚件");
+    if menu_anchor.clicked() {
+        state.menu_open = !state.menu_open;
+    }
+    let _ = crate::menu_flyout(ui, &menu_anchor, &mut state.menu_open, |ui| {
+        crate::menu_item(ui, "动作甲");
+        crate::menu_item_accelerator(ui, "动作乙", "Ctrl+P");
+        crate::menu_separator(ui);
+        ui.add_enabled_ui(false, |ui| {
+            crate::menu_item(ui, "动作丁（禁用）");
+        });
+    });
+    // SettingCard 行：四构造（决策 16——静态卡/可点击卡/无 desc 卡/可点击无
+    // Content 卡）+ 卡片组间距 4（官方样例 StackPanel Spacing 直译——数值归
+    // 组件页规格记录，不进常量）。人验收载体：四构造形态/悬停按下反馈/点击
+    // 本体与 Content 控件互不串扰/窄窗缩放换向（窗口拖窄即见）/深浅切换
+    let saved_spacing = ui.spacing().item_spacing.y;
+    ui.spacing_mut().item_spacing.y = 4.0;
+    let _ = crate::settings_card(
+        ui,
+        false,
+        "网络设置",
+        Some("连接、代理与 VPN"),
+        Some(crate::icon::GLOBE),
+        Some(|ui: &mut Ui| {
+            crate::combo_box(
+                ui,
+                &mut state.card_combo_choice,
+                "选择一个网络",
+                [
+                    (ComboChoice::Red, "红色"),
+                    (ComboChoice::Green, "绿色"),
+                    (ComboChoice::Blue, "蓝色"),
+                ],
+            );
+        }),
+    );
+    let _ = crate::settings_card(
+        ui,
+        true,
+        "个性化",
+        Some("背景、颜色与主题"),
+        Some(crate::icon::BRIGHTNESS),
+        Some(|ui: &mut Ui| {
+            if ui.button("切换").clicked() {
+                // Content 控件行为示例：点击与卡片本体互不串扰（命中隔离）
+                state.checkbox = !state.checkbox;
+            }
+        }),
+    );
+    let _ = crate::settings_card(
+        ui,
+        false,
+        "显示设置",
+        None::<&str>, // 无 desc 单行文本列形态
+        Some(crate::icon::MONITOR),
+        Some(|ui: &mut Ui| {
+            if ui.button("调整").clicked() {
+                // 行为调用方自掌（官方 Content 任意控件语义）
+            }
+        }),
+    );
+    let _ = crate::settings_card(
+        ui,
+        true,
+        "账户信息",
+        Some("登录选项与安全"),
+        Some(crate::icon::PAGE),
+        None::<fn(&mut Ui)>, // 可点击无 Content——右缘箭头（E974）形态
+    );
+    ui.spacing_mut().item_spacing.y = saved_spacing;
+    // SettingsExpander 行：容器（header icon+desc + content 槽 toggle）+
+    // items 闭包内子项两枚（一静一可点）+ InfoBar 演示行。人验收载体：
+    // 展开收起（含 333ms 滑入动画——探针可行实现）/点击 header 行与子项、
+    // Content 槽控件互不串扰/子项分隔线与缩进/深浅切换
+    let _ = crate::settings_expander(
+        ui,
+        &mut state.expander_open,
+        "分组设置",
+        Some("展开查看组内设置项"),
+        Some(crate::icon::SETTINGS),
+        Some(|ui: &mut Ui| {
+            crate::toggle_switch(ui, &mut state.expander_toggle_on, "组内开关");
+        }),
+        |ui: &mut Ui| {
+            // 官方 ItemsHeader 槽的闭包等效写法：任意内容（此处 InfoBar）
+            // 在 items 闭包内直放——官方 ItemsHeader 是单元素槽（research
+            // A3），egui 侧无具名槽、闭包内直放即等效（决策 1/14 演示）
+            let _ = crate::info_bar(
+                ui,
+                &mut state.expander_infobar_open,
+                InfoBarSeverity::Success,
+                None::<&str>,
+                "官方 ItemsHeader 槽的闭包等效写法演示行",
+                None::<fn(&mut Ui)>,
+            );
+            let _ = crate::settings_expander_item(
+                ui,
+                false,
+                "静态子项",
+                None::<&str>,
+                Some(crate::icon::PAGE),
+                None::<fn(&mut Ui)>,
+            );
+            let _ = crate::settings_expander_item(
+                ui,
+                true,
+                "可点击子项",
+                Some("点击查看详情"),
+                None::<char>,
+                None::<fn(&mut Ui)>,
+            );
+        },
+    );
+    // TabView 行：动态闭环（点 ✕ 删页 + Add 加页 + 删选中页后的恒有选中
+    // 钳制实感）+ SizeToContent 对比组。人验收载体：切页/关页/加页、
+    // Equal 等分与自然宽对比、选中底翼片形状观感（凸 quarter-disc 近似——首例路径形状）、深浅
+    // 切换。两个 tab demo 各自宿主在钉高子区（80 = strip 41 + 内容面板
+    // 展示位；模块文档「布局纪律」）——tab_view 内容面板是 fill-height
+    // 容器，纵向流里不钉高会把后继组件推出窗底
+    let tab_demo_host = |ui: &mut Ui, show: &mut dyn FnMut(&mut Ui)| {
+        let host = Rect::from_min_max(
+            pos2(ui.cursor().left(), ui.cursor().top()),
+            Pos2::new(ui.max_rect().right(), ui.cursor().top() + 80.0),
+        );
+        ui.scope_builder(
+            UiBuilder::new()
+                .max_rect(host)
+                .layout(Layout::top_down(Align::Min)),
+            |ui| show(ui),
+        );
+    };
+    tab_demo_host(ui, &mut |ui: &mut Ui| {
+        let tabs = state.tab_tabs.clone();
+        let mut on_close = |idx: usize| state.tab_close_pending = Some(idx);
+        let mut on_add = || state.tab_add_pending += 1;
+        let _ = crate::tab_view(
+            ui,
+            &mut state.tab_selected,
+            crate::TabWidthMode::Equal,
+            &tabs,
+            Some(&mut on_close),
+            Some(&mut on_add),
+            |ui, sel| {
+                ui.label(format!("内容区：第 {sel} 页（点 ✕ 删页、+ 加页）"));
+            },
+        );
+    });
+    // 回调后处理（官方恒有选中语义：删选中项后下一帧 clamp 补选后邻/
+    // 末位——钳制归控件，删项归调用方）
+    if let Some(idx) = state.tab_close_pending.take() {
+        state.tab_tabs.remove(idx);
+    }
+    while state.tab_add_pending > 0 {
+        state
+            .tab_tabs
+            .push(TabItem::new(format!("新页签 {}", state.tab_tabs.len())));
+        state.tab_add_pending -= 1;
+    }
+    let static_tabs = [
+        TabItem::new("短"),
+        TabItem::new("较长标题的页签项"),
+        TabItem::new("更长的标签标题示例文本"),
+    ];
+    tab_demo_host(ui, &mut |ui: &mut Ui| {
+        let _ = crate::tab_view(
+            ui,
+            &mut state.tab_static_selected,
+            crate::TabWidthMode::SizeToContent,
+            &static_tabs,
+            None::<fn(usize)>,
+            None::<fn()>,
+            |ui, sel| {
+                ui.label(format!("SizeToContent 内容区：第 {sel} 页"));
+            },
+        );
+    });
+    // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
+    // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
+    // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项
+    // 只发回调不选中、深浅切换与全瞬时切档手感。
+    // NavigationView 是 fill-height 尾屏容器（pane 直填窗底）——置于
+    // gallery 最末（模块文档「布局纪律」）
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("NavigationView:");
+        if ui.button("开合 pane").clicked() {
+            state.nav_pane_open = !state.nav_pane_open;
+        }
+        ui.label(format!("选中路径：{:?}", state.nav_selected));
+    });
+    let nav_items = [
+        crate::NavigationItem::new("主页").icon(crate::icon::PAGE),
+        crate::NavigationItem::new("收藏")
+            .icon(crate::icon::SEARCH)
+            .push_child(crate::NavigationItem::new("子项甲"))
+            .push_child(crate::NavigationItem::new("子项乙")),
+        crate::NavigationItem::new("关于"),
+    ];
+    let nav_footer = [
+        crate::NavigationItem::new("设置").icon(crate::icon::SETTINGS),
+        crate::NavigationItem::new("账户").icon(crate::icon::EDIT),
+    ];
+    let nav_selected_display = format!("{:?}", state.nav_selected);
+    let _ = crate::navigation_view(
+        ui,
+        &mut state.nav_pane_open,
+        &mut state.nav_selected,
+        &nav_items,
+        &nav_footer,
+        None::<fn(&[usize])>,
+        |ui| {
+            ui.label(format!("内容区：选中路径 {nav_selected_display}"));
+        },
+    );
+}

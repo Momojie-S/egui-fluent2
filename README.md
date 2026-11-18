@@ -43,29 +43,34 @@ let p = palette(ctx.theme());
 
 | 函数 | 说明 |
 |---|---|
-| `filled_button` | 实底按钮（primary/danger），hover 提亮/pressed 压暗+下移 |
-| `icon_button` | 26×26 行内图标钮，hover 0.08s 淡入，必带 tooltip |
-| `flat_text_button` | 扁平文本钮（设置行/次级动作），整块命中 |
-| `caption_button_at` | 标题栏 caption 钮（绝对坐标命中，close hover 红） |
-| `toggle_switch` | 40×20 开关，0.12s 滑动动画，on=accent |
-| `seg_control` | 分段选择器（连体容器，active=accent 丸） |
-| `fixed_list_row` | 34px 固定列表行，选中=淡 accent 底+左缘 3px 条（Win11 ListView） |
-| `badge` | 胶囊小徽章（faint 底+描边） |
-| `card_frame` | Win11 设置卡片容器（panel 底+1px 描边+圆角 8） |
-| `paint_focus_ring` | 键盘焦点环（自绘控件收尾必调） |
-| `show_modal` | 居中 Modal + 内容宽度 min/max 双夹（防 Area 默认 600 宽锁死） |
-| `rtl_row` | 右到左一行式布局（cross_align=TOP 钉死，防垂直居中漂移） |
+| `check_box` | 两态复选框：整行命中、键盘可切、矢量对勾（Fluent 状态档） |
+| `radio_selected` / `radio_value` | 单选钮：bool 与枚举两入口，互斥语义（Fluent 状态档） |
+| `text_edit` / `text_edit_with_hint` | 单行文本框：32px 高、聚焦 accent 下划线、清除按钮（Fluent 状态档） |
+| `slider` / `slider_stepped` | 滑块：4px 轨 + 双层 thumb、点轨跳转、键盘含 Home/End（Fluent 状态档） |
+| `progress_bar` / `progress_ring` | 进度指示：3px 条 + 1px 背轨、32px 环、确定性/不确定动画（Fluent 规格） |
+| `flyout` / `menu_flyout`（+ `menu_item` 族） | 弹层基建：flyout 容器与菜单弹层、light dismiss、Fluent 预设 |
+| `combo_box`（+ `combo_item`） | 下拉选择：32px 按钮 + 菜单弹层、淡底选中档 + accent pill、键盘导航（Fluent 规格） |
+| `info_bar` | 信息条：四档严重级别横幅、彩色图标盘 + 反色字形、可选动作钮、关闭钮（Fluent 规格） |
+| `setting_card` | 设置卡：图标 + Header/Description 双行 + 动作区闭包槽、双形态（静态/可点击）、476/286 双阈值换向（WCT SettingsCard 规范） |
+| `toggle_switch` | 开关：40×20 胶囊轨道 + 圆 knob 双态、On accent 底 + 位移动画、整行命中（Fluent 规格） |
+| `settings_expander`（+ `settings_expander_item`） | 设置卡展开器：header 行 + 可展开子项区、平移+裁切展开动画、子项档卡（WCT SettingsExpander 规范） |
+| `tab_view` | 标签视图：tab 条区（图标+标题+关闭钮、可选 Add 钮）+ 内容区一体、选中底翼片形状、Equal/SizeToContent 两宽度档（WinUI TabView 规范） |
+| `navigation_view` | 导航视图：侧边 pane（汉堡钮开合 320↔48、导航项+选中指示器+子项内联展开）+ 内容区分栏（WinUI NavigationView 规范） |
+| `paint_focus_ring` | 键盘焦点环原语（Outside accent 环，自绘控件收尾必调） |
 | `palette` / `DARK` / `LIGHT` / `mix_colors` | 深浅色板与插值 |
 | `install_styles` / `apply_preference` | 深浅双 Style 装配与偏好生效 |
 | `install_fonts` / `FontFallback` | Segoe/MDL2 运行时加载 + 打包兜底 |
 | `icon::*` / `icon_text` / `icon_label` | MDL2 码位常量与图标文本 |
 
+其余 Fluent 控件按迭代逐个恢复，规格见 docs/dev/components/；
+迭代顺序与进度见仓库工作档案。
+
 跑 `cargo run --example demo` 看全部控件的实机渲染（深浅快切在窗口右上）。
 
 ## 规格文档
 
-[docs/SPEC.md](docs/SPEC.md) 是唯一规格依据：token 表（深/浅 hex）、Style 槽位
-映射要点、控件规格、字体装链规则。**token 表即实现验收标准**；改规格先改文档留痕。
+[docs/dev/](docs/dev/) 是唯一规格依据：token 表（深/浅 hex）、Style 槽位
+映射要点、控件规格、字体栈安装规则。**token 表即实现验收标准**；改规格先改文档留痕。
 
 ## 迭代工作流（消费方视角）
 

@@ -1,7 +1,7 @@
-//! 字体安装（SPEC §4）：系统 Segoe UI（正文/标题）+ Segoe MDL2 Assets（图标）
+//! 字体安装（docs/dev/foundations/fonts.md）：系统 Segoe UI（正文/标题）+ Segoe MDL2 Assets（图标）
 //! 运行时加载，打包字体仅作缺失兜底（兜底字节由调用方传入，库不内嵌资产）。
 //!
-//! # 装链顺序（钉死，实测教训随迁，勿改）
+//! # 字体栈安装顺序（钉死，实测教训随迁，勿改）
 //!
 //! 1. 正文 `segoeui.ttf` → Proportional **Highest**
 //! 2. 标题 `segoeuib.ttf` → 命名族 [`BOLD_FAMILY`] Highest（`style::build_style`

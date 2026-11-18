@@ -1,0 +1,53 @@
+# radio_selected / radio_value
+
+## 用途
+
+互斥单选钮：多选一组只取一。整行命中；键盘聚焦后 Space/Enter 选中
+（radio 只选不取消，动词非「切换」）。bool 场景用 `radio_selected`，枚举
+场景用 `radio_value`（同值点击无变化）。
+
+## 规格
+
+- 圆 20×20（半径 10）、边框 1px；选中内点直径 12px 实心 `accent_fg`（对齐
+  官方 `RadioButtonCheckGlyphSize`）；圆-label 间距 `ITEM_SPACING_X`；行高
+  `INTERACT_HEIGHT`；文字 Body 字阶
+- 状态档与 check_box 同源同表（`widgets/indicator.rs` 共享层保证；判定顺序
+  disabled → pressed → hovered；hover/pressed 边框 accent；选中 hover/pressed
+  的 mix 推导同源）；档位差异：选中态边框恒 1px 与填充同色（WinUI Selected
+  态同笔画 `RadioButtonOuterEllipseStrokeSelected`，视觉无描边）
+- 焦点：`has_focus()` 时对圆外接正方形画 `paint_focus_ring`（Outside，
+  corner = `CORNER_CONTROL`）
+- disabled：同 check_box 坑注（egui 框架层 disabled_alpha 叠加）
+- 点击语义：radio 家族只选不取消（`radio_selected` 置 true；`radio_value` 置
+  alternative，同值点击无变化）；互斥由同一 `&mut T` 天然保证，取消由调用方
+  组逻辑承担
+
+## 使用的 token 与常量
+
+token：同 check_box（`border_focus` 不消费）。
+
+组件专有常量（住 src/widgets/radio_button.rs 旁）：`RADIO_SIZE = 20.0`、
+`RADIO_DOT_DIAMETER = 12.0`。
+
+指示器共享层常量（住 src/widgets/indicator.rs，值见 tokens.md「指示器共享层
+常量」节）：`INDICATOR_BORDER_WIDTH`、`DISABLED_ALPHA`、`SELECTED_HOVER_MIX`、
+`SELECTED_PRESSED_MIX`、`DISABLED_SELECTED_MIX`。
+
+## 坑注
+
+- 状态档配色由 `widgets/indicator.rs` 共享层单源——改状态阶梯两组件同步生效，
+  勿在组件旁另写推导
+- 选中态的 1px 同色描边在组件层自绘、不进共享层：共享层选中档
+  `border = None`（check_box 选中态官方无描边）。同色描边若由共享层统一
+  承载，check_box 圆角方在 disabled fade 叠加下会发生 AA 合成漂移
+  （2026-11-17 实测，radio-dark-disabled-selected 基准因此重生成）——形状与
+  描边是个性，判定与配色才是共享面
+- AccessKit 断言陷阱：egui 对 RadioButton 只写 `set_toggled` 从不写 Selected
+  旗标——断言选中态用 `toggled() == Some(Toggled::True)`（同 check_box 口径），
+  勿断言 Selected 旗标
+- disabled 双重弱化：正文见 indicator.rs `DISABLED_ALPHA` 常量旁（本页坑注
+  同 check_box）
+
+## 验收标准
+
+见 change `40-acceptance.md`（快照矩阵：dark×10 态 + light×4 态 = 14 张）。

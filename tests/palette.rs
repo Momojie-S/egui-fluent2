@@ -1,0 +1,287 @@
+//! palette 色值断言：tokens.md 深浅两表的逐值钉定 + `palette()` 派发 +
+//! `mix_colors` 插值数学。
+//!
+//! 值从 docs/dev/foundations/tokens.md 逐字复制（AGENTS.md §5.2：真源在
+//! tokens.md，测试只许逐字复制、不许转抄）；任一 token 漂移立即见红。
+
+use egui::{Color32, Theme};
+use egui_fluent2::{DARK, LIGHT, mix_colors, palette};
+
+/// 深浅两表 32 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
+#[test]
+fn token_tables_match_foundations() {
+    type Row = (&'static str, Color32, Color32, [u8; 3], [u8; 3]);
+    let rows: [Row; 32] = [
+        (
+            "window_bg",
+            DARK.window_bg,
+            LIGHT.window_bg,
+            [0x17, 0x18, 0x1A],
+            [0xF6, 0xF7, 0xF8],
+        ),
+        (
+            "panel_bg",
+            DARK.panel_bg,
+            LIGHT.panel_bg,
+            [0x1D, 0x1F, 0x22],
+            [0xFF, 0xFF, 0xFF],
+        ),
+        (
+            "input_bg",
+            DARK.input_bg,
+            LIGHT.input_bg,
+            [0x13, 0x14, 0x16],
+            [0xFF, 0xFF, 0xFF],
+        ),
+        (
+            "layer_bg",
+            DARK.layer_bg,
+            LIGHT.layer_bg,
+            [0x21, 0x22, 0x23],
+            [0xFA, 0xFB, 0xFC],
+        ),
+        (
+            "hover_bg",
+            DARK.hover_bg,
+            LIGHT.hover_bg,
+            [0x26, 0x28, 0x2C],
+            [0xEC, 0xEE, 0xF0],
+        ),
+        (
+            "pressed_bg",
+            DARK.pressed_bg,
+            LIGHT.pressed_bg,
+            [0x2C, 0x2F, 0x33],
+            [0xE2, 0xE4, 0xE8],
+        ),
+        (
+            "selected_bg",
+            DARK.selected_bg,
+            LIGHT.selected_bg,
+            [0x1B, 0x33, 0x45],
+            [0xDD, 0xEB, 0xF8],
+        ),
+        (
+            "border_default",
+            DARK.border_default,
+            LIGHT.border_default,
+            [0x2C, 0x2F, 0x33],
+            [0xE1, 0xE3, 0xE6],
+        ),
+        (
+            "border_focus",
+            DARK.border_focus,
+            LIGHT.border_focus,
+            [0x3A, 0x3D, 0x42],
+            [0xC9, 0xCD, 0xD3],
+        ),
+        (
+            "border_strong",
+            DARK.border_strong,
+            LIGHT.border_strong,
+            [0x3A, 0x3D, 0x42],
+            [0xD0, 0xD3, 0xD8],
+        ),
+        (
+            "text_primary",
+            DARK.text_primary,
+            LIGHT.text_primary,
+            [0xE8, 0xEA, 0xED],
+            [0x24, 0x29, 0x2F],
+        ),
+        (
+            "text_secondary",
+            DARK.text_secondary,
+            LIGHT.text_secondary,
+            [0x9A, 0xA0, 0xA6],
+            [0x57, 0x60, 0x6A],
+        ),
+        (
+            "text_muted",
+            DARK.text_muted,
+            LIGHT.text_muted,
+            [0x5F, 0x63, 0x68],
+            [0x6E, 0x77, 0x81],
+        ),
+        (
+            "accent",
+            DARK.accent,
+            LIGHT.accent,
+            [0x00, 0x78, 0xD4],
+            [0x00, 0x5F, 0xB8],
+        ),
+        (
+            "accent_fg",
+            DARK.accent_fg,
+            LIGHT.accent_fg,
+            [0xFF, 0xFF, 0xFF],
+            [0xFF, 0xFF, 0xFF],
+        ),
+        (
+            "on_accent_fg",
+            DARK.on_accent_fg,
+            LIGHT.on_accent_fg,
+            [0x00, 0x00, 0x00],
+            [0xFF, 0xFF, 0xFF],
+        ),
+        (
+            "toggle_off_bg",
+            DARK.toggle_off_bg,
+            LIGHT.toggle_off_bg,
+            [0x1A, 0x1C, 0x1F],
+            [0xF9, 0xF9, 0xF9],
+        ),
+        (
+            "toggle_off_hover_bg",
+            DARK.toggle_off_hover_bg,
+            LIGHT.toggle_off_hover_bg,
+            [0x27, 0x29, 0x2C],
+            [0xF0, 0xF0, 0xF0],
+        ),
+        (
+            "toggle_off_pressed_bg",
+            DARK.toggle_off_pressed_bg,
+            LIGHT.toggle_off_pressed_bg,
+            [0x2D, 0x2F, 0x32],
+            [0xE7, 0xE7, 0xE7],
+        ),
+        (
+            "success",
+            DARK.success,
+            LIGHT.success,
+            [0x6C, 0xCB, 0x5F],
+            [0x0F, 0x7B, 0x0F],
+        ),
+        (
+            "warning",
+            DARK.warning,
+            LIGHT.warning,
+            [0xFC, 0xE1, 0x00],
+            [0x9D, 0x5D, 0x00],
+        ),
+        (
+            "danger",
+            DARK.danger,
+            LIGHT.danger,
+            [0xFF, 0x99, 0xA4],
+            [0xC4, 0x2B, 0x1C],
+        ),
+        (
+            "danger_press",
+            DARK.danger_press,
+            LIGHT.danger_press,
+            [0xC4, 0x2B, 0x1C],
+            [0xC4, 0x2B, 0x1C],
+        ),
+        (
+            "info_bg",
+            DARK.info_bg,
+            LIGHT.info_bg,
+            [0x24, 0x26, 0x29],
+            [0xFA, 0xFA, 0xFA],
+        ),
+        (
+            "success_bg",
+            DARK.success_bg,
+            LIGHT.success_bg,
+            [0x39, 0x3D, 0x1B],
+            [0xDF, 0xF6, 0xDD],
+        ),
+        (
+            "warning_bg",
+            DARK.warning_bg,
+            LIGHT.warning_bg,
+            [0x43, 0x35, 0x19],
+            [0xFF, 0xF4, 0xCE],
+        ),
+        (
+            "error_bg",
+            DARK.error_bg,
+            LIGHT.error_bg,
+            [0x44, 0x27, 0x26],
+            [0xFD, 0xE7, 0xE9],
+        ),
+        (
+            "text_inverse",
+            DARK.text_inverse,
+            LIGHT.text_inverse,
+            [0x00, 0x00, 0x00],
+            [0xFF, 0xFF, 0xFF],
+        ),
+        (
+            "faint_bg",
+            DARK.faint_bg,
+            LIGHT.faint_bg,
+            [0x1A, 0x1C, 0x1F],
+            [0xF0, 0xF1, 0xF3],
+        ),
+        (
+            "code_bg",
+            DARK.code_bg,
+            LIGHT.code_bg,
+            [0x1A, 0x1C, 0x1F],
+            [0xF0, 0xF1, 0xF3],
+        ),
+        (
+            "expander_content_bg",
+            DARK.expander_content_bg,
+            LIGHT.expander_content_bg,
+            [0x24, 0x26, 0x29],
+            [0xFA, 0xFA, 0xFA],
+        ),
+        (
+            "tab_selected_bg",
+            DARK.tab_selected_bg,
+            LIGHT.tab_selected_bg,
+            [0x28, 0x28, 0x28],
+            [0xF9, 0xF9, 0xF9],
+        ),
+    ];
+    for (name, dark, light, want_dark, want_light) in rows {
+        assert_eq!(
+            [dark.r(), dark.g(), dark.b()],
+            want_dark,
+            "DARK.{name} 与 tokens.md 深色列不符"
+        );
+        assert_eq!(
+            [light.r(), light.g(), light.b()],
+            want_light,
+            "LIGHT.{name} 与 tokens.md 浅色列不符"
+        );
+        assert_eq!(dark.a(), 255, "DARK.{name} 应为不透明");
+        assert_eq!(light.a(), 255, "LIGHT.{name} 应为不透明");
+    }
+}
+
+/// `palette()` 按主题派发到对应 const。DARK/LIGHT 是 const（每次引用各自
+/// 内联副本），指针不可比——按代表性字段值核对。
+#[test]
+fn palette_dispatches_by_theme() {
+    let dark = palette(Theme::Dark);
+    assert_eq!(dark.window_bg, DARK.window_bg, "Dark → 深色板");
+    assert_eq!(dark.accent, DARK.accent, "Dark → 深色板");
+    assert_eq!(dark.text_primary, DARK.text_primary, "Dark → 深色板");
+    let light = palette(Theme::Light);
+    assert_eq!(light.window_bg, LIGHT.window_bg, "Light → 浅色板");
+    assert_eq!(light.accent, LIGHT.accent, "Light → 浅色板");
+    assert_eq!(light.text_primary, LIGHT.text_primary, "Light → 浅色板");
+}
+
+/// 两色线性插值：端点恒等 + 整除中点精确（u8 截断口径钉死）。
+#[test]
+fn mix_colors_interpolates_linearly() {
+    let a = Color32::from_rgb(0, 0, 0);
+    let b = Color32::from_rgb(100, 200, 255);
+    assert_eq!(mix_colors(a, b, 0.0), a, "t=0 恒等 a");
+    assert_eq!(mix_colors(a, b, 1.0), b, "t=1 恒等 b");
+    assert_eq!(
+        mix_colors(a, b, 0.5),
+        Color32::from_rgb(50, 100, 127),
+        "t=0.5 中点（127.5 截断为 127）"
+    );
+    assert_eq!(
+        mix_colors(a, b, 0.25),
+        Color32::from_rgb(25, 50, 63),
+        "t=0.25（63.75 截断为 63）"
+    );
+}

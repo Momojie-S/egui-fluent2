@@ -1,0 +1,48 @@
+# Style 槽位映射与全局规范
+
+## 交互状态档总则
+
+任何可交互控件 hover 必须有可见反馈、pressed 比 hover 再深一档
+（`is_pointer_button_down_on()` 判定优先于 hovered）；自绘控件 `has_focus()` 画
+`FOCUS_RING_WIDTH` px accent 焦点环（**Outside 描边**——Inside 在 accent 等
+实底控件上不可见；`Sense::click` 自带 FOCUSABLE）。
+
+例外——文本类控件（text_edit）三条：① 无 hover 档（官方 hover 态全同色）；
+② 无 pressed 档（官方模板无按压视觉）；③ 聚焦反馈为底边 accent 下划线，
+不画焦点环（官方聚焦厚度 1,1,1,2 口径）。
+
+## Style 槽位映射
+
+- **增量构造**：基于 `Style::default()` + 基线 `Visuals::dark()/light()` 逐槽覆盖，
+  禁止白手 new——保住 egui 0.37 新增槽位（`ImeComposition` 中文组合串配色、
+  `text_edit_bg_color`、`disabled_alpha`、`weak_text_alpha`）
+- 槽位对照：window/panel/input → `visuals.{window_fill,panel_fill,extreme_bg_color}`
+  （+ `text_edit_bg_color = Some(input_bg)`）；选中 → `visuals.selection`
+  （bg=accent，stroke=1px accent_fg 作选中文本色——原 bg=selected_bg、
+  stroke=accent 自 text-edit 迭代起替换；`selected_bg` 因此暂零消费，
+  list-row 落地前勿清；egui theme 的 Active 边框也读
+  selection.stroke，text_edit 经 builder.frame 绕开，本槽只承担选中文本色）；
+  光标 → `text_cursor.stroke`（1px accent；WinUI 无 caret 级主题资源，取
+  accent 为 Win11 惯例）；hint/弱化文字 → `weak_text_color`
+  （= text_secondary）；hover/pressed →
+  `widgets.hovered/active`；展开态 `widgets.open = widgets.hovered.clone()`
+  （不设会回退 egui 默认灰）；warning/danger → `warn_fg_color`/`error_fg_color`；
+  弹层阴影 → `popup_shadow = NONE`（本库层级=色块差+描边；egui 默认弹层
+  阴影清零，弹层勿加回阴影）
+
+## 几何
+
+控件圆角 `CORNER_CONTROL`、窗口/菜单圆角 `CORNER_WINDOW`（官方参考-1）；间距
+4px 网格（button_padding (`BUTTON_PADDING_X`, `BUTTON_PADDING_Y`)、
+item_spacing (`ITEM_SPACING_X`, `ITEM_SPACING_Y`)、interact_size.y
+`INTERACT_HEIGHT`）。常量清单与值见 tokens.md「共享几何 / 动效常量」节。
+
+## 字阶
+
+FontId.size = 逻辑像素：Heading `FONT_SIZE_HEADING`（`ui-bold` 命名族）、
+Body=Button `FONT_SIZE_BODY`、Small `FONT_SIZE_SMALL`、Monospace `FONT_SIZE_MONO`。
+
+## 全局交互设置
+
+`interaction.selectable_labels = false`（chrome 文字不带 I-beam 编辑光标；
+内容区按需 `Label::selectable(true)`）。

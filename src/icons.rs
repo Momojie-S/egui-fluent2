@@ -1,7 +1,9 @@
-//! Segoe MDL2 Assets 图标码位常量与图标文本构造（SPEC §5）。
+//! Segoe MDL2 Assets 图标码位常量与图标文本构造（docs/dev/foundations/fonts.md）。
 //!
-//! 码位依据 Microsoft Learn MDL2 字形表 + 本机 cmap 实测（2026-11-15 复核纠错：
-//! E971 是 ChevronUpMed 上箭头，月亮 = E708 QuietHours）；仅保留有消费位的条目。
+//! 码位依据 Microsoft Learn 图标码位表（官方参考-4，docs/dev/README：MDL2 专页已下架，现指
+//! Segoe Fluent Icons 字形表，E700–E9FF 码位兼容，现库含 E921–E923/E946 等
+//! E9xx 条目）+ 本机 cmap 实测（2026-11-15 复核纠错：E971 是 ChevronUpMed
+//! 上箭头，月亮 = E708 QuietHours）；仅保留有消费位的条目。
 //!
 //! 渲染走 Proportional 族（字体链尾命中 segmdl2.ttf，见 [`crate::fonts`]）；
 //! 图标字符**不得**放进 [`crate::fonts::BOLD_FAMILY`] 等命名字体族文本——命名族
@@ -33,8 +35,16 @@ pub mod icon {
     pub const MONITOR: char = '\u{E7F4}';
     /// 编辑铅笔
     pub const EDIT: char = '\u{E70F}';
+    /// 下拉 chevron（ComboBox 关闭态箭头）
+    pub const CHEVRON_DOWN: char = '\u{E70D}';
+    /// 上 chevron（消费位：设置卡展开器展开态 chevron；官方
+    /// ExpanderChevronUpGlyph 直译——勿与相邻码位 E70F（EDIT，本库现役）
+    /// 混引，r1-M3）
+    pub const CHEVRON_UP: char = '\u{E70E}';
     /// 关闭 ✕（弹窗）
     pub const CLOSE: char = '\u{E711}';
+    /// 清除 ✕（文本框内清除按钮，Segoe Fluent Icons 名 Clear）
+    pub const CLEAR: char = '\u{E894}';
     /// 亮度 ☀（主题快切，深色时显示 = 切换目标）
     pub const BRIGHTNESS: char = '\u{E706}';
     /// 月亮 🌙（主题快切，浅色时显示 = 切换目标）
@@ -47,6 +57,20 @@ pub mod icon {
     pub const CAPTION_RESTORE: char = '\u{E923}';
     /// Win11 标题栏关闭
     pub const CAPTION_CLOSE: char = '\u{E8BB}';
+    /// 信息 ⓘ（消费位：rust-switchhosts 首启导入 InfoBar info 档）
+    pub const INFO: char = '\u{E946}';
+    /// 警告 ⚠（消费位：rust-switchhosts 首启导入 InfoBar warning 档）
+    pub const WARNING: char = '\u{E7BA}';
+    /// CheckMark 对勾（消费位：rust-switchhosts 验证解析按钮/结果面板）
+    pub const CHECKMARK: char = '\u{E73E}';
+    /// Error ✗（消费位：InfoBar error 档；E784 是 GripperBarVertical 勿误引）
+    pub const ERROR: char = '\u{E783}';
+    /// 右中 chevron ›（消费位：SettingCard 可点击态右缘箭头；E76C 是
+    /// ChevronRight 小箭头、E970 是 ChevronRightSmall——勿按记忆 E76C 误引）
+    pub const CHEVRON_RIGHT_MED: char = '\u{E974}';
+    /// 导航汉堡钮（消费位：NavigationView 汉堡钮；官方
+    /// GlobalNavigationButton fallback 字形直译）
+    pub const NAV_MENU: char = '\u{E700}';
 }
 
 /// MDL2 图标 → RichText（Proportional 族；图标一律经此构造，禁止放进命名字体族）
@@ -64,7 +88,5 @@ pub fn icon_label(glyph: char, text: &str, size: f32) -> RichText {
     } else {
         format!("{glyph} {text}")
     };
-    RichText::new(s)
-        .size(size)
-        .family(FontFamily::Proportional)
+    RichText::new(s).size(size).family(FontFamily::Proportional)
 }

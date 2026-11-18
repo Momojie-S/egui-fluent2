@@ -1,10 +1,10 @@
-//! 设计 token 与手绘位取色（SPEC §3）。
+//! 设计 token 与手绘位取色（docs/dev/foundations/tokens.md）。
 //!
 //! 手绘位取色唯一入口 [`palette()`]：每帧传 `ctx.theme()`（crate 级铁律 1）。
 
 use egui::{Color32, Theme};
 
-/// Win11 Fluent 色板：字段即实现验收标准（SPEC §3 token 表）。
+/// Win11 Fluent 色板：字段即实现验收标准（docs/dev/foundations/tokens.md）。
 ///
 /// - `pressed_bg` = hover 再深一档（Fluent Subtle Tertiary 档，交互反馈定稿）
 /// - `selected_bg` = Win11 ListView 选中淡底（accent 叠 panel_bg 的定值，非运行时派生）
@@ -14,6 +14,9 @@ pub struct Palette {
     pub panel_bg: Color32,
     /// 下沉层（TextEdit/滚动条）
     pub input_bg: Color32,
+    /// 弹层/层提升底（flyout/menu_flyout；官方 LayerFillColorDefault 半透明值
+    /// 叠窗底的线性实算，见 popup.md 坑注）
+    pub layer_bg: Color32,
     pub hover_bg: Color32,
     pub pressed_bg: Color32,
     pub selected_bg: Color32,
@@ -29,11 +32,42 @@ pub struct Palette {
     pub accent: Color32,
     /// accent 底上的反白文字（filled_button / 选中态文字）
     pub accent_fg: Color32,
+    /// accent 底上正文前景（官方 TextOnAccentFillColorPrimary 直译——深色
+    /// 主题是黑：官方深色 knob On 为黑，accent_fg 恒白不可复用）
+    pub on_accent_fg: Color32,
+    /// 开关 Off 底（官方 ControlAltFillColorSecondary 半透明值 over panel_bg
+    /// 线性实算收敛实色，info_bg 先例同法）
+    pub toggle_off_bg: Color32,
+    /// 开关 Off hover 底（官方 ControlAltFillColorTertiary 同法实算）
+    pub toggle_off_hover_bg: Color32,
+    /// 开关 Off pressed 底（官方 ControlAltFillColorQuarternary 同法实算）
+    pub toggle_off_pressed_bg: Color32,
     pub success: Color32,
     pub warning: Color32,
     pub danger: Color32,
     /// 标题栏 ✕ hover 红（Win11 close，深浅同值 #C42B1C）
     pub danger_press: Color32,
+    /// InfoBar 信息档底（官方 SystemFillColorAttentionBackground `#08FFFFFF`
+    /// over panel_bg `#1D1F22` 线性实算收敛实色）
+    pub info_bg: Color32,
+    /// InfoBar 成功档底（官方 SystemFillColorSuccessBackground 实色直抄）
+    pub success_bg: Color32,
+    /// InfoBar 警告档底（官方 SystemFillColorCautionBackground 实色直抄）
+    pub warning_bg: Color32,
+    /// InfoBar 错误档底（官方 SystemFillColorCriticalBackground 实色直抄）
+    pub error_bg: Color32,
+    /// 设置卡展开器展开区底（官方 ExpanderContentBackground =
+    /// CardBackgroundFillColorSecondary 半透明系 over panel_bg 线性实算
+    /// 收敛实色，info_bg 先例同法；与 info_bg 同值恰合——官方同源值不同
+    /// 资源，语义位独立保留）
+    pub expander_content_bg: Color32,
+    /// TabView 选中项底（官方 SolidBackgroundFillColorTertiary 实色直译
+    /// ——tab 专属选中视觉锚，与现役 accent 系 `selected_bg` 不同源不同
+    /// 值，语义位独立保留——expander_content_bg 先例）
+    pub tab_selected_bg: Color32,
+    /// 彩色盘上反色前景（官方 TextFillColorInverse `#E4000000` 89% 黑半透明
+    /// 系——盘上低感知，收敛实色）
+    pub text_inverse: Color32,
     pub faint_bg: Color32,
     pub code_bg: Color32,
 }
@@ -47,6 +81,7 @@ pub const DARK: Palette = Palette {
     window_bg: rgb(0x17, 0x18, 0x1A),
     panel_bg: rgb(0x1D, 0x1F, 0x22),
     input_bg: rgb(0x13, 0x14, 0x16),
+    layer_bg: rgb(0x21, 0x22, 0x23),
     hover_bg: rgb(0x26, 0x28, 0x2C),
     pressed_bg: rgb(0x2C, 0x2F, 0x33),
     // accent #0078D4 以 ~30% 叠加在 panel_bg 上的近似值（Win11 ListView 淡底）
@@ -59,10 +94,23 @@ pub const DARK: Palette = Palette {
     text_muted: rgb(0x5F, 0x63, 0x68),
     accent: rgb(0x00, 0x78, 0xD4),
     accent_fg: rgb(0xFF, 0xFF, 0xFF),
-    success: rgb(0x3F, 0xB9, 0x50),
-    warning: rgb(0xD2, 0x99, 0x22),
-    danger: rgb(0xF8, 0x51, 0x49),
+    on_accent_fg: rgb(0x00, 0x00, 0x00),
+    toggle_off_bg: rgb(0x1A, 0x1C, 0x1F),
+    toggle_off_hover_bg: rgb(0x27, 0x29, 0x2C),
+    toggle_off_pressed_bg: rgb(0x2D, 0x2F, 0x32),
+    // 语义色 = 官方盘色（SystemFillColorSuccess/Caution/Critical；原 GitHub
+    // 系值随 InfoBar 迭代升级，消费面 = style.rs warn/error 预览槽 + InfoBar 盘）
+    success: rgb(0x6C, 0xCB, 0x5F),
+    warning: rgb(0xFC, 0xE1, 0x00),
+    danger: rgb(0xFF, 0x99, 0xA4),
     danger_press: rgb(0xC4, 0x2B, 0x1C),
+    info_bg: rgb(0x24, 0x26, 0x29),
+    success_bg: rgb(0x39, 0x3D, 0x1B),
+    warning_bg: rgb(0x43, 0x35, 0x19),
+    error_bg: rgb(0x44, 0x27, 0x26),
+    expander_content_bg: rgb(0x24, 0x26, 0x29),
+    tab_selected_bg: rgb(0x28, 0x28, 0x28),
+    text_inverse: rgb(0x00, 0x00, 0x00),
     faint_bg: rgb(0x1A, 0x1C, 0x1F),
     code_bg: rgb(0x1A, 0x1C, 0x1F),
 };
@@ -72,6 +120,7 @@ pub const LIGHT: Palette = Palette {
     window_bg: rgb(0xF6, 0xF7, 0xF8),
     panel_bg: rgb(0xFF, 0xFF, 0xFF),
     input_bg: rgb(0xFF, 0xFF, 0xFF),
+    layer_bg: rgb(0xFA, 0xFB, 0xFC),
     hover_bg: rgb(0xEC, 0xEE, 0xF0),
     pressed_bg: rgb(0xE2, 0xE4, 0xE8),
     // accent #005FB8 以 ~14% 叠加在白面板上的近似值
@@ -84,10 +133,23 @@ pub const LIGHT: Palette = Palette {
     text_muted: rgb(0x6E, 0x77, 0x81),
     accent: rgb(0x00, 0x5F, 0xB8),
     accent_fg: rgb(0xFF, 0xFF, 0xFF),
-    success: rgb(0x1A, 0x7F, 0x37),
-    warning: rgb(0x9A, 0x67, 0x00),
-    danger: rgb(0xCF, 0x22, 0x2E),
+    on_accent_fg: rgb(0xFF, 0xFF, 0xFF),
+    toggle_off_bg: rgb(0xF9, 0xF9, 0xF9),
+    toggle_off_hover_bg: rgb(0xF0, 0xF0, 0xF0),
+    toggle_off_pressed_bg: rgb(0xE7, 0xE7, 0xE7),
+    // 语义色 = 官方盘色（light danger 与 danger_press 同值恰合——标题栏 ✕ 与
+    // Error 盘官方同源，各自独立 token 保留）
+    success: rgb(0x0F, 0x7B, 0x0F),
+    warning: rgb(0x9D, 0x5D, 0x00),
+    danger: rgb(0xC4, 0x2B, 0x1C),
     danger_press: rgb(0xC4, 0x2B, 0x1C),
+    info_bg: rgb(0xFA, 0xFA, 0xFA),
+    success_bg: rgb(0xDF, 0xF6, 0xDD),
+    warning_bg: rgb(0xFF, 0xF4, 0xCE),
+    error_bg: rgb(0xFD, 0xE7, 0xE9),
+    expander_content_bg: rgb(0xFA, 0xFA, 0xFA),
+    tab_selected_bg: rgb(0xF9, 0xF9, 0xF9),
+    text_inverse: rgb(0xFF, 0xFF, 0xFF),
     faint_bg: rgb(0xF0, 0xF1, 0xF3),
     code_bg: rgb(0xF0, 0xF1, 0xF3),
 };
@@ -101,53 +163,11 @@ pub fn palette(theme: Theme) -> &'static Palette {
     }
 }
 
-/// 两色线性插值（a 向 b 走 t∈[0,1]）；Color32 无内建 mix，手写 u8 插值；
+/// 两色线性插值（a 向 b 走 t∈\[0,1\]）；Color32 无内建 mix，手写 u8 插值；
 /// 只支持不透明色——调用处 fill 均为实底
 pub fn mix_colors(a: Color32, b: Color32, t: f32) -> Color32 {
     let lr = a.r() as f32 + (b.r() as f32 - a.r() as f32) * t;
     let lg = a.g() as f32 + (b.g() as f32 - a.g() as f32) * t;
     let lb = a.b() as f32 + (b.b() as f32 - a.b() as f32) * t;
     Color32::from_rgb(lr as u8, lg as u8, lb as u8)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn t_fluent_tokens() {
-        // SPEC §3：accent 深浅两值、danger_press 深浅同值、选中底随主题派生
-        assert_eq!(DARK.accent, rgb(0x00, 0x78, 0xD4), "深色 accent #0078D4");
-        assert_eq!(LIGHT.accent, rgb(0x00, 0x5F, 0xB8), "浅色 accent #005FB8");
-        assert_eq!(DARK.danger_press, rgb(0xC4, 0x2B, 0x1C), "Win11 close 红");
-        assert_eq!(LIGHT.danger_press, DARK.danger_press, "深浅同值");
-        assert_ne!(DARK.selected_bg, DARK.panel_bg, "选中底与面板底可区分");
-        assert_ne!(LIGHT.selected_bg, LIGHT.panel_bg);
-    }
-
-    #[test]
-    fn t_palette_state_ladders() {
-        // 交互状态档不变量（两主题对称）：hover/pressed/选中/描边/文字均须与底可辨
-        for (name, p) in [("dark", &DARK), ("light", &LIGHT)] {
-            assert_ne!(p.hover_bg, p.panel_bg, "{name}: hover 必须可见");
-            assert_ne!(p.pressed_bg, p.hover_bg, "{name}: pressed 比 hover 深一档");
-            assert_ne!(p.text_primary, p.panel_bg, "{name}: 正文与底可辨");
-            assert_ne!(p.text_secondary, p.panel_bg, "{name}: 次要文字与底可辨");
-            assert_ne!(p.border_default, p.panel_bg, "{name}: 描边划界");
-            assert_ne!(p.faint_bg, p.panel_bg, "{name}: faint 底可辨");
-        }
-    }
-
-    #[test]
-    fn t_mix_colors() {
-        let black = rgb(0, 0, 0);
-        let white = rgb(255, 255, 255);
-        assert_eq!(mix_colors(black, white, 0.0), black, "t=0 → a");
-        assert_eq!(mix_colors(black, white, 1.0), white, "t=1 → b");
-        // 中点：0.5×255 = 127.5 → u8 截断 127
-        assert_eq!(mix_colors(black, white, 0.5).r(), 127);
-        // 同色插值恒等（hover 提亮/压暗混合路径的退化情形）
-        let c = rgb(0x4C, 0x8D, 0xFF);
-        assert_eq!(mix_colors(c, c, 0.5), c);
-    }
 }

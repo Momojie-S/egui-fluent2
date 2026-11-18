@@ -1,9 +1,9 @@
-//! 深浅双 Style 构造（SPEC §2/§4）：token → egui Style 槽位的唯一映射点。
+//! 深浅双 Style 构造（docs/dev/README.md、foundations/style.md）：token → egui Style 槽位的唯一映射点。
 
 use crate::fonts::BOLD_FAMILY;
 use crate::palette::palette;
 use egui::{
-    Context, CornerRadius, FontFamily, FontId, Style, TextStyle, Theme, Vec2, Visuals,
+    Context, CornerRadius, FontFamily, FontId, Shadow, Style, TextStyle, Theme, Vec2, Visuals,
     style::Selection,
 };
 
@@ -32,16 +32,21 @@ fn build_style(theme: Theme) -> Style {
     v.window_stroke = egui::Stroke::new(1.0, p.border_default);
     v.window_corner_radius = CornerRadius::same(8);
     v.menu_corner_radius = CornerRadius::same(8);
+    // 选区/光标全局槽位（text-box 迭代决策 7）：选区底 = accent（官方
+    // SystemAccentColor）、选中文本色 = accent_fg；光标 1px accent（WinUI 无
+    // caret 级资源，取 accent 为 Win11 惯例）。装配在此，后续多行/密码免费继承
     v.selection = Selection {
-        bg_fill: p.selected_bg,
-        stroke: egui::Stroke::new(1.0, p.accent),
+        bg_fill: p.accent,
+        stroke: egui::Stroke::new(1.0, p.accent_fg),
     };
+    v.text_cursor.stroke = egui::Stroke::new(1.0, p.accent);
     v.hyperlink_color = p.accent;
     v.warn_fg_color = p.warning;
     v.error_fg_color = p.danger;
     v.weak_text_color = Some(p.text_secondary);
-    // disabled_alpha 保持 0.5 默认；window/popup 阴影保持默认（深色下阴影几乎
-    // 不可见，面板层级 = 色块差 + 1px 描边，阴影不是设计手段）
+    // disabled_alpha 保持 0.5 默认；window 阴影保持默认（深色下阴影几乎不可见）；
+    // popup 阴影清零——弹层层级 = 色块差（layer_bg）+ 1px 描边，阴影不是设计手段
+    v.popup_shadow = Shadow::NONE;
 
     let w = &mut v.widgets;
     // 非交互区：正文文字 + 分隔线/缩进线（bg_stroke）
@@ -105,59 +110,4 @@ pub fn install_styles(ctx: &Context) {
 /// 主题偏好生效（`System` 偏好下 egui 自动跟随 OS 深浅）；每次偏好变更时调用
 pub fn apply_preference(ctx: &Context, pref: egui::ThemePreference) {
     ctx.set_theme(pref);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::palette::{DARK, LIGHT};
-
-    #[test]
-    fn t_build_style_key_mappings() {
-        // token → egui 槽位映射钉死，防未来改错槽位无感
-        let d = build_style(Theme::Dark);
-        assert_eq!(d.visuals.window_fill, DARK.window_bg);
-        assert_eq!(d.visuals.panel_fill, DARK.panel_bg);
-        assert_eq!(d.visuals.extreme_bg_color, DARK.input_bg);
-        assert_eq!(d.visuals.selection.bg_fill, DARK.selected_bg);
-        assert_eq!(
-            d.visuals.selection.stroke.color, DARK.accent,
-            "TextEdit 聚焦环 = accent"
-        );
-        assert_eq!(d.visuals.hyperlink_color, DARK.accent);
-        assert_eq!(d.visuals.warn_fg_color, DARK.warning);
-        assert_eq!(d.visuals.error_fg_color, DARK.danger);
-        assert_eq!(d.visuals.widgets.inactive.weak_bg_fill, DARK.panel_bg);
-        assert_eq!(d.visuals.widgets.hovered.weak_bg_fill, DARK.hover_bg);
-        // active = 按下态（pressed_bg），选中淡底走 selected_bg 不混用
-        assert_eq!(d.visuals.widgets.active.weak_bg_fill, DARK.pressed_bg);
-        assert_eq!(d.visuals.widgets.open, d.visuals.widgets.hovered);
-        assert_eq!(d.visuals.widgets.inactive.fg_stroke.color, DARK.text_primary);
-        // 圆角双档（Fluent：控件 4 / 窗口菜单 8）
-        assert_eq!(d.visuals.window_corner_radius, CornerRadius::same(8));
-        assert_eq!(d.visuals.menu_corner_radius, CornerRadius::same(8));
-        assert_eq!(d.visuals.widgets.inactive.corner_radius, CornerRadius::same(4));
-        // 间距与字阶（FontId.size = 逻辑像素）
-        assert_eq!(d.spacing.button_padding, Vec2::new(12.0, 6.0));
-        assert_eq!(d.spacing.item_spacing, Vec2::new(8.0, 8.0));
-        assert_eq!(d.spacing.interact_size.y, 28.0);
-        assert_eq!(d.text_styles[&TextStyle::Heading].size, 16.0);
-        assert_eq!(
-            d.text_styles[&TextStyle::Heading].family,
-            FontFamily::Name(BOLD_FAMILY.into()),
-            "Heading 族 = ui-bold 命名族"
-        );
-        assert_eq!(d.text_styles[&TextStyle::Body].size, 14.0);
-        assert_eq!(d.text_styles[&TextStyle::Button].size, 14.0);
-        assert_eq!(d.text_styles[&TextStyle::Small].size, 12.0);
-        assert_eq!(d.text_styles[&TextStyle::Monospace].size, 13.0);
-        // 界面文字不可选中（chrome 文字不带 I-beam 编辑光标）
-        assert!(!d.interaction.selectable_labels);
-        // 浅色对称抽查（accent #005FB8）
-        let l = build_style(Theme::Light);
-        assert_eq!(l.visuals.extreme_bg_color, LIGHT.input_bg);
-        assert_eq!(l.visuals.panel_fill, LIGHT.panel_bg);
-        assert_eq!(l.visuals.selection.stroke.color, LIGHT.accent);
-        assert_eq!(l.visuals.widgets.hovered.weak_bg_fill, LIGHT.hover_bg);
-    }
 }
