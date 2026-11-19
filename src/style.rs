@@ -82,6 +82,10 @@ fn build_style(theme: Theme) -> Style {
     // 界面文字不可选中（egui 默认 true 使所有 Label 悬浮显示 I-beam 编辑光标，
     // chrome 文字像编辑态）；内容区按需显式 `Label::selectable(true)`
     style.interaction.selectable_labels = false;
+    // 首显延迟 0.8s（官方默认系统档直译：SPI_GETMOUSEHOVERTIME 默认 400ms ×2
+    // ——用户系统可变但系统参数不可读，钉直译值；egui 内建默认 0.5s；
+    // 波及全部 tooltip 链——含调用方残余的 on_hover_text）
+    style.interaction.tooltip_delay = 0.8;
 
     // 字阶（FontId.size = 逻辑像素，无 CSS pt 换算）
     // Heading 用 ui-bold 命名族（Segoe Bold → 兜底字重，族名不变）

@@ -4,7 +4,7 @@
 
 flyout：任意内容弹层（轻量非模态，light dismiss——点外部/Escape 关）；
 menu_flyout：菜单弹层（点任意处关，项点执行即关）。ComboBox 等下游组件
-踩 flyout 容器。ContentDialog/Tooltip/子菜单暂未封装。
+踩 flyout 容器。ContentDialog/子菜单暂未封装。
 
 ## 规格
 

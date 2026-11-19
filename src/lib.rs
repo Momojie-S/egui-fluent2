@@ -79,7 +79,8 @@ pub use widgets::{
     TOGGLE_SWITCH_ANIM_SECS, TOGGLE_SWITCH_CORNER_RADIUS, TOGGLE_SWITCH_HEIGHT,
     TOGGLE_SWITCH_HIT_HEIGHT, TOGGLE_SWITCH_KEY_SPLINE, TOGGLE_SWITCH_KNOB_PRESSED_WIDTH,
     TOGGLE_SWITCH_KNOB_SIZE, TOGGLE_SWITCH_KNOB_SIZE_HOVER, TOGGLE_SWITCH_TEXT_GAP,
-    TOGGLE_SWITCH_TRAVEL, TOGGLE_SWITCH_WIDTH,
+    TOGGLE_SWITCH_TRAVEL, TOGGLE_SWITCH_WIDTH, TOOLTIP_FADE_SECS, TOOLTIP_MAX_WIDTH,
+    TOOLTIP_PADDING,
 };
 pub use widgets::{
     ContentDialog, ContentDialogButton, ContentDialogResult, InfoBarSeverity, NavigationItem,
@@ -88,5 +89,6 @@ pub use widgets::{
     info_bar, menu_flyout, menu_item, menu_item_accelerator, menu_separator, multiline_text_edit,
     navigation_view, number_box, paint_focus_ring, progress_bar, progress_ring, radio_selected,
     radio_value, settings_card, settings_expander, settings_expander_item, slider, slider_stepped,
-    tab_view, text_edit, text_edit_with_hint, toggle_switch, toggle_switch_labeled,
+    tab_view, text_edit, text_edit_with_hint, toggle_switch, toggle_switch_labeled, tooltip,
+    tooltip_bottom,
 };

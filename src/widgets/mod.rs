@@ -23,6 +23,7 @@ mod slider;
 mod tab_view;
 mod text_edit;
 mod toggle_switch;
+mod tooltip;
 
 pub use button::{
     BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, FLAT_BUTTON_PADDING, ICON_BUTTON_SIZE,
@@ -101,3 +102,4 @@ pub use toggle_switch::{
     TOGGLE_SWITCH_KNOB_SIZE, TOGGLE_SWITCH_KNOB_SIZE_HOVER, TOGGLE_SWITCH_TEXT_GAP,
     TOGGLE_SWITCH_TRAVEL, TOGGLE_SWITCH_WIDTH, toggle_switch, toggle_switch_labeled,
 };
+pub use tooltip::{TOOLTIP_FADE_SECS, TOOLTIP_MAX_WIDTH, TOOLTIP_PADDING, tooltip, tooltip_bottom};

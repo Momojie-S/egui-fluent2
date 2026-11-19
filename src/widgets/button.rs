@@ -199,7 +199,9 @@ pub fn icon_button(ui: &mut Ui, glyph: char, size: f32, tip: &str) -> Response {
                 .min_size(Vec2::splat(ICON_BUTTON_SIZE))
                 .corner_radius(CORNER_CONTROL),
         );
-        let resp = resp.on_hover_text(tip);
+        // tip 走 Fluent 弹层档（tooltip()——WinUI ToolTip 档；行为变化申报：
+        // 原 on_hover_text 的 egui 内建弹层不再出现；tip 兼 a11y label 链不变）
+        crate::tooltip(&resp, tip);
         // tip 即 label：覆盖 egui 默认字形码位串 label（info_bar 关闭钮先例）
         resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), tip));
         if resp.has_focus() {

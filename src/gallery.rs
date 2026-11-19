@@ -154,6 +154,31 @@ fn number_box_section(ui: &mut Ui, state: &mut GalleryState) {
     });
 }
 
+/// tooltip 三档演示行（迭代⑱ 装配）。人验收载体（40-acceptance H1/H2）：
+/// 短文本 Top 档 / 长文本 320 换行 / Bottom 档翻面；0.8s 首显与 grace
+/// 快速重显手感；icon_button 行换肤核对（tip 走 Fluent 弹层档——聚焦
+/// 亦显，键盘 Tab 到钮上即弹）。
+fn tooltip_section(ui: &mut Ui) {
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("悬停我：");
+        let resp = ui.button("短文本（上方档）");
+        crate::tooltip(&resp, "这是一个悬停提示");
+        let resp_long = ui.button("长文本（320 换行）");
+        crate::tooltip(
+            &resp_long,
+            "两步验证开启后，登录时除密码外还需要输入手机上生成的动态验证码；\
+             丢失手机或更换号码时，可以使用预先保存的恢复代码登录账户",
+        );
+        let resp_bottom = ui.button("下方档");
+        crate::tooltip_bottom(&resp_bottom, "弹层显示在锚件下方");
+    });
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("图标钮 tip（Fluent 弹层档）：");
+        let _ = crate::icon_button(ui, crate::icon::REFRESH, 13.0, "刷新列表");
+        ui.label("（悬停或 Tab 聚焦即显）");
+    });
+}
+
 /// 渲染 gallery 全部内容；demo 与测试的唯一 UI 入口。
 pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     ui.label("egui-fluent2 — 控件随迭代恢复");
@@ -520,6 +545,9 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // 回退/None 联动）+ Inline 步进（点击/长按重复/wrap 环绕）；详见
     // number_box_section doc
     number_box_section(ui, state);
+    // tooltip 行（迭代⑱）：三档演示 + icon_button 换肤核对；详见
+    // tooltip_section doc
+    tooltip_section(ui);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项

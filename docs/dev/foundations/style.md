@@ -49,3 +49,7 @@ SemiBold→Bold 槽映射）。
 
 `interaction.selectable_labels = false`（chrome 文字不带 I-beam 编辑光标；
 内容区按需 `Label::selectable(true)`）。
+
+`interaction.tooltip_delay = 0.8`（tooltip 首显延迟——官方默认系统档
+直译：SPI_GETMOUSEHOVERTIME 默认 400ms ×2；egui 内建默认 0.5s；波及
+全部 tooltip 链，含调用方残余的 `on_hover_text`）。
