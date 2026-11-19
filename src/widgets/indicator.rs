@@ -14,29 +14,31 @@ use crate::spec::CORNER_CONTROL;
 
 /// disabled 元素半透明弱化系数（tokens：50% alpha）
 ///
-/// 坑注（disabled 双重弱化，自 check_box 迭代随常量迁入）：egui 框架对
-/// disabled `Ui` 会再乘 `visuals.disabled_alpha()`（默认 0.5，style.rs 保持
-/// 默认）——本系数 0.5 叠加框架层后，实测有效 alpha ≈ 25% 而非纸面 50%；且
-/// `gamma_multiply` 连 RGB 一起压暗。视觉方向无害，但按状态表推色对不上
-/// 快照时先查这里（2026-11-17 实测记录）。
+/// 坑注（disabled 弱化两层口径，迭代㉑按 I4 结论落地改写）：disabled 底
+/// 直填 `accent_disabled_bg` 常量后，底色 = egui 框架
+/// `visuals.disabled_alpha()`（默认 0.5，style.rs 保持默认）对 disabled
+/// `Ui` 的**单重**弱化（非无弱化）；选中标记另叠本系数
+/// `gamma_multiply(0.5)` = gamma 压暗 × 框架淡化**双重**弱化
+/// （gamma_multiply 连 RGB 一起压暗）。按状态表推色对不上快照时先查这里
+/// （2026-11-17 实测记录，2026-11-19 两层口径收口）。
 pub(crate) const DISABLED_ALPHA: f32 = 0.5;
 
 /// 指示器边框宽（官方 Outer ellipse stroke 1px 口径；方 box / 圆同参，
 /// 描边一律画在形状内侧——半径/半宽内缩半线宽）
 pub(crate) const INDICATOR_BORDER_WIDTH: f32 = 1.0;
 
-/// 选中 hover 提亮比率：accent 向 accent_fg 走 10%（与 WinUI 官方 token 系
-/// AccentFillColorSecondary 画刷同效不同源的推导，官方变体画刷引入 palette
-/// 前以此为准，2026-11-17 记录）
-pub(crate) const SELECTED_HOVER_MIX: f32 = 0.10;
+/// accent hover 档透明度（官方 AccentFillColorSecondary 画刷 Opacity 0.9
+/// 直译，迭代㉑换轨）：hover 底 = panel_bg 向 accent 插值
+/// `mix_colors(p.panel_bg, p.accent, 0.9)`，t 是 accent 权重、panel_bg
+/// 权重为余量 0.1（官方半透明画刷叠所在底的 mix 等价式）。截断口径收敛值
+/// dark #026FC2 / light #196FBF（tokens.md「accent 交互档」节）——
+/// toggle/slider/button 五家同式消费，本常量单源
+pub(crate) const ACCENT_HOVER_OPACITY: f32 = 0.9;
 
-/// 选中 pressed 压暗比率：accent 向黑走 12%（同效对齐 WinUI
-/// AccentFillColorTertiary 画刷派生口径，同上记录）
-pub(crate) const SELECTED_PRESSED_MIX: f32 = 0.12;
-
-/// disabled 选中弱化比率：accent 向 window_bg 走 45%（自定推导，官方用
-/// Disabled 系主题画刷——同效不同源，随上两条一并重审）
-pub(crate) const DISABLED_SELECTED_MIX: f32 = 0.45;
+/// accent pressed 档透明度（官方 AccentFillColorTertiary 画刷 Opacity 0.8
+/// 直译，迭代㉑换轨）：`mix_colors(p.panel_bg, p.accent, 0.8)`（截断口径
+/// dark #0566B0 / light #337FC6，口径同上）
+pub(crate) const ACCENT_PRESSED_OPACITY: f32 = 0.8;
 
 /// 指示器交互状态档。选中与否不影响档位（判定阶段），配色阶段才按选中分叉。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -86,7 +88,9 @@ pub(crate) fn indicator_colors(
 ) -> IndicatorColors {
     match (state, selected) {
         (IndicatorState::Disabled, true) => IndicatorColors {
-            fill: Some(mix_colors(p.accent, p.window_bg, DISABLED_SELECTED_MIX)),
+            // 官方 AccentFillColorDisabled 静态灰直填（迭代㉑换轨——换系
+            // 申报：官方灰丢 accent 色相，现役褪色蓝观感身份变化）
+            fill: Some(p.accent_disabled_bg),
             border: None,
             mark: p.accent_fg.gamma_multiply(DISABLED_ALPHA),
             text: p.text_muted,
@@ -98,7 +102,9 @@ pub(crate) fn indicator_colors(
             text: p.text_muted,
         },
         (IndicatorState::Pressed, true) => IndicatorColors {
-            fill: Some(mix_colors(p.accent, Color32::BLACK, SELECTED_PRESSED_MIX)),
+            // 官方 AccentFillColorTertiary @0.8 over panel_bg（opacity 阶梯
+            // mix 等价式——t 是 accent 权重）
+            fill: Some(mix_colors(p.panel_bg, p.accent, ACCENT_PRESSED_OPACITY)),
             border: None,
             mark: p.accent_fg,
             text: p.text_primary,
@@ -110,7 +116,8 @@ pub(crate) fn indicator_colors(
             text: p.text_primary,
         },
         (IndicatorState::Hovered, true) => IndicatorColors {
-            fill: Some(mix_colors(p.accent, p.accent_fg, SELECTED_HOVER_MIX)),
+            // 官方 AccentFillColorSecondary @0.9 over panel_bg（同上式）
+            fill: Some(mix_colors(p.panel_bg, p.accent, ACCENT_HOVER_OPACITY)),
             border: None,
             mark: p.accent_fg,
             text: p.text_primary,

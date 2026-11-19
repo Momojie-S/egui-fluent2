@@ -13,10 +13,11 @@
   thumb 中心行程 = 行宽 − 外圈（两端内缩 11px，端点不出界）
 - 状态档（判定顺序 disabled → pressed → hovered）：**色档触发域=整行**——
   背轨 `border_strong` 恒定（官方 hover 不变色）、活动轨 `accent` 三档与
-  内点色三档（rest/hover/pressed 走 indicator mix 常量）；**内点尺寸三档
-  触发域=thumb 域**（rest 12 / hover 14 / pressed 9：指针在 thumb 上放大、
-  拖动 thumb 缩小，官方 scale 动画净尺寸；scrub 按轨道时尺寸保持 rest）；
-  thumb 外圈 `panel_bg` + 1px `border_strong`
+  内点色三档（hover/pressed 走官方 opacity 阶梯
+  `mix_colors(panel_bg, accent, 0.9/0.8)`，rest = accent 本值）；**内点
+  尺寸三档触发域=thumb 域**（rest 12 / hover 14 / pressed 9：指针在
+  thumb 上放大、拖动 thumb 缩小，官方 scale 动画净尺寸；scrub 按轨道时
+  尺寸保持 rest）；thumb 外圈 `panel_bg` + 1px `border_strong`
 - 交互：点击行授焦（request_focus 惯例）+ 真主键指针点击/拖动按指针 x 跳转
   （stepped 落步点网格并 clamp；`step <= 0` panic）；键盘 ←→ 步进（stepped=
   step、连续=范围/50，写入落步点网格）、Home=min、End=max
@@ -26,10 +27,10 @@
 
 ## 使用的 token 与常量
 
-token：`accent`、`accent_fg`、`panel_bg`、`border_strong`、
-`CORNER_CONTROL`。（indicator 共享层复用：mix 比率
-`SELECTED_HOVER_MIX` / `SELECTED_PRESSED_MIX`，thumb 外圈描边宽
-`INDICATOR_BORDER_WIDTH`——均不另立数值。）
+token：`accent`、`panel_bg`、`border_strong`、`CORNER_CONTROL`。
+（indicator 共享层复用：官方 opacity 阶梯常量 `ACCENT_HOVER_OPACITY` /
+`ACCENT_PRESSED_OPACITY`，thumb 外圈描边宽 `INDICATOR_BORDER_WIDTH`
+——均不另立数值。）
 
 组件专有常量（住 src/widgets/slider.rs 旁）：`SLIDER_ROW_HEIGHT = 32.0`、
 `SLIDER_TRACK_HEIGHT = 4.0`、`SLIDER_TRACK_CORNER = 2.0`（u8）、
@@ -60,10 +61,11 @@ token：`accent`、`accent_fg`、`panel_bg`、`border_strong`、
 - AccessKit：节点 role=Slider + 当前值（egui `WidgetInfo::slider(enabled,
   value: f64, label)`——0.37 实际签名，无范围参数，范围不入 AccessKit），
   键盘 Increment/Decrement 语义与 egui 原生一致
-- 内点色三档与活动轨三档官方为 AccentFill Secondary/Tertiary 变体画刷——
-  本库以 indicator mix 常量同效推导；内点 rest 官方 scale 0.86 的净视觉
-  ≈10.3px，本库取标称 12px（有意取整档）——官方变体画刷引入 palette 前
-  以此为准（2026-11-17 记录）
+- 内点色三档与活动轨三档官方为 AccentFill Secondary/Tertiary 变体画刷
+  （opacity 阶梯）——本库 hover/pressed 已随官方 opacity 阶梯换轨
+  （`ACCENT_*_OPACITY` 单源，迭代㉑），rest = accent 本值；内点 rest
+  官方 scale 0.86 的净视觉 ≈10.3px，本库取标称 12px（有意取整档）
+  （2026-11-17 记录，2026-11-19 色档面换轨）
 
 ## 验收标准
 

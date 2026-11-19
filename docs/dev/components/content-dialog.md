@@ -40,9 +40,11 @@ inline 通知对面：页内上下文提示归 info_bar，阻断确认归对话�
   Stretch 拉满、高随现役按钮样式自然高
 - 普通钮 = 现役标准钮全链；默认钮 = 现役实底钮（accent）全链 +
   **accent 让位焦点**（焦点进命令区后 accent 只落焦点所在钮——
-  焦点回 content 时 accent 回默认钮）；disabled default 钮走
-  accent→window_bg 45% 灰档（`DISABLED_SELECTED_MIX` 现役复用，
-  官方 AccentFillColorDisabled 直译）
+  焦点回 content 时 accent 回默认钮）；默认钮 hover/pressed 走官方
+  opacity 阶梯（`mix_colors(panel_bg, accent, ACCENT_HOVER_OPACITY 0.9 /
+  ACCENT_PRESSED_OPACITY 0.8)`——底统一传 panel_bg）；disabled default
+  钮走 `accent_disabled_bg` 官方静态灰直填（官方 AccentFillColorDisabled
+  直译——迭代㉑换轨）
 
 ### 动效
 
@@ -77,10 +79,12 @@ debug_assert（官方多开为错误——本库无异常通道以 debug 断言�
 
 ## 使用的 token 与常量
 
-token：`dialog_bg`、`dialog_content_bg`、`dialog_border`（三槽
-本迭代新增）、`border_default`、`text_primary`、`CORNER_WINDOW`、
-`FONT_SIZE_BODY`、`FONT_SIZE_TITLE`（本迭代新增共享字阶档）、
-`FOCUS_RING_WIDTH`。
+token：`dialog_bg`、`dialog_content_bg`、`dialog_border`、
+`border_default`、`text_primary`、`accent`、`accent_fg`（accent 档反白
+文字）、`accent_disabled_bg`（disabled 默认钮直填）、`panel_bg`（mix
+起点）、`ACCENT_HOVER_OPACITY` / `ACCENT_PRESSED_OPACITY`（默认钮
+hover/pressed opacity 阶梯，indicator.rs 单源）、`CORNER_WINDOW`、
+`FONT_SIZE_BODY`、`FONT_SIZE_TITLE`、`FOCUS_RING_WIDTH`。
 
 组件专有常量（住 src/widgets/content_dialog.rs 旁，十一枚 pub）：
 `CONTENT_DIALOG_MIN_WIDTH`、`CONTENT_DIALOG_MAX_WIDTH`、
@@ -88,7 +92,7 @@ token：`dialog_bg`、`dialog_content_bg`、`dialog_border`（三槽
 `CONTENT_DIALOG_PADDING`、`CONTENT_DIALOG_TITLE_SPACE_BELOW`、
 `CONTENT_DIALOG_BUTTON_SPACING`、`CONTENT_DIALOG_SMOKE`、
 `CONTENT_DIALOG_OPEN_SCALE_SECS`、`CONTENT_DIALOG_CLOSE_SCALE_SECS`、
-`CONTENT_DIALOG_FADE_SECS`。icons 零新增（对话框无官方图标位）。
+`CONTENT_DIALOG_FADE_SECS`。icons：无消费（对话框无官方图标位）。
 
 ## 坑注
 
@@ -170,11 +174,14 @@ token：`dialog_bg`、`dialog_content_bg`、`dialog_border`（三槽
   Tab 围栏规格外，偏离申报）
 - 内容超高（需高 > 756 夹值）时 ScrollArea 纵向滚动——官方为
   MaxHeight 内截断，egui 化为滚动（显式偏离留档）
-- disabled default 钮灰档即正典公式：fill = accent→window_bg 45%
-  （`DISABLED_SELECTED_MIX` 与 toggle_switch/indicator 同源复用，
-  官方 AccentFillColorDisabled 直译）；egui `add_enabled` 淡化在
-  像素面抹平值面差异（淡化后灰档与 accent 原色像素相同）——像素
-  断言对灰档公式无验证力（形态回归钉保留），公式以本条为正典
+- disabled default 钮灰档即正典公式：fill = `accent_disabled_bg` 官方
+  静态灰直填（与 filled_button/toggle_switch/indicator 同源——官方
+  AccentFillColorDisabled 收敛实色，迭代㉑换轨；dialog 底收敛理想
+  #434343/#BFBFBF vs 直填常量偏差 dark 2/light 10 LSB——单常量裁定，
+  偏差对照对象从不渲染、无同屏对照面）；egui `add_enabled` 淡化在
+  像素面抹平值面差异（实测：直填灰渲染像素与旧 45% mix 档相同，≈
+  对话框底）——像素断言对灰档公式无验证力（形态回归钉保留），公式
+  以本条为正典
 
 ## 验收标准
 

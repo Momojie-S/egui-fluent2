@@ -226,22 +226,65 @@ fn a10_hover_anim_secs_is_083() {
     assert_eq!(egui_fluent2::BUTTON_HOVER_ANIM_SECS, 0.083);
 }
 
-/// A11：filled disabled 底色 = mix 公式。
+/// A11：filled disabled 底色 = 官方静态灰直填（迭代㉑换轨——原 0.45 mix
+/// 公式断言退役）。
 ///
-/// 因子 0.45 = indicator.rs `DISABLED_SELECTED_MIX` 逐字复制（pub(crate)，
-/// tests/ 外部不可见——真源锚 indicator.rs:39，探针 P2 核实）；FILL 取
-/// accent（公式吃传入色非硬编码 accent，任取一实底锚定数学）。期望值
-/// mix_colors 语义实算（rustc 划痕脚本，非手算）：#0078D4 → #17181A @
-/// 0.45 = (10.35, 76.8, 128.3) 逐通道截断 → (10, 76, 128)。
+/// 值从 overview 色值权威表逐字复制（AGENTS §4.4 值前置）：dark #404244 =
+/// (64, 66, 68)（官方 `#28FFFFFF` over panel_bg 按 mix_colors 截断语义
+/// 收敛实色）、light #C8C8C8 = (200, 200, 200)（恰 200.0 两口径同值）。
+/// 断言钉 palette 字段本体——filled disabled 实装直填
+/// `p.accent_disabled_bg`（danger/自定义 fill 同享官方灰，决策 #5）。
 #[test]
-fn a11_filled_disabled_fill_mix_formula() {
+fn a11_filled_disabled_fill_is_official_gray() {
+    assert_eq!(
+        egui_fluent2::DARK.accent_disabled_bg,
+        egui::Color32::from_rgb(0x40, 0x42, 0x44),
+    );
+    assert_eq!(
+        egui_fluent2::LIGHT.accent_disabled_bg,
+        egui::Color32::from_rgb(0xC8, 0xC8, 0xC8),
+    );
+}
+
+/// filled hover/pressed 新公式断言（迭代㉑换轨官方 opacity 阶梯——值前置，
+/// overview 色值权威表逐字）：公式 = `mix_colors(panel_bg, fill, t)`，t 是
+/// fill 权重（官方 AccentFillColorSecondary/Tertiary 画刷 Opacity 0.9/0.8
+/// 的 mix 等价式，底统一传 panel_bg——overview 决策 #2/#4）；全表按本库
+/// mix_colors `f32 as u8` 截断口径实算，round 参考值不入断言。
+#[test]
+fn filled_hover_pressed_official_opacity_ladder() {
+    // dark hover @0.9 = #026FC2（截断实算 (2,111,194)——比 rest 深，方向反转）
+    assert_eq!(
+        egui_fluent2::mix_colors(egui_fluent2::DARK.panel_bg, egui_fluent2::DARK.accent, 0.9),
+        egui::Color32::from_rgb(2, 111, 194),
+    );
+    // dark pressed @0.8 = #0566B0（截断实算 (5,102,176)）
+    assert_eq!(
+        egui_fluent2::mix_colors(egui_fluent2::DARK.panel_bg, egui_fluent2::DARK.accent, 0.8),
+        egui::Color32::from_rgb(5, 102, 176),
+    );
+    // light pressed @0.8 = #337FC6（截断实算 (51,127,198)）
     assert_eq!(
         egui_fluent2::mix_colors(
-            egui_fluent2::DARK.accent,
-            egui_fluent2::DARK.window_bg,
-            0.45
+            egui_fluent2::LIGHT.panel_bg,
+            egui_fluent2::LIGHT.accent,
+            0.8
         ),
-        egui::Color32::from_rgb(10, 76, 128),
+        egui::Color32::from_rgb(51, 127, 198),
+    );
+    // light hover @0.9 = #196FBF（截断实算 (25,111,191)）——与旧式
+    // mix(accent, WHITE, 0.10) 截断同值（零漂口径前提，overview 权威表注：
+    // 恒等以截断为前提，round 口径两式同为 #1A6FBF 不成立）
+    let light_hover_new = egui_fluent2::mix_colors(
+        egui_fluent2::LIGHT.panel_bg,
+        egui_fluent2::LIGHT.accent,
+        0.9,
+    );
+    assert_eq!(light_hover_new, egui::Color32::from_rgb(25, 111, 191));
+    assert_eq!(
+        light_hover_new,
+        egui_fluent2::mix_colors(egui_fluent2::LIGHT.accent, egui::Color32::WHITE, 0.10),
+        "light hover 换轨零漂：新式与旧式截断同值",
     );
 }
 
@@ -356,13 +399,14 @@ fn a7_close_hover_red_fill() {
 }
 
 /// A13：caption pressed 档 = hover 基色向 BLACK 混 12%（家族公式，双式）。
-/// 因子 0.12 = indicator.rs `SELECTED_PRESSED_MIX` 逐字复制（pub(crate)，
-/// tests/ 外部不可见——真源锚 indicator.rs:35，探针 P2 核实）。期望值
-/// mix_colors 语义实算（rustc 划痕脚本，非手算）：
+/// 因子 0.12 = button.rs `CAPTION_PRESSED_MIX`（控件专有规格层真源——自
+/// indicator.rs 三常量退役迁址重立，迭代㉑决策 #6；caption 归 OS 域无官方
+/// 变体锚，公式保 mix 不变）。期望值 mix_colors 语义实算（rustc 划痕脚本，
+/// 非手算）：
 /// 非 close 从传入 hover_fill 起混——锚 demo dark 示例 #2F2F2F：
 /// 47 − 47×0.12 = 41.36 → (41, 41, 41)；
 /// close 从 danger_press #C42B1C 起混：196−23.52 / 43−5.16 / 28−3.36
-/// → (172, 37, 24)。
+/// → (172, 37, 24) = #AC2518。
 #[test]
 fn a13_caption_pressed_mix_formulas() {
     // 非 close：从传入 hover_fill 起混（锚 demo dark 示例 #2F2F2F）

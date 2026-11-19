@@ -7,11 +7,11 @@
 use egui::{Color32, Theme};
 use egui_fluent2::{DARK, LIGHT, mix_colors, palette};
 
-/// 深浅两表 35 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
+/// 深浅两表 36 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
 #[test]
 fn token_tables_match_foundations() {
     type Row = (&'static str, Color32, Color32, [u8; 3], [u8; 3]);
-    let rows: [Row; 35] = [
+    let rows: [Row; 36] = [
         (
             "window_bg",
             DARK.window_bg,
@@ -123,6 +123,13 @@ fn token_tables_match_foundations() {
             LIGHT.on_accent_fg,
             [0x00, 0x00, 0x00],
             [0xFF, 0xFF, 0xFF],
+        ),
+        (
+            "accent_disabled_bg",
+            DARK.accent_disabled_bg,
+            LIGHT.accent_disabled_bg,
+            [0x40, 0x42, 0x44],
+            [0xC8, 0xC8, 0xC8],
         ),
         (
             "toggle_off_bg",

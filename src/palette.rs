@@ -35,6 +35,12 @@ pub struct Palette {
     /// accent 底上正文前景（官方 TextOnAccentFillColorPrimary 直译——深色
     /// 主题是黑：官方深色 knob On 为黑，accent_fg 恒白不可复用）
     pub on_accent_fg: Color32,
+    /// accent disabled 档（官方 AccentFillColorDisabledBrush 静态灰
+    /// `#28FFFFFF`/`#37000000` over panel_bg 按 mix_colors 截断语义收敛
+    /// 实色——换系申报：官方灰无 accent 色相，现役褪色蓝观感身份变化，
+    /// 迭代㉑决策 #3）。dark `#404244`（B 通道 68.667 截断 68，round 参考
+    /// #404245 不取）/ light `#C8C8C8`（恰 200.0 两口径同值）
+    pub accent_disabled_bg: Color32,
     /// 开关 Off 底（官方 ControlAltFillColorSecondary 半透明值 over panel_bg
     /// 线性实算收敛实色，info_bg 先例同法）
     pub toggle_off_bg: Color32,
@@ -107,6 +113,7 @@ pub const DARK: Palette = Palette {
     accent: rgb(0x00, 0x78, 0xD4),
     accent_fg: rgb(0xFF, 0xFF, 0xFF),
     on_accent_fg: rgb(0x00, 0x00, 0x00),
+    accent_disabled_bg: rgb(0x40, 0x42, 0x44),
     toggle_off_bg: rgb(0x1A, 0x1C, 0x1F),
     toggle_off_hover_bg: rgb(0x27, 0x29, 0x2C),
     toggle_off_pressed_bg: rgb(0x2D, 0x2F, 0x32),
@@ -151,6 +158,7 @@ pub const LIGHT: Palette = Palette {
     accent: rgb(0x00, 0x5F, 0xB8),
     accent_fg: rgb(0xFF, 0xFF, 0xFF),
     on_accent_fg: rgb(0xFF, 0xFF, 0xFF),
+    accent_disabled_bg: rgb(0xC8, 0xC8, 0xC8),
     toggle_off_bg: rgb(0xF9, 0xF9, 0xF9),
     toggle_off_hover_bg: rgb(0xF0, 0xF0, 0xF0),
     toggle_off_pressed_bg: rgb(0xE7, 0xE7, 0xE7),

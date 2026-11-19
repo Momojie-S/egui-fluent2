@@ -20,8 +20,9 @@
 | `text_muted` | `#5F6368` | `#6E7781` | 占位/空态弱化文字 |
 | `text_inverse` | `#000000` | `#FFFFFF` | 彩色盘上反色字形（官方 TextFillColorInverse dark 89% 黑半透明系盘上低感知收敛纯黑） |
 | `on_accent_fg` | `#000000` | `#FFFFFF` | accent 底上 knob 前景（官方 TextOnAccentFillColorPrimary 直译——深浅反向：dark 黑/light 白，与 accent_fg 恒白不同源） |
-| `accent` | `#0078D4` | `#005FB8` | Win11 系统强调蓝 |
+| `accent` | `#0078D4` | `#005FB8` | Win11 系统强调蓝（accent 系钉官方默认盘观察值，不随用户系统强调色——运行时读系统强调色超 egui 能力边界，坑注留档） |
 | `accent_fg` | `#FFFFFF` | `#FFFFFF` | accent 底反白文字 |
+| `accent_disabled_bg` | `#404244` | `#C8C8C8` | accent disabled 档（官方 AccentFillColorDisabledBrush 静态灰 `#28FFFFFF`/`#37000000` over panel_bg 按 mix_colors 截断语义收敛实色；dark B 通道 68.667 截断 68、round 参考 #404245 不取，light 恰 200.0——disabled 换系申报：官方灰无 accent 色相，现役褪色蓝观感身份变化） |
 | `success` | `#6CCB5F` | `#0F7B0F` | 成功（官方 SystemFillColorSuccess 盘色——info-bar 迭代由 GitHub 系值升级对齐） |
 | `warning` | `#FCE100` | `#9D5D00` | 警告（官方 SystemFillColorCaution 盘色——同上升级） |
 | `danger` | `#FF99A4` | `#C42B1C` | 错误/删除（官方 SystemFillColorCritical 盘色——同上升级） |
@@ -58,19 +59,26 @@
 | `ANIM_FADE_SECS` | f32 | 0.083 | hover 淡入时长（秒；官方 Bare-Minimum Fade 83ms 直译） |
 | `PRESS_OFFSET_Y` | f32 | 1.0 | 按下位移（逻辑像素） |
 
-## 指示器共享层常量
+## 指示器共享层常量与 accent 交互档
 
 选择类控件（check_box / radio_button）状态档共享层的常量，代码住
 `src/widgets/indicator.rs`（`pub(crate)`）——判定顺序与配色推导的单源；
-mix 推导与 WinUI 官方变体画刷系同效不同源（见组件页坑注）：
+accent 交互档（hover/pressed/disabled）为官方 AccentFill 系画刷直译
+（迭代㉑换轨——rest→hover→pressed 是同一条变体色的 opacity 阶梯
+1.0→0.9→0.8，disabled 是独立的静态灰系）：
 
 | 常量 | 类型 | 值 | 语义 |
 |---|---|---|---|
 | `INDICATOR_BORDER_WIDTH` | f32 | 1.0 | 指示器边框宽（逻辑像素；官方 stroke 1px 口径，方圆同参） |
-| `DISABLED_ALPHA` | f32 | 0.5 | disabled 弱化 alpha（叠加 egui 框架层后有效 ≈25%，见组件页坑注） |
-| `SELECTED_HOVER_MIX` | f32 | 0.10 | 选中 hover：`mix(accent, accent_fg, 0.10)` |
-| `SELECTED_PRESSED_MIX` | f32 | 0.12 | 选中 pressed：`mix(accent, BLACK, 0.12)` |
-| `DISABLED_SELECTED_MIX` | f32 | 0.45 | disabled 选中底：`mix(accent, window_bg, 0.45)` |
+| `DISABLED_ALPHA` | f32 | 0.5 | disabled 弱化 alpha（两层口径：底=框架 `disabled_alpha` 单重弱化、选中标记=gamma 0.5×框架 0.5 双重，见组件页坑注） |
+| `ACCENT_HOVER_OPACITY` | f32 | 0.9 | accent hover 档：官方 AccentFillColorSecondary 画刷 Opacity 0.9 直译——`mix_colors(panel_bg, accent, 0.9)`（t 是 accent 权重），收敛 dark `#026FC2` / light `#196FBF` |
+| `ACCENT_PRESSED_OPACITY` | f32 | 0.8 | accent pressed 档：官方 AccentFillColorTertiary 画刷 Opacity 0.8 直译——`mix_colors(panel_bg, accent, 0.8)`，收敛 dark `#0566B0` / light `#337FC6` |
+| `accent_disabled_bg` | Color32 | 见上表 | accent disabled 档：官方静态灰收敛实色直填（palette 字段，值见颜色表行） |
 
-mix 比率与 `INDICATOR_BORDER_WIDTH` 亦被 slider 消费（活动轨/内点三档色、
-thumb 外圈描边）——同 WinUI Secondary/Tertiary 派生，ratio 单源。
+两 opacity 被全 accent 交互面消费（check_box / radio / toggle / slider /
+filled_button / content_dialog 五家同式 `mix_colors(panel_bg, accent|fill,
+t)`）——opacity 单源；收敛值按本库 `mix_colors` `f32 as u8` **截断**口径
+实算（断言与文档一律随截断值，官方 round 参考值不入表）。
+`INDICATOR_BORDER_WIDTH` 亦被 slider 消费（thumb 外圈描边）。caption
+pressed 的 0.12 压暗因子是控件专有规格（button.rs `CAPTION_PRESSED_MIX`，
+OS 域无官方变体锚）——数值住 button.md，不进本文件。

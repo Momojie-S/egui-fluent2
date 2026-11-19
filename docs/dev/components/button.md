@@ -15,12 +15,15 @@ DefaultButtonStyle（半透明底+描边）本库无对应件（够用即停）�
 
 ## 规格
 
-- 色档公式（filled 底色）：rest = 传入 fill 原色；hover =
-  `mix_colors(fill, p.accent_fg, SELECTED_HOVER_MIX)`、pressed =
-  `mix_colors(fill, Color32::BLACK, SELECTED_PRESSED_MIX)`、
-  disabled 底 = `mix_colors(fill, p.window_bg, DISABLED_SELECTED_MIX)`
-  （indicator.rs 单源三因子——三个混合目标三个槽位，吃传入色非
-  硬编码 accent，accent 与 danger 一视同仁）
+- 色档公式（filled 底色，官方 opacity 阶梯泛化——迭代㉑换轨）：rest =
+  传入 fill 原色；hover = `mix_colors(p.panel_bg, fill, 0.9)`、pressed
+  = `mix_colors(p.panel_bg, fill, 0.8)`（底统一传 panel_bg、t 是 fill
+  权重——官方 AccentFillColor Secondary/Tertiary 画刷 Opacity 直译，
+  `ACCENT_HOVER_OPACITY`/`ACCENT_PRESSED_OPACITY` 单源；accent 用法收敛
+  dark `#026FC2`/`#0566B0`、light `#196FBF`/`#337FC6`）、disabled 底 =
+  `accent_disabled_bg` 官方静态灰直填（fill 吃传入色非硬编码 accent，
+  accent 与 danger 一视同仁——disabled 语义非 accent 专属，danger/
+  自定义 fill 同归官方灰）
 - icon / flat 底色（Subtle 中性淡底档）：rest 全透明；hover =
   `hover_bg`、pressed = `pressed_bg`；disabled 底恒全透明
 - hover 淡入 0.083s（`BUTTON_HOVER_ANIM_SECS`）；判定顺序 disabled
@@ -38,11 +41,11 @@ DefaultButtonStyle（半透明底+描边）本库无对应件（够用即停）�
 - caption：尺寸 = 调用方 rect（demo 收敛官方 40×28）、**无圆角**
   （直角贴边）、字形居中 `text_primary`；hover = 传入 hover_fill；
   pressed = `mix_colors(hover_fill, Color32::BLACK,
-  SELECTED_PRESSED_MIX)`；close 特化（is_close=true）hover 库定
+  CAPTION_PRESSED_MIX)`；close 特化（is_close=true）hover 库定
   palette token `danger_press`(#C42B1C 深浅同值——传入 hover_fill 对
   close 不生效) + 字形反白 `accent_fg`、pressed 底 =
   `mix_colors(danger_press, Color32::BLACK,
-  SELECTED_PRESSED_MIX)`；不进键盘 tab 序（`Sense::CLICK` 手绘，
+  CAPTION_PRESSED_MIX)`；不进键盘 tab 序（`Sense::CLICK` 手绘，
   鼠标操作面）；无 disabled 档
 - 键盘（filled/icon/flat）：egui::Button 内建 Tab / Space / Enter；
   聚焦画 `paint_focus_ring`（Outside）
@@ -51,12 +54,12 @@ DefaultButtonStyle（半透明底+描边）本库无对应件（够用即停）�
 ## 使用的 token 与常量
 
 token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
-`pressed_bg`、`danger_press`（palette）。常量：
-`SELECTED_HOVER_MIX` / `SELECTED_PRESSED_MIX` /
-`DISABLED_SELECTED_MIX`（indicator.rs）、`CORNER_CONTROL`、
-`BUTTON_PADDING`（spec.rs）、`BUTTON_HEIGHT`、
-`BUTTON_HOVER_ANIM_SECS`、`ICON_BUTTON_SIZE`、`FLAT_BUTTON_PADDING`
-（button.rs 旁）。
+`pressed_bg`、`danger_press`、`accent_disabled_bg`（palette）。常量：
+`ACCENT_HOVER_OPACITY` / `ACCENT_PRESSED_OPACITY`（indicator.rs 单源）、
+`CORNER_CONTROL`、`BUTTON_PADDING`（spec.rs）、`BUTTON_HEIGHT`、
+`BUTTON_HOVER_ANIM_SECS`、`ICON_BUTTON_SIZE`、`FLAT_BUTTON_PADDING`、
+`CAPTION_PRESSED_MIX`(0.12，button.rs 旁——caption 专有压暗因子，OS 域
+无官方锚，不进 tokens.md)。
 
 ## 坑注
 
@@ -64,10 +67,13 @@ token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
   SystemAccentColorLight2（更浅）故文字用黑（on_accent_fg）；本库
   accent 钉 #0078D4 较深、白字（accent_fg）对比度优。家族分裂现状
   留档：toggle knob 用 on_accent_fg，按钮文字用 accent_fg
-- **官方偏离：accent 色档方向**（dark）——官方 dark hover 比 rest
-  深（#026FC2）、本库 mix 公式 dark hover 向 accent_fg（白）混故比
-  rest 浅（#1985D8）；「同效不同源」只在 light 成立。换轨官方半透明
-  系是跨家族议题（indicator 三因子五家共用），独立立项
+- **accent 色档已对齐官方 opacity 阶梯**（迭代㉑换轨——原「dark 方向
+  偏离」坑注收口为对齐记录）：hover/pressed = panel_bg 向 fill 插值
+  0.9/0.8（官方 AccentFillColor Secondary/Tertiary 画刷 Opacity 直译）、
+  disabled 直填官方灰 `accent_disabled_bg`——dark hover #026FC2 比 rest
+  深（方向随官方），light hover #196FBF 与旧式 mix(accent, WHITE, 0.10)
+  截断逐值相同（零漂）；caption pressed 保 mix（OS 域无官方变体锚，
+  见 `CAPTION_PRESSED_MIX` 坑注）
 - **BUTTON_HEIGHT 32 无官方正源锚**：官方 Button 模板无 MinHeight
   setter（Button_themeresources.xaml 全文零命中）——官方钉的是
   Padding 11,5,11,6 + 14px 字阶，自然高恰在 32 附近；32 是本库钉值
@@ -112,6 +118,12 @@ token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
   随条留档：官方 Subtle rest 描边全透明、**hover 现描边**（Btn.xaml），
   本库按状态档总表 fill-only 实现（suppress 连 hover 态描边一并归
   零）——设计既定取舍，防未来「对齐官方」时误当回归
+- **caption pressed 保 mix 无官方锚**：caption 归 OS 域
+  （WindowCaptionButton）无官方变体画刷锚，hover_base 是调用方装配色/
+  close 红、over 窗面不定底——官方 opacity 阶梯（不定底上不可收敛）
+  不适用；`mix(hover_base→BLACK, CAPTION_PRESSED_MIX 0.12)` 是自包含
+  压暗式、不依赖底色（因子自 indicator.rs 三常量退役迁址重立真源，
+  迭代㉑决策 #6；数值住 button.rs/本页，不进 tokens.md）
 - **caption hover_fill 示例值自定**：min/max 示例 #E9E9E9/#2F2F2F
   系是本库示例无官方正源；官方语义锚 =
   WindowCaptionButtonBackgroundPointerOver（资源链归
@@ -135,8 +147,10 @@ token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
   a11y label == tip 文本；flat 无 32 下限（同文本 flat 高 < BUTTON_HEIGHT——轻量
   档差）；caption 命中区 == 传入 rect 逐值相等 + close hover 红底像素断言
   （#C42B1C）；三钮键盘 Space/Enter 激活；聚焦 `has_focus()` 挂点（Outside 环）；
-  `BUTTON_HOVER_ANIM_SECS == 0.083`；filled disabled 底 mix 公式与 caption pressed
-  mix 公式（含 close 特化）纯断言锁数学（实现覆盖由快照 + 读图承担——对账
+  `BUTTON_HOVER_ANIM_SECS == 0.083`；filled disabled 底官方灰直填断言
+  （accent_disabled_bg #404244/#C8C8C8）、filled hover/pressed opacity
+  阶梯值断言（权威表截断值）与 caption pressed mix 公式（含 close 特化
+  #AC2518）纯断言锁数学（实现覆盖由快照 + 读图承担——对账
   分工在档）；filled 宽 = 文本宽 + 2×11（item_spacing 归零构造）；全套绿门槛
 - **快照**：30 张（filled 8：dark rest/hover/pressed/disabled/focus + light 三态；
   icon 8：dark 五态 + light rest/hover/disabled；flat 6：dark 四态 + light 两态；
@@ -149,8 +163,9 @@ token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
   对比度；caption pressed 比 hover 深一档且非 close/close 两档可辨
 - **人验收**（3 条）：demo 四钮区深浅快切过目；hover 淡入 0.083s 手感（实机）；
   消费方迁库实机对照——留消费方批次
-- **迁库预期差异基线**（非回归，消费方对照用）：danger 填充钮 hover 方向（dark
-  与官方相反是已知偏离）；焦点环 Inside→Outside；filled padding (12,6)→(11,5)
+- **迁库预期差异基线**（非回归，消费方对照用）：danger 填充钮 hover 随
+  官方 opacity 阶梯向深收敛（原 v0.1.0 dark 反向偏离已随迭代㉑换轨
+  消解）；焦点环 Inside→Outside；filled padding (12,6)→(11,5)
   钮宽 −2px；disabled 机制改框架语义；icon/flat disabled 全透明底 + text_muted；
   三钮 pressed 位移取消；caption pressed 公式更换；caption close 的 hover_fill
   参数被库定 `danger_press` 顶替；caption demo 几何 46×36→40×28

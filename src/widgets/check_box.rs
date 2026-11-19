@@ -4,10 +4,10 @@
 //! WinUI CheckBox：20×20 圆角 box + 2px 矢量对勾，**整行命中**（点文字也切换）。
 //! 状态档判定与配色走 [`indicator`] 共享层（radio-button 迭代提炼，单源；
 //! 判定顺序 disabled → pressed → hovered）；焦点时对 box（非整行）画 Outside
-//! 焦点环（同经共享层）。选中态色阶走 [`mix_colors`] 阶梯（决策 4：hover 向
-//! accent_fg 提亮 10%、pressed 向黑压暗 12%），与库内既有状态阶梯同源。
-//! disabled 双重弱化坑（egui 框架层 disabled_alpha 叠加）正文见
-//! [`indicator::DISABLED_ALPHA`] 旁坑注。
+//! 焦点环（同经共享层）。选中态色阶走官方 opacity 阶梯（迭代㉑换轨：hover
+//! = panel_bg→accent 0.9、pressed = 0.8，ACCENT_*_OPACITY 单源）；
+//! disabled 弱化两层口径坑（底=框架单重弱化、选中标记=gamma×框架双重）
+//! 正文见 [`indicator::DISABLED_ALPHA`] 旁坑注。
 
 use egui::{
     Color32, CornerRadius, Rect, Response, Role, Sense, Stroke, StrokeKind, TextStyle,

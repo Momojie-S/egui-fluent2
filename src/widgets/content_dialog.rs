@@ -31,9 +31,12 @@
 //! - **默认钮 accent 让位焦点**（官方 GotFocus 重算直译）：焦点进命令区
 //!   后 accent 只落焦点所在钮；焦点判定/accent hover/pressed/修正段一律
 //!   用上一帧捕获的真实钮 Id（egui Button 自分配 `next_auto_id`，预派 Id
-//!   不可对表——r1 修复实证）。默认钮底色 hover/pressed 档 = accent
-//!   白/黑 10%/12% 混色（indicator 系现役常量复用）+ 0.083s 插值过渡
-//!   （官方 BackgroundTransition 直译；未收敛帧请求 repaint 驱动）。
+//!   不可对表——r1 修复实证）。默认钮底色 hover/pressed 档 = panel_bg 向
+//!   accent 插值 0.9/0.8（官方 opacity 阶梯直译，ACCENT_*_OPACITY 单源），
+//!   再叠 0.083s 插值过渡（官方 BackgroundTransition 直译；未收敛帧请求
+//!   repaint 驱动）。公式底统一传 panel_bg（迭代㉑决策 #4——dialog 底内
+//!   截断实算偏差 hover dark 1/light 2 LSB、pressed dark 1/light 3 LSB、
+//!   disabled dark 2/light 10 LSB，不可感知/无同屏对照面，坑注申报）。
 //! - **标题 20 SemiBold→Bold 槽映射**：TextStyle 枚举无 20 档，直配
 //!   `FontId::new(20, BOLD_FAMILY)`（Heading 先例同手法）；egui 无
 //!   semibold 字族，SemiBold 以 Bold 代替（申报）。
@@ -62,7 +65,7 @@ use super::progress::key_spline;
 use crate::fonts::BOLD_FAMILY;
 use crate::palette::{mix_colors, palette};
 use crate::spec::{CORNER_WINDOW, FONT_SIZE_BODY, FONT_SIZE_TITLE};
-use crate::widgets::indicator::{DISABLED_SELECTED_MIX, SELECTED_HOVER_MIX, SELECTED_PRESSED_MIX};
+use crate::widgets::indicator::{ACCENT_HOVER_OPACITY, ACCENT_PRESSED_OPACITY};
 
 // ===== 控件专有常量（十一枚 pub——20-api 正典清单） =====
 
@@ -846,11 +849,13 @@ fn show_dialog_ui(
                 }
                 let mut button = egui::Button::new(text).min_size(Vec2::new(cell_w, 0.0));
                 if is_accent && !enabled {
-                    // disabled accent 档：底 = accent→window_bg 45%（现役
-                    // filled_button disabled 档同式——indicator
-                    // DISABLED_SELECTED_MIX 复用）；disabled 无 hover/pressed
-                    // 档——不进插值链（官方 disabled 无 BackgroundTransition）
-                    button = button.fill(mix_colors(p.accent, p.window_bg, DISABLED_SELECTED_MIX));
+                    // disabled accent 档：底 = 官方静态灰 accent_disabled_bg
+                    // 直填（迭代㉑换轨——与 filled_button disabled 档同源；
+                    // dialog 底收敛理想 #434343/#BFBFBF vs 直填常量偏差
+                    // dark 2/light 10 LSB——单常量裁定，见模块坑注/overview
+                    // 决策 #4）；disabled 无 hover/pressed 档——不进插值链
+                    //（官方 disabled 无 BackgroundTransition）
+                    button = button.fill(p.accent_disabled_bg);
                 } else if is_accent {
                     // accent 档：底色状态档 + 0.083s 插值过渡（官方直译；
                     // hover/pressed 档取上一帧 response（真实 Id 捕获表）——
@@ -861,10 +866,14 @@ fn show_dialog_ui(
                         ctx.read_response(b)
                             .is_some_and(|r| r.is_pointer_button_down_on())
                     });
+                    // 官方 opacity 阶梯（panel_bg 向 accent 插值 0.9/0.8，t
+                    // 是 accent 权重——底统一传 panel_bg，dialog 底内截断实
+                    // 算偏差 hover dark 1/light 2 LSB、pressed dark 1/light
+                    // 3 LSB，模块坑注申报）
                     let target = if pressed {
-                        mix_colors(p.accent, Color32::BLACK, SELECTED_PRESSED_MIX)
+                        mix_colors(p.panel_bg, p.accent, ACCENT_PRESSED_OPACITY)
                     } else if hovered {
-                        mix_colors(p.accent, p.accent_fg, SELECTED_HOVER_MIX)
+                        mix_colors(p.panel_bg, p.accent, ACCENT_HOVER_OPACITY)
                     } else {
                         p.accent
                     };

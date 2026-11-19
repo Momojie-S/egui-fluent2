@@ -26,8 +26,8 @@ mod toggle_switch;
 mod tooltip;
 
 pub use button::{
-    BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, FLAT_BUTTON_PADDING, ICON_BUTTON_SIZE,
-    caption_button_at, filled_button, flat_text_button, icon_button,
+    BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, CAPTION_PRESSED_MIX, FLAT_BUTTON_PADDING,
+    ICON_BUTTON_SIZE, caption_button_at, filled_button, flat_text_button, icon_button,
 };
 pub use check_box::check_box;
 pub use combo_box::{

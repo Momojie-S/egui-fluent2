@@ -48,13 +48,13 @@
 //!   容器中心与 On/Off 位移位直给）
 
 use egui::{
-    Color32, CornerRadius, Id, Rect, Response, Role, Sense, Stroke, StrokeKind, TextStyle,
-    TextWrapMode, Ui, Vec2, WidgetInfo, WidgetText, pos2, vec2,
+    CornerRadius, Id, Rect, Response, Role, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui,
+    Vec2, WidgetInfo, WidgetText, pos2, vec2,
 };
 
 use super::indicator::{
-    DISABLED_ALPHA, DISABLED_SELECTED_MIX, INDICATOR_BORDER_WIDTH, IndicatorState,
-    SELECTED_HOVER_MIX, SELECTED_PRESSED_MIX, indicator_state, with_alpha,
+    ACCENT_HOVER_OPACITY, ACCENT_PRESSED_OPACITY, DISABLED_ALPHA, INDICATOR_BORDER_WIDTH,
+    IndicatorState, indicator_state, with_alpha,
 };
 use super::progress::key_spline;
 use crate::palette::{mix_colors, palette};
@@ -176,8 +176,8 @@ fn switch_impl(
 
     if ui.is_rect_visible(row_rect) {
         // ---- 状态档（10-ui 权威表）：判定复用 indicator 共享层（disabled →
-        // pressed → hovered 判定序），配色本组件自持（双态色面表逐字；mix
-        // 比率常量引用——比率单源，r1-M8）
+        // pressed → hovered 判定序），配色本组件自持（双态色面表逐字；On 底
+        // hover/pressed 走官方 opacity 阶梯常量引用——ACCENT_*_OPACITY 单源）
         let pressed = response.is_pointer_button_down_on();
         let hovered = response.hovered();
         let state = indicator_state(enabled, pressed, hovered);
@@ -193,7 +193,9 @@ fn switch_impl(
                 p.text_muted,
             ),
             (IndicatorState::Disabled, true) => (
-                Some(mix_colors(p.accent, p.window_bg, DISABLED_SELECTED_MIX)),
+                // 官方 AccentFillColorDisabled 静态灰直填（迭代㉑换轨——换
+                // 系申报：官方灰丢 accent 色相，现役褪色蓝观感身份变化）
+                Some(p.accent_disabled_bg),
                 None,
                 // 官方 TextOnAccentFillColorDisabled 白系——与 On 态 knob 黑
                 // 反向（r2-I1）；原值不叠 alpha（同上口径）
@@ -215,12 +217,15 @@ fn switch_impl(
                 p.text_secondary,
             ),
             (IndicatorState::Pressed, true) => (
-                Some(mix_colors(p.accent, Color32::BLACK, SELECTED_PRESSED_MIX)),
+                // 官方 AccentFillColorTertiary @0.8 over panel_bg（opacity
+                // 阶梯 mix 等价式——t 是 accent 权重）
+                Some(mix_colors(p.panel_bg, p.accent, ACCENT_PRESSED_OPACITY)),
                 None,
                 p.on_accent_fg,
             ),
             (IndicatorState::Hovered, true) => (
-                Some(mix_colors(p.accent, p.accent_fg, SELECTED_HOVER_MIX)),
+                // 官方 AccentFillColorSecondary @0.9 over panel_bg（同上式）
+                Some(mix_colors(p.panel_bg, p.accent, ACCENT_HOVER_OPACITY)),
                 None,
                 p.on_accent_fg,
             ),

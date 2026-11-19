@@ -11,6 +11,8 @@
 - **自绘优先**：egui 原生 `Button` 显式 `.fill()` 会覆盖全局状态档（hover/pressed
   永远无反馈），`Button::frame(false)` 零反馈——本库控件统一实现 Fluent 交互
   状态档：hover 必须可见、pressed 比 hover 深一档、键盘焦点画 accent 焦点环
+- **accent 钉值语义**：accent 系钉官方默认盘观察值，不随用户系统强调色
+  （运行时读系统强调色超 egui 能力边界，不立项）
 - **Windows 语义**：字体（Segoe UI / Segoe MDL2 Assets）与图标码位是 Windows 专属；
   缺失时退化到兜底字体链，观感降级但可编译可用
 
@@ -61,7 +63,7 @@ let p = palette(ctx.theme());
 | `navigation_view`（+ `NavigationItem`） | 导航视图：侧边 pane（汉堡钮开合 320↔48、导航项+选中指示器+子项内联展开）+ 内容区分栏（WinUI NavigationView 规范） |
 | `content_dialog`（+ `ContentDialog` builder / `ContentDialogButton` / `ContentDialogResult`） | 内容对话框：模态浮层（烟层+居中框、标题+内容闭包+三钮命令行、默认钮 accent 档、出入场动画、Esc/Enter/焦点链）（WinUI ContentDialog 规范） |
 | `paint_focus_ring` | 键盘焦点环原语（Outside accent 环，自绘控件收尾必调） |
-| `palette` / `Palette` / `DARK` / `LIGHT` / `mix_colors` | 深浅色板与插值 |
+| `palette` / `Palette` / `DARK` / `LIGHT` / `mix_colors` | 深浅色板与插值（accent 系钉官方默认盘观察值，不随用户系统强调色） |
 | `install_styles` / `apply_preference` | 深浅双 Style 装配与偏好生效 |
 | `install_fonts` / `FontFallback` / `BOLD_FAMILY` | Segoe/MDL2 运行时加载 + 打包兜底（含 ui-bold 命名字族名） |
 | `icon::*` / `icon_text` / `icon_label` | MDL2 码位常量与图标文本 |

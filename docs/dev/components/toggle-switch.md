@@ -31,12 +31,15 @@ On/Off 双态间切换。用于**立即生效**的二元设置（官方设计指
   （`TOGGLE_SWITCH_TEXT_GAP`）、垂直居中
 - 双态色面：Off 底 `toggle_off_bg`（hover/pressed 档
   `toggle_off_hover_bg`/`toggle_off_pressed_bg`）+ 描边 `border_strong`；
-  On 底 `accent`（hover/pressed 走 `SELECTED_HOVER_MIX`/
-  `SELECTED_PRESSED_MIX` mix 档，描边不画）；knob Off
-  `text_secondary` / On `on_accent_fg`；文本 `text_primary`
+  On 底 `accent`（hover/pressed 走官方 opacity 阶梯
+  `mix_colors(panel_bg, accent, 0.9/0.8)`——ACCENT_HOVER_OPACITY/
+  ACCENT_PRESSED_OPACITY 单源；dark `#026FC2`/`#0566B0`、light
+  `#196FBF`/`#337FC6`，描边不画）；knob Off `text_secondary` /
+  On `on_accent_fg`；文本 `text_primary`
 - disabled：Off 底不画（官方全透明直译）+ 描边
-  `with_alpha(border_strong, 0.5)`；On 底 `mix_colors(accent,
-  window_bg, DISABLED_SELECTED_MIX)`；disabled·On knob `accent_fg` 原值（官方
+  `with_alpha(border_strong, 0.5)`；On 底 `accent_disabled_bg` 官方静态灰
+  直填（官方灰丢 accent 色相，现役褪色蓝观感身份变化——换系申报，迭代㉑）；
+  disabled·On knob `accent_fg` 原值（官方
   TextOnAccentFillColorDisabled 白系——与 On 态黑反向）、disabled·Off
   knob `text_muted` 原值，均不叠 alpha（egui `Ui::disable` 自动乘
   0.5）、尺寸恢复 12
@@ -57,11 +60,12 @@ On/Off 双态间切换。用于**立即生效**的二元设置（官方设计指
 
 ## 使用的 token 与常量
 
-token：`accent`、`accent_fg`、`on_accent_fg`、`toggle_off_bg`、
-`toggle_off_hover_bg`、`toggle_off_pressed_bg`、`border_strong`、
-`text_primary`、`text_secondary`、`text_muted`、`window_bg`（mix 消费）、
-`DISABLED_SELECTED_MIX`、`SELECTED_HOVER_MIX`、`SELECTED_PRESSED_MIX`、
-`INDICATOR_BORDER_WIDTH`（描边 1px 口径）、`FOCUS_RING_WIDTH`。
+token：`accent`、`accent_fg`、`on_accent_fg`、`accent_disabled_bg`、
+`toggle_off_bg`、`toggle_off_hover_bg`、`toggle_off_pressed_bg`、
+`border_strong`、`text_primary`、`text_secondary`、`text_muted`、
+`panel_bg`（mix 起点）、`ACCENT_HOVER_OPACITY`、`ACCENT_PRESSED_OPACITY`
+（indicator.rs 单源）、`INDICATOR_BORDER_WIDTH`（描边 1px 口径）、
+`FOCUS_RING_WIDTH`。
 
 组件专有常量（住 src/widgets/toggle_switch.rs 旁，十一个）：
 `TOGGLE_SWITCH_WIDTH`、`TOGGLE_SWITCH_HEIGHT`、
@@ -76,8 +80,11 @@ token：`accent`、`accent_fg`、`on_accent_fg`、`toggle_off_bg`、
 - 官方键盘语义**仅 Space（+ 手柄 A）触发、Enter 不切换**
   （ToggleSwitch::HandlesKey 实读）——egui clicked() 白得机制
   Space+Enter 皆触发，本库接受偏离（家族 check_box 同口径，不拦 Enter）
-- 官方 On 底是 SystemAccentColor Light2/Dark1 **变体**——本库直用
-  `accent` 本值（check_box/slider「同效不同源」既有口径）
+- 官方 On 底 rest/hover/pressed 是 AccentFill 系同一条变体色的 opacity
+  阶梯（1.0→0.9→0.8）+ disabled 独立静态灰——本库钉值 = 官方 Default
+  本值语义（rest 槽 `accent` 不动，hover/pressed 走 opacity 阶梯 mix
+  等价式、disabled 直填官方灰，迭代㉑换轨对齐；变体值派生与「官方 On 底
+  是 Light2 浅变体」的完整直译归解读 A 另立迭代）
 - knob Off 前景官方是 TextFillColorSecondary（`text_secondary`）——
   与 check_box 对勾色 accent_fg **不同源**，勿照搬对勾色
 - knob On 前景官方深色主题是**黑**（TextOnAccentFillColorPrimary

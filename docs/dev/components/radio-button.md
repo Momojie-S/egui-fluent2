@@ -13,8 +13,8 @@
   `INTERACT_HEIGHT`；文字 Body 字阶
 - 状态档与 check_box 同源同表（`widgets/indicator.rs` 共享层保证；判定顺序
   disabled → pressed → hovered；hover/pressed 边框 accent；选中 hover/pressed
-  的 mix 推导同源）；档位差异：选中态边框恒 1px 与填充同色（WinUI Selected
-  态同笔画 `RadioButtonOuterEllipseStrokeSelected`，视觉无描边）
+  走官方 opacity 阶梯同源）；档位差异：选中态边框恒 1px 与填充同色（WinUI
+  Selected 态同笔画 `RadioButtonOuterEllipseStrokeSelected`，视觉无描边）
 - 焦点：`has_focus()` 时对圆外接正方形画 `paint_focus_ring`（Outside，
   corner = `CORNER_CONTROL`）
 - disabled：同 check_box 坑注（egui 框架层 disabled_alpha 叠加）
@@ -30,8 +30,9 @@ token：同 check_box（`border_focus` 不消费）。
 `RADIO_DOT_DIAMETER = 12.0`。
 
 指示器共享层常量（住 src/widgets/indicator.rs，值见 tokens.md「指示器共享层
-常量」节）：`INDICATOR_BORDER_WIDTH`、`DISABLED_ALPHA`、`SELECTED_HOVER_MIX`、
-`SELECTED_PRESSED_MIX`、`DISABLED_SELECTED_MIX`。
+常量与 accent 交互档」节）：`INDICATOR_BORDER_WIDTH`、`DISABLED_ALPHA`、
+`ACCENT_HOVER_OPACITY`、`ACCENT_PRESSED_OPACITY`（+ palette 字段
+`accent_disabled_bg`——disabled 选中底直填）。
 
 ## 坑注
 
@@ -45,8 +46,8 @@ token：同 check_box（`border_focus` 不消费）。
 - AccessKit 断言陷阱：egui 对 RadioButton 只写 `set_toggled` 从不写 Selected
   旗标——断言选中态用 `toggled() == Some(Toggled::True)`（同 check_box 口径），
   勿断言 Selected 旗标
-- disabled 双重弱化：正文见 indicator.rs `DISABLED_ALPHA` 常量旁（本页坑注
-  同 check_box）
+- disabled 弱化两层口径（底=框架单重弱化、选中标记=gamma×框架双重）：正文
+  见 indicator.rs `DISABLED_ALPHA` 常量旁（本页坑注同 check_box）
 
 ## 验收标准
 

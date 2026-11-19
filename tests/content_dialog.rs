@@ -935,13 +935,14 @@ fn accent_moves_to_focused_button() {
     );
 }
 
-/// M-4 形态回归钉：default 指向 disabled 钮的渲染像素（实测 [31,32,33]
-/// ≈ 对话框底——egui `add_enabled` disabled 淡化把填充整体褪向透明，
-/// 值面灰档在代码：fill = accent→window_bg 45%（现役 filled_button
-/// disabled 档同式）+ hover/pressed 短路不进插值链）。注：修复前（accent
-/// 原色 + 同款淡化）像素与之相同——淡化抹平值面差异，本断言为 disabled
-/// 色面形态回归钉（防未来 disabled 面漂移），M-4 值面修正由代码 review
-/// 对账（implementation-report §9）。
+/// M-4 形态回归钉：default 指向 disabled 钮的渲染像素（两层口径——迭代㉑
+/// 决策 #3：值面 = 直填官方灰 `accent_disabled_bg`；渲染面 = egui
+/// `add_enabled` disabled 淡化把填充整体褪向对话框底，值面差异被淡化
+/// 抹平——disabled 身份由淡化本身承载。hover/pressed 短路不进插值链）。
+/// 实测（迭代㉑换轨后）：直填灰 `#404244` + 同款淡化渲染像素与旧 45% mix
+/// 档完全相同（[31,32,33] ≈ 对话框底）——淡化抹平值面差异在直填灰下仍
+/// 成立，断言无需重钉（overview 验收门槛/N1 预判实测兑现），本断言继续
+/// 为 disabled 色面形态回归钉（防未来 disabled 面漂移）。
 #[test]
 fn disabled_accent_renders_faded() {
     // render() 是渲染——持锁同 accent_moves_to_focused_button（家族病防御）

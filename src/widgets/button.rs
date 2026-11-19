@@ -23,10 +23,14 @@
 //!   SystemAccentColorLight2（更浅）故文字用黑（on_accent_fg）；本库
 //!   accent 钉 #0078D4 较深、白字（accent_fg）对比度优。家族分裂现状
 //!   留档：toggle knob 用 on_accent_fg，按钮文字用 accent_fg
-//! - **官方偏离：accent 色档方向**（dark）——官方 dark hover 比 rest 深
-//!   （#026FC2）、本库 mix 公式 dark hover 向 accent_fg（白）混故比 rest
-//!   浅（#1985D8）；「同效不同源」只在 light 成立。换轨官方半透明系是
-//!   跨家族议题（indicator 三因子五家共用），独立立项
+//! - **accent 色档已对齐官方 opacity 阶梯**（迭代㉑换轨，原「dark 方向
+//!   偏离」坑注收口为对齐记录）：hover/pressed = panel_bg 向 fill 插值
+//!   0.9/0.8（官方 AccentFillColor Secondary/Tertiary 画刷 Opacity 直译，
+//!   ACCENT_HOVER/ACCENT_PRESSED_OPACITY 单源）、disabled 直填官方灰
+//!   `accent_disabled_bg`（danger/自定义 fill 同享）——dark hover #026FC2
+//!   比 rest 深（方向随官方）、light hover #196FBF 与旧式
+//!   mix(accent, WHITE, 0.10) 逐值相同（零漂）；caption pressed 保 mix
+//!   （OS 域无官方锚——见 `CAPTION_PRESSED_MIX`）
 //! - **BUTTON_PADDING 非对称收敛**：官方 ButtonPadding 11,5,11,6，egui
 //!   `Vec2` 对称通道容不下 5/6 上下差，收敛 (11,5) 下差取 5；egui
 //!   Button 无 padding API——内距真源是主题 `spacing.button_padding`，
@@ -76,9 +80,7 @@ use egui::{
     WidgetInfo, WidgetText,
 };
 
-use super::indicator::{
-    DISABLED_SELECTED_MIX, SELECTED_HOVER_MIX, SELECTED_PRESSED_MIX, with_alpha,
-};
+use super::indicator::{ACCENT_HOVER_OPACITY, ACCENT_PRESSED_OPACITY, with_alpha};
 use super::paint_focus_ring;
 use crate::icons::icon_text;
 use crate::palette::{mix_colors, palette};
@@ -98,6 +100,16 @@ pub const ICON_BUTTON_SIZE: f32 = 26.0;
 /// 扁平钮内距 (6,4)（v0.1.0 自定值保留——官方 Subtle 档 Padding 同
 /// ButtonPadding 11,5,11,6，无对应小钮档）
 pub const FLAT_BUTTON_PADDING: Vec2 = Vec2::new(6.0, 4.0);
+
+/// caption pressed 压暗比率 0.12（控件专有规格层——数值住 button.rs /
+/// button.md，不进 tokens.md；自 indicator.rs 三常量退役迁址重立真源，
+/// 迭代㉑决策 #6）
+///
+/// 坑注：caption 归 OS 域（WindowCaptionButton）无官方变体画刷锚，
+/// hover_base 是调用方装配色/close 红、over 窗面不定底——官方 opacity
+/// 阶梯（不定底上不可收敛）不适用；mix(hover_base→BLACK, 0.12) 是自包含
+/// 压暗式、不依赖底色，泛化性优于直降
+pub const CAPTION_PRESSED_MIX: f32 = 0.12;
 
 /// hover 淡入动画锚 salt（由响应 id 派生，禁全局常量 id——toggle/combo 先例）
 const HOVER_ANIM_ID_SALT: &str = "fluent2_button_hover_anim";
@@ -133,11 +145,13 @@ pub fn filled_button(
             // 过渡抹平
             let id = ui.next_auto_id();
             let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
-            // 家族色档公式（indicator 三因子单源）：pressed → hover → rest
+            // 官方 opacity 阶梯泛化（迭代㉑决策 #5——单轨泛化，fill 吃任意
+            // 色、danger/自定义同享官方结构）：底统一传 panel_bg、t 是 fill
+            // 权重 0.9/0.8（fill@0.9/0.8 over panel_bg）；pressed → hover → rest
             let target = if pressed {
-                mix_colors(fill, Color32::BLACK, SELECTED_PRESSED_MIX)
+                mix_colors(p.panel_bg, fill, ACCENT_PRESSED_OPACITY)
             } else if hovered {
-                mix_colors(fill, p.accent_fg, SELECTED_HOVER_MIX)
+                mix_colors(p.panel_bg, fill, ACCENT_HOVER_OPACITY)
             } else {
                 fill
             };
@@ -145,12 +159,12 @@ pub fn filled_button(
             let factor = hover_fade_factor(ui.ctx(), id, hovered || pressed);
             ui.add(frame.fill(mix_colors(fill, target, factor)))
         } else {
-            // disabled 档直落：底 = fill→window_bg 45%；add_enabled(false)
-            // 断交互 + 框架 disabled 语义透传（弱化由框架乘 disabled_alpha）
-            ui.add_enabled(
-                false,
-                frame.fill(mix_colors(fill, p.window_bg, DISABLED_SELECTED_MIX)),
-            )
+            // disabled 档直落：底 = 官方静态灰 accent_disabled_bg 直填
+            //（迭代㉑换轨——disabled 语义非 accent 专属，danger/自定义 fill
+            // 同归灰；fill 原色不再参与）；add_enabled(false) 断交互 + 框架
+            // disabled 语义透传（弱化由框架乘 disabled_alpha——单重弱化，
+            // 两层口径见 indicator DISABLED_ALPHA 坑注）
+            ui.add_enabled(false, frame.fill(p.accent_disabled_bg))
         };
         if resp.has_focus() {
             paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
@@ -259,7 +273,8 @@ pub fn flat_text_button(ui: &mut Ui, text: impl Into<WidgetText>) -> Response {
 /// `add_space`）。is_close=true 时 hover 库定 `p.danger_press`，传入
 /// hover_fill 不生效（见模块坑注）；pressed = hover 基色向 BLACK 混
 /// 12%（家族公式双式：非 close 从传入 hover_fill 起、close 从
-/// danger_press 起）。无圆角（直角贴边）；不进键盘 tab 序；无
+/// danger_press 起；因子 = `CAPTION_PRESSED_MIX`——OS 域无官方锚，保
+/// mix 自包含压暗式）。无圆角（直角贴边）；不进键盘 tab 序；无
 /// disabled 档（标题栏钮无此语义）。a11y label 通道空（读屏不念
 /// 钮名）——设计未定义 label 参数（20-api 保面裁定），语义命名归
 /// 独立 API 迭代。
@@ -287,10 +302,11 @@ pub fn caption_button_at(
     // icon/flat 同款——hover_fade_factor 同 SALT/同时长/同 0-1 目标，
     // 逐参等价）
     let factor = hover_fade_factor(ui.ctx(), resp.id, hovered || pressed);
-    // pressed 档直落家族公式（hover 基色向 BLACK 混 12%，实色即切不
-    // 透明）；非 pressed 走 alpha 淡入链
+    // pressed 档直落 caption 专有公式（hover 基色向 BLACK 混
+    // CAPTION_PRESSED_MIX 0.12——OS 域无官方变体锚，保 mix；实色即切
+    // 不透明）；非 pressed 走 alpha 淡入链
     let fill = if pressed {
-        mix_colors(hover_base, Color32::BLACK, SELECTED_PRESSED_MIX)
+        mix_colors(hover_base, Color32::BLACK, CAPTION_PRESSED_MIX)
     } else {
         with_alpha(hover_base, factor)
     };

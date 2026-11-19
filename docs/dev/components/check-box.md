@@ -16,10 +16,13 @@ Space/Enter 切换（egui 内建）。
   - 未选中 rest：透明底 + 1px `border_strong`；hover：`hover_bg` + 1px `accent`
     边框；pressed：`pressed_bg` + 1px `accent` 边框（`border_focus` 深色与
     `border_strong` 同值不可辨，故 hover/pressed 边框用 accent）
-  - 选中 rest：`accent` 底 + `accent_fg` 对勾；hover：`mix(accent, accent_fg, 0.10)`；
-    pressed：`mix(accent, BLACK, 0.12)`
+  - 选中 rest：`accent` 底 + `accent_fg` 对勾；hover：
+    `mix_colors(panel_bg, accent, 0.9)`（官方 AccentFillColorSecondary
+    @0.9，dark `#026FC2` 比 rest 深/light `#196FBF` 零漂）；pressed：
+    `mix_colors(panel_bg, accent, 0.8)`（官方 Tertiary @0.8，dark
+    `#0566B0` / light `#337FC6`）
   - disabled 未选中：边框 50% alpha + 文字 `text_muted`；disabled 选中：底
-    `mix(accent, window_bg, 0.45)` + 对勾 50% alpha + 文字 `text_muted`
+    `accent_disabled_bg` 官方静态灰直填 + 对勾 50% alpha + 文字 `text_muted`
   - pressed 判定 `is_pointer_button_down_on()` 优先；焦点时对 box 画
     `paint_focus_ring`（Outside 描边）
 - 文字不随 hover/pressed 变色；`border_focus` 本组件不消费（深色与
@@ -27,29 +30,32 @@ Space/Enter 切换（egui 内建）。
 
 ## 使用的 token 与常量
 
-token：`accent`、`accent_fg`、`border_strong`、`hover_bg`、
-`pressed_bg`、`text_primary`、`text_muted`、`window_bg`、`CORNER_CONTROL`、
-`ITEM_SPACING_X`、`INTERACT_HEIGHT`、`FOCUS_RING_WIDTH`。
+token：`accent`、`accent_fg`、`accent_disabled_bg`、`panel_bg`（mix
+起点）、`border_strong`、`hover_bg`、`pressed_bg`、`text_primary`、
+`text_muted`、`CORNER_CONTROL`、`ITEM_SPACING_X`、`INTERACT_HEIGHT`、
+`FOCUS_RING_WIDTH`。
 
 组件专有常量（值随 §5.2 第三层记于本页，代码住 src/widgets/check_box.rs 旁）：
 `CHECK_BOX_SIZE = 20.0`、`CHECK_MARK_STROKE = 2.0`、`CHECK_MARK_INSET = 4.0`。
 
 状态档配色与判定由 `widgets/indicator.rs` 共享层单源（radio-button 迭代提炼）；
-`DISABLED_ALPHA` 随迁共享层（值与坑注正文住处见 tokens.md「指示器共享层
-常量」节）。
+`ACCENT_HOVER_OPACITY` / `ACCENT_PRESSED_OPACITY` / `DISABLED_ALPHA` 住
+共享层（值与坑注正文住处见 tokens.md「指示器共享层常量与 accent 交互档」节）。
 
 ## 坑注
 
-- **disabled 双重弱化**：egui 框架对 disabled `Ui` 会再乘
-  `visuals.disabled_alpha()`（默认 0.5）——共享层 `DISABLED_ALPHA` 叠加框架
-  层后，实测有效 alpha ≈ 25% 而非纸面 50%；且 `gamma_multiply` 连
-  RGB 一起压暗。视觉方向无害，但按状态表推色对不上快照时先查这里
-  （2026-11-17 实测记录；正文随常量住 indicator.rs）
-- 状态色阶梯（hover 提亮 10% / pressed 压暗 12%）与 WinUI 官方 token 系
-  （AccentFillColorSecondary/Tertiary 画刷）是同效不同源的推导——官方变体
-  画刷引入 palette 前以此为准（2026-11-17 记录）
-- disabled 弱化（边框/对勾 50% alpha + text_muted）为自定推导，官方用
-  Disabled 系主题画刷——同效不同源，随上条一并重审
+- **disabled 弱化两层口径**（迭代㉑按 I4 结论落地改写）：disabled 选中底
+  直填 `accent_disabled_bg` 常量后，底色 = egui 框架
+  `visuals.disabled_alpha()`（默认 0.5）对 disabled `Ui` 的**单重**弱化
+  （非无弱化）；选中标记（对勾）= 共享层 `gamma_multiply(0.5)` × 框架 0.5
+  **双重**弱化（gamma_multiply 连 RGB 一起压暗）。按状态表推色对不上
+  快照时先查这里（2026-11-17 实测记录；正文随常量住 indicator.rs）
+- 选中 hover/pressed 底走官方 opacity 阶梯（AccentFillColor Secondary/
+  Tertiary 画刷 Opacity 0.9/0.8 直译——`ACCENT_HOVER_OPACITY`/
+  `ACCENT_PRESSED_OPACITY` 单源，迭代㉑换轨；dark hover #026FC2 比 rest
+  深——方向随官方，收敛值随 tokens.md「accent 交互档」表）
+- disabled 选中底 = `accent_disabled_bg` 官方静态灰直填——换系申报：
+  官方灰丢 accent 色相，现役褪色蓝观感身份变化（迭代㉑）
 - 键盘切换勿改用 `clicked_by(Primary)`——会拒掉 AccessKit/键盘的合成点击
 
 ## 验收标准

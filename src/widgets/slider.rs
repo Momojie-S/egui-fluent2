@@ -45,11 +45,11 @@
 use std::ops::RangeInclusive;
 
 use egui::{
-    Color32, CornerRadius, EventFilter, Key, PointerButton, Rect, Response, Sense, Stroke, Ui,
-    WidgetInfo, pos2, vec2,
+    CornerRadius, EventFilter, Key, PointerButton, Rect, Response, Sense, Stroke, Ui, WidgetInfo,
+    pos2, vec2,
 };
 
-use super::indicator::{self, IndicatorState, SELECTED_HOVER_MIX, SELECTED_PRESSED_MIX};
+use super::indicator::{self, ACCENT_HOVER_OPACITY, ACCENT_PRESSED_OPACITY, IndicatorState};
 use super::paint_focus_ring;
 use crate::palette::{mix_colors, palette};
 use crate::spec::CORNER_CONTROL;
@@ -216,13 +216,14 @@ fn slider_impl(
 
         // ---- 状态档（触发域分层见模块坑注）----
         // 色档：判定域=整行（disabled → pressed → hovered 全库惯例），活动轨
-        // 三档与内点色三档同源同值（accent 向 accent_fg 提亮 10% / 向黑压暗
-        // 12%，复用 indicator mix 常量）；disabled 不另设档——框架
-        // disabled_alpha 对 painter 整体弱化（Ui::disable 实锤）
+        // 三档与内点色三档同源同值（hover/pressed 走官方 opacity 阶梯——
+        // panel_bg 向 accent 插值 0.9/0.8，复用 indicator ACCENT_*_OPACITY
+        // 常量）；disabled 不另设档——框架 disabled_alpha 对 painter 整体
+        // 弱化（Ui::disable 实锤）
         let state = indicator::indicator_state(enabled, pressed, response.hovered());
         let accent_tone = match state {
-            IndicatorState::Pressed => mix_colors(p.accent, Color32::BLACK, SELECTED_PRESSED_MIX),
-            IndicatorState::Hovered => mix_colors(p.accent, p.accent_fg, SELECTED_HOVER_MIX),
+            IndicatorState::Pressed => mix_colors(p.panel_bg, p.accent, ACCENT_PRESSED_OPACITY),
+            IndicatorState::Hovered => mix_colors(p.panel_bg, p.accent, ACCENT_HOVER_OPACITY),
             // Rest 与 Disabled 同 accent（disabled 走框架 alpha）
             _ => p.accent,
         };
