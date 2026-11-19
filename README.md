@@ -2,12 +2,12 @@
 
 自用 Fluent 2（Windows 11 / WinUI 3 原生设计语言）主题与控件子集，实现于 egui 0.37。
 
-从 rust-switchhosts R3–R5 三轮实机打磨的手绘控件提炼而来；不追求覆盖 Fluent 2 全集，
-只沉淀自己用得上的部分。目标：应用一眼可辨「Win11 原生应用」。
+从 rust-switchhosts R3–R5 三轮实机打磨的手绘控件提炼而来，逐步向 Fluent 2 官方规范
+全集补齐。目标：应用一眼可辨「Win11 原生应用」。
 
 ## 定位
 
-- **非通用库**：API 稳定性只对自己项目负责；控件集随消费项目需求增长，够用即停
+- **通用完整的 Fluent 2 组件库**：以官方规范全集为目标逐件实现；API 稳定性只对自己项目负责；消费方提出的需求优先排期
 - **自绘优先**：egui 原生 `Button` 显式 `.fill()` 会覆盖全局状态档（hover/pressed
   永远无反馈），`Button::frame(false)` 零反馈——本库控件统一实现 Fluent 交互
   状态档：hover 必须可见、pressed 比 hover 深一档、键盘焦点画 accent 焦点环
@@ -67,8 +67,8 @@ let p = palette(ctx.theme());
 | `icon::*` / `icon_text` / `icon_label` | MDL2 码位常量与图标文本 |
 | `BUTTON_PADDING` / `FONT_SIZE_TITLE` | 共享规格常量公开档：按钮内距 11,5（官方 ButtonPadding 收敛）/ 内容对话框标题字阶 20 |
 
-其余 Fluent 控件按迭代逐个恢复，规格见 docs/dev/components/；
-迭代顺序与进度见仓库工作档案。
+其余 Fluent 控件按官方规范全集逐件补齐（消费方需求优先排期），规格见
+docs/dev/components/。
 
 跑 `cargo run --example demo` 看全部控件的实机渲染（深浅快切在窗口右上）。
 
