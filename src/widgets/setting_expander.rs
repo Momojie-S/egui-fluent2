@@ -48,12 +48,14 @@
 //! - **ExpandCollapse a11y 态 egui 0.37 无挂点**（WidgetInfo 无 expanded
 //!   字段——框架 gap；官方 AutomationPeer 也因 mux bug 手动发事件，
 //!   microsoft-ui-xaml#3469）：展开语义断言走节点树出现/消失
-//! - **底色档淡入与 setting_card::card_fill 同型不同源**：header 三档
+//! - **底色档淡入复用 setting_card::tristate_fill（卡档正源）**：header 三档
 //!   （panel_bg/hover_bg/pressed_bg）色链是 ExpanderHeaderBackground 系
 //!   资源、前景各态不退档（官方 ExpanderHeaderForegroundPressed=Primary
 //!   直译，r1-I6——header 本体是静态卡不可点击，卡 pressed 退档不适用）；
-//!   子项可点击态前景 pressed 退档适用（子项本体是可点击卡）。零触碰
-//!   纪律（决策 1）下不复用 setting_card 私有 fn，独立实现同算法
+//!   子项可点击态前景 pressed 退档适用（子项本体是可点击卡）。色档出处
+//!   同型不同源（ExpanderHeaderBackground 系 vs 卡 BackgroundTransition）
+//!   但官方同锚 83ms——提炼共用档（迭代⑲，原零触碰纪律（决策 1）随
+//!   pub(crate) 晋升解除，先例 number_box→text_edit）
 //! - **items 实高记忆**：子项区自然高进布局（决定后继控件位置）而动画
 //!   偏移量依赖实高先行——per-id Memory temp 记上一帧实测流高作占位
 //!   （首帧展开用 [`SETTINGS_EXPANDER_CONTENT_MIN_HEIGHT`] 兜底），实测
@@ -63,7 +65,7 @@
 //!   注释已注明
 
 use egui::{
-    Align, Color32, CornerRadius, Id, Layout, Margin, Rect, Response, Role, Sense, Shape, Stroke,
+    Align, CornerRadius, Id, Layout, Margin, Rect, Response, Role, Sense, Shape, Stroke,
     StrokeKind, TextStyle, TextWrapMode, Ui, UiBuilder, Vec2, WidgetInfo, WidgetText, pos2, vec2,
 };
 
@@ -71,11 +73,11 @@ use super::progress::key_spline;
 use super::setting_card::{
     SETTINGS_CARD_ACTION_ICON_MARGIN, SETTINGS_CARD_ACTION_ICON_MAX_SIZE,
     SETTINGS_CARD_CONTENT_MIN_WIDTH, SETTINGS_CARD_HEADER_ICON_MARGIN,
-    SETTINGS_CARD_HEADER_ICON_MAX_SIZE, SETTINGS_CARD_TEXT_RIGHT_GAP,
+    SETTINGS_CARD_HEADER_ICON_MAX_SIZE, SETTINGS_CARD_TEXT_RIGHT_GAP, tristate_fill,
 };
 use crate::icons;
-use crate::palette::{Palette, mix_colors, palette};
-use crate::spec::{ANIM_FADE_SECS, CORNER_CONTROL};
+use crate::palette::palette;
+use crate::spec::CORNER_CONTROL;
 
 // ---- 组件专有规格（不进 spec.rs 共享常量，住代码旁——spec.rs 模块纪律）----
 
@@ -298,8 +300,8 @@ pub fn settings_expander(
 
         // 底/边框 + 圆角分级（决策 8）：收起全四角 4；展开仅顶两角 4、
         // 底两角 0（官方 TopCornerRadiusFilterConverter 直译——拼接缝
-        // 双方直角）。色档淡入走 fade_fill（坑注：与
-        // setting_card::card_fill 同型不同源）
+        // 双方直角）。色档淡入走 setting_card::tristate_fill（卡档正源
+        // 复用——同锚 83ms）
         let corner = if *expanded {
             CornerRadius {
                 nw: CORNER_CONTROL,
@@ -310,7 +312,7 @@ pub fn settings_expander(
         } else {
             CornerRadius::same(CORNER_CONTROL)
         };
-        let fill = fade_fill(ui, fade_id, enabled, hovered, pressed, p);
+        let fill = tristate_fill(ui, fade_id, enabled, hovered, pressed, p);
         painter.rect_filled(rect, corner, fill);
         painter.rect_stroke(
             rect,
@@ -645,7 +647,7 @@ pub fn settings_expander_item(
         // 底色档（静态 panel_bg 恒；可点击 rest/hover/pressed 淡入——
         // 子项无专属资源全继承卡档，research A5）；圆角 0（官方
         // SettingsExpanderItemStyle CornerRadius=0 直译）
-        let fill = fade_fill(ui, fade_id, clickable, hovered, pressed, p);
+        let fill = tristate_fill(ui, fade_id, clickable, hovered, pressed, p);
         painter.rect_filled(rect, CornerRadius::same(0), fill);
 
         // 顶部分隔线 1px（官方 BorderThickness 0,1,0,0 恒含首项直译——
@@ -823,39 +825,5 @@ fn register_segments(
                 desc_label.unwrap_or_default().to_string(),
             )
         });
-    }
-}
-
-/// 底色档淡入（header 行与子项共用算法——Rest panel_bg / hover hover_bg /
-/// pressed pressed_bg；官方 ExpanderHeaderBackground 系资源 + 子项继承
-/// 卡档直译，research A5）：`active` = 有交互档位（header 行 enabled /
-/// 子项 clickable），false 恒 Rest 底。动画值 0→1 rest→hover、1→2
-/// hover→pressed（与 setting_card::card_fill 同型不同源——坑注）；
-/// kittest run() 跑到动画收敛——快照终态色确定。
-fn fade_fill(
-    ui: &Ui,
-    fade_id: Id,
-    active: bool,
-    hovered: bool,
-    pressed: bool,
-    p: &Palette,
-) -> Color32 {
-    if !active {
-        return p.panel_bg;
-    }
-    let target = if pressed {
-        2.0
-    } else if hovered {
-        1.0
-    } else {
-        0.0
-    };
-    let t = ui
-        .ctx()
-        .animate_value_with_time(fade_id, target, ANIM_FADE_SECS);
-    if t <= 1.0 {
-        mix_colors(p.panel_bg, p.hover_bg, t.clamp(0.0, 1.0))
-    } else {
-        mix_colors(p.hover_bg, p.pressed_bg, (t - 1.0).clamp(0.0, 1.0))
     }
 }

@@ -58,6 +58,7 @@ use egui::{
     emath::TSTransform, pos2,
 };
 
+use super::progress::key_spline;
 use crate::fonts::BOLD_FAMILY;
 use crate::palette::{mix_colors, palette};
 use crate::spec::{CORNER_WINDOW, FONT_SIZE_BODY, FONT_SIZE_TITLE};
@@ -267,11 +268,12 @@ fn set_active_dialog(ctx: &Context, active: Option<Id>) {
     });
 }
 
-/// 缓动 y(x) = 3x^(2/3) − 2x（KeySpline "0,0,0,1" 精确解析——research
-/// A.6；toggle_switch key_spline 同源手法）
-fn key_spline_0_0_0_1(x: f32) -> f32 {
-    3.0 * x.powf(2.0 / 3.0) - 2.0 * x
-}
+/// 出入场缩放缓动（官方 ControlFastOutSlowInKeySpline "0,0,0,1" 数值
+/// 直译——勘误在案：照抄数值勿照抄名字；combo/toggle/expander 同值
+/// 元组三处先例）。原解析闭式 y = 3x^(2/3) − 2x 与 cubic-bezier
+/// (0,0,0,1) 数学恒等，换通用牛顿解算器 `progress::key_spline` 消重
+/// （最大偏差 Δy ≈ 8e-4 亚像素零漂——归一迭代 overview 决策 #3 论证）。
+const KEY_SPLINE_0_0_0_1: (f32, f32, f32, f32) = (0.0, 0.0, 0.0, 1.0);
 
 /// 默认钮底色 0.083s 插值过渡（官方 BackgroundTransition 直译——显示色
 /// 逐帧追赶目标色，步长 = stable_dt/0.083；未收敛帧请求 repaint 驱动下一
@@ -507,11 +509,13 @@ pub fn content_dialog(
         }
     };
     let progress = match st.phase {
-        Phase::Opening => key_spline_0_0_0_1(
+        Phase::Opening => key_spline(
             ((now - st.anim_start) as f32 / CONTENT_DIALOG_OPEN_SCALE_SECS).clamp(0.0, 1.0),
+            KEY_SPLINE_0_0_0_1,
         ),
-        Phase::Closing => key_spline_0_0_0_1(
+        Phase::Closing => key_spline(
             ((now - st.anim_start) as f32 / CONTENT_DIALOG_CLOSE_SCALE_SECS).clamp(0.0, 1.0),
+            KEY_SPLINE_0_0_0_1,
         ),
         Phase::Open => 1.0,
     };

@@ -33,7 +33,7 @@ pub(crate) const FONT_SIZE_BODY: f32 = 14.0;
 pub(crate) const FONT_SIZE_SMALL: f32 = 12.0;
 pub(crate) const FONT_SIZE_MONO: f32 = 13.0;
 pub(crate) const FOCUS_RING_WIDTH: f32 = 1.5;
-pub(crate) const ANIM_FADE_SECS: f32 = 0.08;
+pub(crate) const ANIM_FADE_SECS: f32 = 0.083;
 pub(crate) const PRESS_OFFSET_Y: f32 = 1.0;
 
 #[cfg(test)]
@@ -56,7 +56,7 @@ mod tests {
         assert_eq!(FONT_SIZE_SMALL, 12.0);
         assert_eq!(FONT_SIZE_MONO, 13.0);
         assert_eq!(FOCUS_RING_WIDTH, 1.5);
-        assert_eq!(ANIM_FADE_SECS, 0.08);
+        assert_eq!(ANIM_FADE_SECS, 0.083);
         assert_eq!(PRESS_OFFSET_Y, 1.0);
     }
 }

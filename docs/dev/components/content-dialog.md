@@ -48,10 +48,13 @@ inline 通知对面：页内上下文提示归 info_bar，阻断确认归对话�
 
 入场：缩放 1.05→1.0 @250ms（`CONTENT_DIALOG_OPEN_SCALE_SECS`）+
 淡入 @83ms（`CONTENT_DIALOG_FADE_SECS`）；退场：缩放 1.0→1.05
-@167ms（`CONTENT_DIALOG_CLOSE_SCALE_SECS`）+ 淡出 @83ms；缓动
-KeySpline 实值 "0,0,0,1" 解析式 y(x) = 3x^(2/3) − 2x。Result 在
-退场完成后发出；退场期不可命中。状态切换（钮 hover/pressed、
-accent 换位、全尺寸档）全瞬时；默认钮底色 0.083s 过渡。
+@167ms（`CONTENT_DIALOG_CLOSE_SCALE_SECS`）+ 淡出 @83ms；缩放缓动
+KeySpline 实值 "0,0,0,1" 走通用解算器 `progress::key_spline`（combo/
+toggle/expander 同源手法；原解析闭式与该曲线数学恒等，消重归一）。
+Result 在退场完成后发出；退场期不可命中。状态切换（钮 hover/pressed、
+accent 换位、全尺寸档）全瞬时；默认钮底色 0.083s 过渡——与出入场
+淡入淡出共用 `CONTENT_DIALOG_FADE_SECS` 一值两语义（官方 Trans.h
+fade 与 BackgroundTransition 同锚 83ms，不拆分命名）。
 
 ### 键盘与焦点
 
@@ -106,9 +109,17 @@ token：`dialog_bg`、`dialog_content_bg`、`dialog_border`（三槽
   直译）
 - 官方 `ControlFastOutSlowInKeySpline` 实值是 "0,0,0,1"（贝塞尔
   (0,0)(0,1)）——名字叫 fast-out-slow-in、值不是常规认知的
-  (0.8,0)(0.2,1)，照抄数值勿按名字脑补；进度函数解析式
-  y(x) = 3x^(2/3) − 2x（x = 归一化时间；贝塞尔 x(u)=u³ 反解代入
-  y(u)=3u²−2u³），egui 自插值照此式（toggle_switch 插值先例同款）
+  (0.8,0)(0.2,1)，照抄数值勿按名字脑补。本库出入场缩放统一走
+  `progress::key_spline` 通用牛顿解算器 + "0,0,0,1" 元组（combo/
+  toggle/expander 同源手法）；原解析闭式 y(x) = 3x^(2/3) − 2x
+  （贝塞尔 x(u)=u³ 反解代入 y(u)=3u²−2u³ 的恒等式）与解算器在该
+  曲线上最大偏差 Δy ≈ 8e-4 亚像素零漂——消重归一后不再保留两实现
+- **默认钮底色过渡是色追赶非时间因子插值**（`animate_bg` 手法，
+  不提炼共享件）：temp 存显示色、每帧向目标色按步长
+  `stable_dt/CONTENT_DIALOG_FADE_SECS` 混合追赶、步长过小无进展时
+  直接落目标防振荡——与 `animate_value_with_time`（时间因子插值）
+  机制不同源；button `hover_fade_factor` 亦不同源（二档因子 + 混色
+  公式异源），三处 animate 各自独立是现状口径
 - **关闭钮无 enabled 面**（官方 API 不存在 IsCloseButtonEnabled）：
   关闭钮恒可用——「保证永远有出路」安全语义，本库 builder 也不给
   close 禁用槽

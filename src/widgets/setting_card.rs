@@ -273,7 +273,7 @@ pub fn settings_card(
             // 四档色面（底/边框——官方 BackgroundTransition 83ms 淡入 =
             // ANIM_FADE_SECS；边框恒 border_default——3px elevation 渐变收敛
             // 同 combo 坑注）
-            let fill = card_fill(ui, fade_id, clickable, hovered, pressed, p);
+            let fill = tristate_fill(ui, fade_id, clickable, hovered, pressed, p);
             painter.rect_filled(rect, CornerRadius::same(CORNER_CONTROL), fill);
             painter.rect_stroke(
                 rect,
@@ -435,7 +435,7 @@ pub fn settings_card(
                 );
 
                 // 交互态（帧级标志——同一 id 两次 interact 取值一致；前景只有
-                // pressed 退档，hover 不变档——底色淡入在流后 card_fill 统一算）
+                // pressed 退档，hover 不变档——底色淡入在流后 tristate_fill 统一算）
                 let pressed = clickable && enabled && body_first.is_pointer_button_down_on();
                 let header_color = if pressed {
                     p.text_secondary
@@ -524,7 +524,7 @@ pub fn settings_card(
         body.widget_info(|| body_widget_info(clickable, enabled, header_label.clone()));
 
         // 底色 + 描边回填（先于内容插入序——内容画在底色之上）
-        let fill = card_fill(
+        let fill = tristate_fill(
             ui,
             fade_id,
             clickable,
@@ -631,19 +631,24 @@ fn register_segments(
     }
 }
 
-/// 本体底色档（可点击 hover/pressed；静态恒 Rest）。hover 与 pressed 底切换
-/// 同走 ANIM_FADE_SECS 淡入（官方 BackgroundTransition 83ms 挂模板根、两态
-/// 底色变更同过渡——r2-M3 钉死）：动画值 0→1 rest→hover、1→2 hover→pressed。
-/// kittest run() 跑到动画收敛——快照终态色确定。
-fn card_fill(
+/// 三态底色淡入（rest→hover→pressed；`enabled=false` 直落 Rest 档
+/// panel_bg）——**档正源 = 设置卡本体**：hover 与 pressed 底切换同走
+/// ANIM_FADE_SECS 淡入（官方 BackgroundTransition 83ms 挂模板根、两态
+/// 底色变更同过渡——r2-M3 钉死），动画值 0→1 rest→hover、1→2
+/// hover→pressed。setting_expander 的 header 行（官方
+/// ExpanderHeaderBackground 系同锚 83ms）与子项复用本档——出处同型
+/// 不同源、数值恰合（`use super::setting_card::tristate_fill` 引用，
+/// 晋升先例 number_box→text_edit）。kittest run() 跑到动画收敛——
+/// 快照终态色确定。
+pub(crate) fn tristate_fill(
     ui: &Ui,
     fade_id: Id,
-    clickable: bool,
+    enabled: bool,
     hovered: bool,
     pressed: bool,
     p: &Palette,
 ) -> Color32 {
-    if !clickable {
+    if !enabled {
         return p.panel_bg;
     }
     let target = if pressed {

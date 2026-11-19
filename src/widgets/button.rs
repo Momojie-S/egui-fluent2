@@ -90,8 +90,8 @@ use crate::spec::{BUTTON_PADDING, CORNER_CONTROL};
 /// 自然高恰在 32 附近，官方正源无 MinHeight setter）
 pub const BUTTON_HEIGHT: f32 = 32.0;
 /// hover 淡入时长 83ms（官方 BrushTransition 0.083s 直译；与
-/// TOGGLE_SWITCH_ANIM_SECS 精确值对齐——spec.rs ANIM_FADE_SECS 0.08 全局
-/// 归一不在本迭代）
+/// TOGGLE_SWITCH_ANIM_SECS 精确值对齐——与 spec.rs ANIM_FADE_SECS 0.083
+/// 归一一致）
 pub const BUTTON_HOVER_ANIM_SECS: f32 = 0.083;
 /// 图标钮 26×26 边长（v0.1.0 自定值保留——官方无 IconButton 专属几何锚）
 pub const ICON_BUTTON_SIZE: f32 = 26.0;

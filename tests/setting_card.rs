@@ -436,7 +436,7 @@ static RENDER_LOCK: Mutex<()> = Mutex::new(());
 
 fn snap(mut harness: egui_kittest::Harness<'static, CardState>, name: &str) {
     // 渲染（含 LazyRenderer 首次建 wgpu 设备）全程持锁串行；run() 会跑到
-    // 动画收敛（hover 淡入 ANIM_FADE_SECS 0.08s 收敛于终态色档——快照确定）
+    // 动画收敛（hover 淡入 ANIM_FADE_SECS 0.083s 收敛于终态色档——快照确定）
     let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     harness.run();
     harness.snapshot(name);

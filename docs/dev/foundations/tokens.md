@@ -55,7 +55,7 @@
 | `INTERACT_HEIGHT` | f32 | 28.0 | 交互件标准高（逻辑像素） |
 | `FONT_SIZE_HEADING` / `FONT_SIZE_TITLE` / `FONT_SIZE_BODY` / `FONT_SIZE_SMALL` / `FONT_SIZE_MONO` | f32 | 16 / 20 / 14 / 12 / 13 | 字阶（逻辑像素；Title = 内容对话框标题档，官方 20 SemiBold 直译） |
 | `FOCUS_RING_WIDTH` | f32 | 1.5 | 键盘焦点环宽（逻辑像素） |
-| `ANIM_FADE_SECS` | f32 | 0.08 | hover 淡入时长（秒；官方 Bare-Minimum Fade 83ms 取整） |
+| `ANIM_FADE_SECS` | f32 | 0.083 | hover 淡入时长（秒；官方 Bare-Minimum Fade 83ms 直译） |
 | `PRESS_OFFSET_Y` | f32 | 1.0 | 按下位移（逻辑像素） |
 
 ## 指示器共享层常量

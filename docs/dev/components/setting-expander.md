@@ -143,9 +143,9 @@ icons：`CHEVRON_UP`(E70E) 真新增；`CHEVRON_DOWN`(E70D)、
 - header allocate 后外层 cursor 自带 `item_spacing.y`（8px）——展开区
   占位前须 `add_space(−spacing)` 回退，展开区才贴 header 底（缺回退
   会出 8px 缝）
-- header 底色档淡入与 `setting_card::card_fill` 同型不同源
-  （settings_card 零触碰纪律、不抽公共函数）——改卡档淡入逻辑需
-  两处同步
+- header 底色档淡入复用 `setting_card::tristate_fill`（卡档正源
+  pub(crate)——header 系官方同锚 83ms，色档单点收敛；改淡入逻辑只动
+  一处）
 - 焦点环角随形：header 行展开态焦点环底两角 0（与底/边框圆角分级同
   角，`CornerRadius` 字面量直给 `paint_focus_ring`）、收起态恒 4、
   子项恒 0——家族「环角 4」口径按形态延伸
