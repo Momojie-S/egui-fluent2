@@ -52,7 +52,7 @@ let p = palette(ctx.theme());
 | `slider` / `slider_stepped` | 滑块：4px 轨 + 双层 thumb、点轨跳转、键盘含 Home/End（Fluent 状态档） |
 | `number_box`（+ `NumberBox` builder） | 数字输入框：`Option<f64>` 无值语义（清空/步进无效/清除即 None）、范围 clamp + 环绕开关、↑↓/PageUp/PageDown 步进、Inline 双钮长按重复、清除钮（Fluent 规格） |
 | `progress_bar` / `progress_ring` | 进度指示：3px 条 + 1px 背轨、32px 环、确定性/不确定动画（Fluent 规格） |
-| `flyout` / `menu_flyout`（+ `menu_item` 族） | 弹层基建：flyout 容器与菜单弹层、light dismiss、Fluent 预设 |
+| `flyout` / `menu_flyout`（+ `MenuItem` builder / `menu_item` 族） | 弹层基建：flyout 容器与菜单弹层、light dismiss、Fluent 预设；菜单项四能力（图标位 / 勾选标记 / 快捷键 / 子菜单 400ms 编排）builder 全参数化组合、占位对齐与容器宽自适应 |
 | `tooltip` / `tooltip_bottom` | 悬停/键盘聚焦提示：Fluent 弹层档（4 圆角 + 320 最大宽 + 0.083s 淡入）、上下两方向档自动翻面、时序/单例白得 egui 链、无障碍显式保全、无 Esc 关闭（Fluent 规格） |
 | `combo_box`（+ `combo_item`） | 下拉选择：32px 按钮 + 菜单弹层、淡底选中档 + accent pill、键盘导航（Fluent 规格） |
 | `info_bar`（+ `InfoBarSeverity`） | 信息条：四档严重级别横幅、彩色图标盘 + 反色字形、可选动作钮、关闭钮（Fluent 规格） |

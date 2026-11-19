@@ -66,7 +66,7 @@ pub use number_box::{
     INLINE_MIN_WIDTH, NumberBox, NumberBoxSpinButtonPlacement, SPIN_BUTTON_GLYPH_SIZE,
     SPIN_BUTTON_MARGIN, SPIN_BUTTON_MIN_WIDTH, SPIN_REPEAT_DELAY, SPIN_REPEAT_RATE, number_box,
 };
-pub use popup::{flyout, menu_flyout, menu_item, menu_item_accelerator, menu_separator};
+pub use popup::{MenuItem, flyout, menu_flyout, menu_item, menu_item_accelerator, menu_separator};
 pub use progress::{progress_bar, progress_ring};
 pub use radio_button::{radio_selected, radio_value};
 pub use setting_card::{

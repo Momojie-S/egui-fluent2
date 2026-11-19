@@ -15,6 +15,8 @@ use egui_kittest::kittest::{NodeT, Queryable};
 /// wgpu 头less 设备并行创建在本机会触发驱动级崩溃（STATUS_ACCESS_VIOLATION，
 /// RDP 会话对并发 GPU 实例敏感）——快照渲染经此锁全局串行；断言测试不渲染、
 /// 不受影响。cargo 对不同 test 二进制本就顺序执行，锁只需管住本文件内并发。
+/// 家规升级（impl-r1 F3）：harness 构建时的设备创建锁不到——进程级串行由
+/// `.cargo/config.toml` `RUST_TEST_THREADS=1` 全局强制，默认 `cargo test` 即串行
 static RENDER_LOCK: Mutex<()> = Mutex::new(());
 
 fn build(checked: bool) -> egui_kittest::Harness<'static, bool> {

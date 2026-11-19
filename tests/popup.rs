@@ -25,12 +25,15 @@ use egui_kittest::kittest::Queryable;
 /// - 菜单锚件 (62,16)-(114,44)  —— 层外安全位：锚行 y≤44，flyout/menu 弹层
 ///   均 y≥44，两矩形不相交（中线 x=88）
 /// - 被覆盖钮 (16,52)-(68,80)   —— flyout 开时整体落在 flyout 矩形内
-/// - menu 弹层（set_width(96)）(62,44) 起宽 98——锚正下方，不翻屏；总高
-///   plain 80 / rich 120（自然项高 ≈33），窗 200 下均锚下
+/// - menu 弹层 (62,44) 起：plain 内容宽 96（总宽 98）；rich 含 accelerator
+///   （Caption 12px Small 档，Δ=54+21+32.3−96≈11.3）内容宽 ≈107.3（总宽
+///   ≈109.3）——锚正下方，62+109.3=171.3 < 窗宽 320 不翻屏；总高 plain ≈63 /
+///   rich ≈96（自然项高 ≈26 = padding 9 + 文本行 ≈16.7；每项另含 margin 上下
+///   2+2，rich 另有分隔线 3），窗 200 下均锚下
 fn build_with(rich: bool, theme: egui::Theme) -> egui_kittest::Harness<'static, PopupState> {
     egui_kittest::Harness::builder()
         .allow_missing_glyphs()
-        .with_size(egui::vec2(320.0, 200.0)) // 窗高 200：rich 总高 120 锚下不翻位
+        .with_size(egui::vec2(320.0, 200.0)) // 窗高 200：rich 总高 ≈96 锚下不翻位
         .with_theme(theme) // 主题手段（tests/check_box.rs 家规）
         .with_context_setup(egui_fluent2::install_styles)
         .build_ui_state(
@@ -76,6 +79,8 @@ fn build_with(rich: bool, theme: egui::Theme) -> egui_kittest::Harness<'static, 
                                 state.sep_h = sep.rect.height();
                                 egui_fluent2::menu_item(ui, "动作丙");
                             }
+                            // 容器宽载体（Δ 轴断言——闭包尾 min_rect = set_width 终宽）
+                            state.menu_content_w = ui.min_rect().width();
                         });
                 });
             },
@@ -99,6 +104,7 @@ struct PopupState {
     actioned: bool,
     rich: bool,
     flyout_inner_w: f32,
+    menu_content_w: f32,
     item_a_rect: egui::Rect,
     item_b_rect: egui::Rect,
     sep_h: f32,
@@ -113,6 +119,7 @@ impl Default for PopupState {
             actioned: false,
             rich: false,
             flyout_inner_w: 0.0,
+            menu_content_w: 0.0,
             item_a_rect: egui::Rect::NOTHING,
             item_b_rect: egui::Rect::NOTHING,
             sep_h: 0.0,
@@ -248,14 +255,33 @@ fn menu_item_geometry_matches_spec() {
     harness.state_mut().flyout_open = true;
     harness.state_mut().menu_open = true;
     harness.run();
+    // 两帧自锁收敛：首帧（sizing pass 不可见）按基宽收集档位与 Δ，次帧起
+    // 容器固定宽生效——宽度断言必须读收敛帧
+    harness.run();
     let s = harness.state();
     // flyout 内容最小宽 = FLYOUT_MIN_WIDTH（set_min_width 效应直读）
     assert_eq!(s.flyout_inner_w, 96.0, "flyout 内容宽 = FLYOUT_MIN_WIDTH");
-    // menu_item 自然高在官方 32-40 区间（padding 17 + 文本行，实测 ≈33）
+    // 窄档行高 ≈26（padding 纵和 9 + 文本行，实测 ≈26）
     assert!(
-        (32.0..=40.0).contains(&s.item_a_rect.height()),
-        "menu_item 高在官方 32-40 区间，实测 {}",
+        (24.0..=28.0).contains(&s.item_a_rect.height()),
+        "menu_item 窄档行高 ≈26（padding 9 + 文本行），实测 {}",
         s.item_a_rect.height()
+    );
+    // rich accelerator 宽轴（Caption 12px 档：Δ=54+21+32.3−96≈11.3 → 容器
+    // ≈107.3；区间含字体漂移余量）：accelerator 菜单容器加宽后行内预算 =
+    // 本体 −22 ≈77.3 ≥ 需求 77.3 → 「动作乙」文本完整渲染（现役窄竖痕裁剪
+    // 形态解除）
+    assert!(
+        (105.0..=110.0).contains(&s.menu_content_w),
+        "rich 菜单容器宽 = 96+Δ11.3 ≈107.3，实测 {}",
+        s.menu_content_w
+    );
+    // item 本体宽随容器（容器 − 沟 8）
+    assert!(
+        (s.menu_content_w - 8.0 - s.item_a_rect.width()).abs() < 0.01,
+        "item 本体宽 = 容器宽 − 沟 8，容器 {} 本体 {}",
+        s.menu_content_w,
+        s.item_a_rect.width()
     );
     // 相邻项间距 = item margin 上下 2+2（item_spacing.y 已置 0；
     // rect=本体 + 纵向前后各 2px 手段）
@@ -277,17 +303,18 @@ fn menu_item_geometry_matches_spec() {
 // （两态图不恒等）；menu 不设 closed 张目——两容器 closed 基准恒等，由
 // flyout-dark-closed 承载（r4-m4）。
 //
-// rich 快照预期形态（实现期实测修正 r6-m-3 的预告）：内置字体环境下「动作乙」
-// 文本 gal 21 + 列距 24 + 加速键 gal 37.7 = 82.7 > 行内预算 66——文本列按
-// TextTrimming=Clip 裁到 ≈4.3px，基准图中动作乙仅剩首替换字形左缘一条窄竖痕 +
-// 右对齐「Ctrl+乙」完整（r6-m-3 的「文本列宽 0 / 标签不可见」是探针环境数值
-// 推算，算法不变、残迹宽度不同）。判据看「加速键列完整、无叠印」——勿把窄竖痕
-// 报成「文本缺失」假阳性，也勿报「叠印」。
+// rich 快照预期形态（迭代⑳ Δ 轴 + Caption 12px 修正后更新）：容器加宽
+// 96+Δ11.3 ≈107.3 后行内预算 ≈77.3 ≥ 需求 77.3——「动作乙」文本**完整渲染**
+// （现役「窄竖痕」裁剪形态按 Δ 轴解除），右对齐「Ctrl+乙」12px Caption 档
+// 完整。判据看「加速键列完整、无叠印、文本列完整」——勿报「文本缺失」假
+// 阳性，也勿报「叠印」。
 // ---------------------------------------------------------------------------
 
 /// wgpu 头less 设备并行创建在本机会触发驱动级崩溃（STATUS_ACCESS_VIOLATION，
 /// RDP 会话对并发 GPU 实例敏感）——快照渲染经此锁全局串行（tests/check_box.rs
-/// 家规）
+/// 家规）。家规升级（impl-r1 F3）：锁只覆盖 render 段、不覆盖 harness 构建
+/// 时的设备创建——测试进程级串行由 `.cargo/config.toml`
+/// `RUST_TEST_THREADS=1` 全局强制，默认 `cargo test` 即串行
 static RENDER_LOCK: Mutex<()> = Mutex::new(());
 
 fn snap(mut harness: egui_kittest::Harness<'static, PopupState>, name: &str) {

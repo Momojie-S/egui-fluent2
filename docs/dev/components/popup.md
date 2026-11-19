@@ -1,38 +1,114 @@
-# flyout / menu_flyout（含 menu_item / menu_item_accelerator / menu_separator）
+# flyout / menu_flyout（含 MenuItem builder / menu_item / menu_item_accelerator / menu_separator）
 
 ## 用途
 
 flyout：任意内容弹层（轻量非模态，light dismiss——点外部/Escape 关）；
 menu_flyout：菜单弹层（点任意处关，项点执行即关）。ComboBox 等下游组件
 踩 flyout 容器。ContentDialog 已独立封装（egui modal 层直建、不走本容器，
-见 content-dialog.md）；子菜单暂未封装。
+见 content-dialog.md）。menu_item 家族支持图标位 / 勾选标记 / 快捷键 /
+子菜单四能力（[`MenuItem`] builder 全参数化组合）。
 
 ## 规格
 
-- 容器（两容器同构）：底 `layer_bg`、边框 1px `border_default`、圆角
-  `CORNER_WINDOW`(8)、无阴影；flyout 内容 padding 15/16/17/16（上右下左，
-  官方栅格）、内容最小宽 96（官方 96 为 presenter 总宽含 padding，封装施加
-  在内容层，实际总宽 ≥130）；menu presenter padding 上 2 下 2、内容**固定宽
-  96**（`set_width`，总宽 98 ≈ 官方 MinWidth 96；布局非 justified）、
-  项距 4px（item margin 上下 2+2 承担，内容 `item_spacing.y = 0`）
-- 定位：锚件下方始端（BOTTOM_START）+ 自动翻屏，gap 0
-- 关闭：flyout=点外/Escape（层内不关）；menu=点任意处（项点执行即关）；
-  层外控件点击=关层且该控件照常触发（egui 无层外点击吸收，坑注）；
-  弹层覆盖区点击被弹层吞掉（不关层不落下层）
-- menu_item：padding 11,8,11,9 + margin 4,2,4,2、圆角 `CORNER_CONTROL`、
-  自然高 ≈33；文本 `text_primary`；hover 底 `hover_bg`、pressed 底
-  `pressed_bg`；focused 焦点环（`has_focus()` → `paint_focus_ring`
-  Outside，style.md 总则——键盘导航必然运行态）；disabled 文字 `text_muted`；
-  **沟宽 inset**：item 块 88 宽（96 − 横向 margin 4×2）浮于容器内、命中区
-  不含沟与项间空档（点沟/空档=点容器=关层）；`Sense::click()`（可点 +
-  可被方向键聚焦）；Response rect = item 本体
-- menu_item_accelerator：no-wrap 手绘两列（文本列左 + margin 24 + 加速键列
-  右对齐）`text_secondary`、margin 24,4,0,0；**溢出裁剪**——横向预算
-  （本体 88 − padding 22 = 66）超支时文本列裁剪、加速键列恒完整（官方
-  TextTrimming=Clip 对齐）
-- menu_separator：1px `border_strong`、**全宽通边**（egui 直接 allocate
-  容器宽——官方 −4 负 padding 在本布局下无操作，坑注）；纵向前后各
-  `add_space(1.0)`——项↔分隔线间隙 3px
+### 容器（两容器同构）
+
+- 底 `layer_bg`、边框 1px `border_default`、圆角 `CORNER_WINDOW`(8)、无阴影
+- flyout 内容 padding 15/16/17/16（上右下左，官方栅格）、内容最小宽 96
+  （官方 96 为 presenter 总宽含 padding，封装施加在内容层，实际总宽 ≥130）
+- menu presenter padding 上 2 下 2、内容**固定宽 = 基宽 96 + 占位增量 + Δ**
+  （`set_width` = min = max；布局非 justified）、项距 4px（item margin 上下
+  2+2 承担，内容 `item_spacing.y = 0`）
+- 定位：锚件下方始端（BOTTOM_START）+ 自动翻屏，gap 0；子层 RIGHT_START +
+  gap −4（父行右缘重叠 4px、顶对齐）
+- 关闭：flyout=点外/Escape（层内不关）；menu=点任意处（项点执行即关），
+  **链含子菜单行时关闭语义由编排接管**（见子菜单节）；层外控件点击=关层且
+  该控件照常触发（egui 无层外点击吸收，坑注）；弹层覆盖区点击被弹层吞掉
+  （不关层不落下层）
+
+### 菜单项（MenuItem builder 四能力）
+
+- **行几何**：padding **11,4,11,5**（官方窄档——鼠标/笔/键盘调用档直译，
+  Win11 实机右键菜单形态；默认档 11,8,11,9 是触摸档，留档不设值）+
+  margin 4,2,4,2、圆角 `CORNER_CONTROL`、自然高 ≈26（padding 纵和 9 + 文本
+  行 ≈16.7；含 item margin 的视觉占位 ≈30）；文本 `text_primary`；hover 底
+  `hover_bg`、pressed 底 `pressed_bg`；focused 焦点环（`has_focus()` →
+  `paint_focus_ring` Outside）；disabled 文字 `text_muted`；**沟宽 inset**：
+  item 块浮于容器内、命中区不含沟与项间空档（点沟/空档=点容器=关层）；
+  `Sense::click()`；Response rect = item 本体
+- **图标位 `.icon(char)`**：文本左 16×16 槽（官方 IconRoot Viewbox 等价——
+  MDL2 码位 16px 字号满槽）、色随文字列；ImageIcon/BitmapIcon 无载体
+  （字体链只承载 char 码位，坑注）
+- **勾选标记 `.checked(&mut bool)`**：最左恒占位 28px 槽（12px E73E 对勾 +
+  右 16px 隙）；勾选只切 **Opacity 0→1**（未勾选画全透明、几何与行高不动——
+  官方 Opacity 门控直译）；字形色 `text_secondary`（disabled 弱化
+  `text_muted`）；点击**翻转后照常关层**（官方 ToggleMenuFlyoutItem 语义——
+  不保开）；a11y 带 Toggle 语义（accesskit selected 态）
+- **快捷键 `.accelerator(text)`**：右列（列距 24、**Caption 12px 字阶**——
+  官方 KeyboardAcceleratorTextBlock Caption 阶直译（res §392），egui 0.37 无
+  Caption 档由 Small 档 12px 同值承载、右对齐、`text_secondary`、
+  margin 24,4,0,0）；accelerator 菜单容器按 **Δ 轴加宽**（见宽度模型），
+  加速键列恒完整且文本列不再裁剪；无 accelerator 长文本走现役裁剪申报不变；
+  子菜单行不显示 accelerator 列（官方 SubItem 模板无该 part——与 `.submenu`
+  同用时 accelerator 忽略）
+- **子菜单 `.submenu(闭包)`**：行右缘 E974 chevron 12px、色 `text_secondary`
+  （pressed 时 `text_muted`——官方 SubItemChevron Pressed 档唯一变档）；子层
+  编排内置（见下节）；不暴露编程开合 API（官方 SubItem 无公开 IsOpen，
+  纯交互驱动）
+- 旧函数 `menu_item` / `menu_item_accelerator` 是 builder 的单能力便捷入口，
+  签名零变化（内部走新路径）；`menu_separator` 不变：1px `border_strong`、
+  **全宽通边**、纵向前后各 `add_space(1.0)`——项↔分隔线间隙 3px
+
+### 占位对齐（两帧自锁——全菜单统一）
+
+- 官方四档占位（CheckPlaceholderStates 直译）：无占位 0 / 勾选槽 28 /
+  图标槽 28 / 双槽 56——**文本左缘按菜单内最宽占位统一右移**，全菜单文本
+  对齐（普通项与带勾选/图标项文本同 x）
+- egui 单 pass 无预扫描 → **两帧自锁**：首帧（sizing pass 不可见）扫描
+  contents 收集三布尔（含图标/含勾选/含子菜单行）+ accelerator 行自然宽，
+  次帧起统一应用；动态增删项即时跟随（每帧重扫、次帧生效）
+- 脱离 menu_flyout 单独调用 item 时按本项自身档（无跨项对齐需求）
+
+### 容器宽度模型（Q11）
+
+- 内容固定宽 = **基宽 96 + 占位增量（0/28/28/56）+ Δ**；总宽 = 内容 + stroke
+  2（98/126/126/154；accelerator 菜单另加 Δ）
+- **Δ = max(0, 54 + max_i(text_i + accel_i) − 96)**：i 遍历菜单内 accelerator
+  项（text_i/accel_i = 文本/加速键 galley 自然宽）；54 = 沟 8 + padding 22 +
+  列距 24；与占位增量无交叉项。含 accelerator 菜单加速键列恒完整且文本列
+  不再裁剪；无 accelerator 菜单 Δ=0 公式自门控、基宽档零变化
+- 宽度过渡落在不可见首帧（两帧自锁——`set_width` 钉死 = min = max 的防首帧
+  翻屏手法保留、钉值随档变）；BOTTOM_START 左锚下宽度向右延展、锚定边不动
+- 子层同款公式（子层自己的两帧扫描；子层行无 accelerator 列 → Δ 恒 0）
+- 本组件是宽度模型真源（Δ 动态测量自内容）；其他容器按公式消费（宽度模型
+  以本组件为真源，消费方按公式计算）
+
+### 子菜单编排（路径乙：自管 open_item 状态机 + 显式 Popup 子层）
+
+- **hover 开**：指针进入父行 400ms（`MENU_SHOW_DELAY_SECS`，进入边沿启动——
+  Escape/超时关后驻留原地不重开）后开，同层互斥（open_item 单槽置新即关旧）
+- **hover 关**：指针移出「父行 ∪ 子层」命中区延迟 400ms 关、期间回链上取消；
+  键盘开的子层挂起 hover 关（egui ignore_hover 同语义，指针移动/点击解除）
+- **点击行**：未开即开（跳 400ms，显式意图优先）/ 已开保持开（无点击关闭
+  语义）；置豁免位（该点击归行处理、根层不关链）
+- **键盘**：焦点在父行 Right 开；焦点在子层 Left 关回父行；Escape 逐层消费
+  （子层关、根层保持——仲裁协议见坑注）；Up/Down 焦点所在层内循环（wrap、
+  跳分隔线——egui Menu kind 白得）
+- **开层焦点**：开即焦点入子层首项（hover/点击/键盘三通道同轨——Q16；首个
+  可聚焦 item 兜底：disabled 项与分隔线天然不上报）；关侧焦点回父行；开层
+  瞬间子层首项焦点环可见（官方焦点在 presenter 无项高亮——申报差异）；整链
+  关闭焦点随层消散（官方档案无记录、本库裁消散——申报）
+- **整链关闭 = 根层收尾几何路由 + 一比特豁免标记**：点击（press 起于链已开）
+  且未命中任何子菜单行 rect → 全关链——覆盖根层项/子层项/根层空档/子层
+  空档/链外点击全部情形；项动作由控件自身 `clicked()` 同帧承担（官方 Invoke
+  「先 CloseSubMenu 再 Close」的单帧等价）；**子层空档点击关整链是与官方
+  no-op 的申报差异**（家族「点容器=关层」语义一致）
+- **子层**：显式 Popup 构造（kind=Menu 白得 egui 层内键盘导航与 mark_shown），
+  close_behavior 恒 IgnoreClicks；视觉 = 顶层菜单同款；父行交互帧
+  `move_to_top` 保居顶；可嵌套（各层同规则）；展开态行底 = hover 档（官方
+  SubMenuOpened 直译）；disabled 子菜单行不编排不展开
+- **根层 close_behavior 分档**：链含子菜单行（帧 1 布尔）→ IgnoreClicks
+  （关链由编排接管）；不含 → CloseOnClick 现役原样（既有菜单零行为变化）；
+  档位切换次帧生效
 
 ## 使用的 token 与常量
 
@@ -40,10 +116,15 @@ token：`layer_bg`、`border_default`、`border_strong`、`text_primary`、
 `text_secondary`、`text_muted`、`hover_bg`、`pressed_bg`、`CORNER_WINDOW`、
 `CORNER_CONTROL`。
 
-组件专有常量（住 src/widgets/popup.rs 旁，八个）：`FLYOUT_PADDING`、
+组件专有常量（住 src/widgets/popup.rs 旁，十六个）：`FLYOUT_PADDING`、
 `FLYOUT_MIN_WIDTH`、`MENU_PRESENTER_PADDING`、`MENU_ITEM_PADDING`、
 `MENU_ITEM_MARGIN`、`MENU_ACCELERATOR_MARGIN`、`MENU_SEPARATOR_HEIGHT`、
-`POPUP_GAP`（=0）。
+`POPUP_GAP`（=0）、`MENU_CHECK_PLACEHOLDER`（28）、`MENU_ICON_PLACEHOLDER`
+（28，=勾选槽同宽别名）、`MENU_ICON_SLOT`（16，槽=字号双语义）、
+`MENU_GLYPH_SIZE`（12，对勾/chevron 字形）、`MENU_SUBMENU_OVERLAP`（4）、
+`MENU_SHOW_DELAY_SECS`（0.4）、`MENU_CHEVRON_GAP`（24）、
+`MENU_WIDTH_FORMULA_FIXED`（54，Δ 公式固定开销；Δ 本体动态测量无常量）。
+全部控件专有，不进 tokens.md 共享面（§5.2 分层）。
 
 ## 坑注
 
@@ -71,34 +152,82 @@ token：`layer_bg`、`border_default`、`border_strong`、`text_primary`、
   色块差+描边，勿给弹层加回阴影
 - gap=0：官方弹层与锚件间距无数值出处，取 egui menu 先例 0 紧贴
 - `FLYOUT_MIN_WIDTH`（96）两容器共用同一官方数值（FlyoutThemeMinWidth）、
-  方向随容器：flyout 作内容下限（`set_min_width`）、menu 作固定宽
+  方向随容器：flyout 作内容下限（`set_min_width`）、menu 作固定宽基值
   （`set_width` = min = max）——常量名作双向值源，勿按名字误会方向
 - 弹层至少两帧可见（首帧 sizing pass 不可见，egui 框架事实）；关闭当帧弹层
   仍渲染（show 先渲染后判关，a11y 树仍含层内容）——测试统一「开 → run()
-  收敛 → 断言/快照」时序，关闭类断言统一双帧推进 `run(); run()`
+  收敛 → 断言/快照」时序，关闭类断言统一双帧推进 `run(); run()`。占位档/
+  容器宽/根层 close_behavior 档的两帧自锁正是借用该框架事实：宽度与档位
+  过渡落在不可见帧，用户无感
 - 弹层内容含 TextEdit 时按 Escape 关层（TextEdit 不消费 Escape）——与 WinUI
   light dismiss 行为一致
-- accelerator 文本色 enabled 档恒 `text_secondary`：官方
+- **窄档翻案（迭代⑳）**：官方 MenuFlyoutItemThemePadding 默认档 11,8,11,9 是
+  **触摸输入档**，鼠标/笔/键盘调用切 Narrow 11,4,11,5（ItemBase
+  GetShouldBeNarrow）——Win11 实机右键菜单形态即窄档；本库桌面定位切窄档
+  （行高 ≈33→≈26），触摸档数值留档：11,8,11,9（不设常量，无消费位）
+- **菜单行布局必须显式 `left_to_right(Align::TOP)`**：`ui.horizontal()`
+  （=Center 对齐）会 fill 弹层剩余可用高并把 widget rect 垂直居中——窄档行
+  高 25 < 可用高 32 时相邻项间距被撑到 7px（现役 33 高恰好盖过可用高从未
+  暴露，窄档切换时实测踩坑；egui next_frame_ignore_wrap 的 Center fill 语义）
+- **accelerator 文本色 enabled 档恒 `text_secondary`**：官方
   MenuFlyoutItemKeyboardAcceleratorTextForeground* 含 Pressed→Tertiary 变体，
   本库 pressed 档不随动；disabled 档随主文本 `text_muted`（官方 Disabled
-  色直译）
-- accelerator 行溢出裁剪：官方 presenter MinWidth 96 是**下限**、遇长加速键
-  串自动加宽；本库 menu 内容固定宽 96（窄条稳定性）——现实加速键串在该宽度
-  下横向预算必超支（内置字体快照环境实测：文本 ≈21 + 列距 24 + 加速键 ≈38 =
-  82.7 > 行内预算 66，文本列裁至残迹 ≈4px、基准图为替换字形左缘一条竖痕），
-  钉死文本列裁剪、加速键列恒完整（官方 TextTrimming=Clip 对齐）——长串文本
-  被截是本库与官方的可见行为差异
+  色直译）；官方 Item/Toggle 两模板 accelerator margin 有 4px 顶部分叉
+  （24,4,0,0 vs 24,0,0,0），本库收敛单值 24,4,0,0（现役先例优先）
+- **accelerator 列宽两遍扫描的 egui 等价物**：官方 presenter 两遍扫描统一下发
+  KeyboardAcceleratorTextMinWidth；本库等价物 = 两帧自锁扫描的 Δ 轴（item
+  系 sizing pass 上报本行自然宽、扫描取 max、次帧容器宽生效）——钉死文本列
+  裁剪手法保留（文本列预算 = 预算 − 24 − 加速键宽，零宽守卫整列不画），但
+  Δ 加宽后 accelerator 菜单行内预算恒 ≥ 需求、文本列不再裁剪；无 accelerator
+  长文本仍走裁剪申报不变
 - accelerator 文本列裁剪需显式零宽守卫：egui Painter 的 clip rect 零宽时仍判
   相交，直接画会渗出字形边缘细缝——文本列宽算出 0 时须整列不画
   （`with_clip_rect` 语义不可依赖，实现期实测）
-- 分隔线全宽通边：官方 `Margin::symmetric(-4,1)` 负横向 padding 是 XAML
-  「抵消 item margin」手段，egui 等价实现为直接 allocate 容器全宽（96）——
+- **分隔线全宽通边**：官方 `Margin::symmetric(-4,1)` 负横向 padding 是 XAML
+  「抵消 item margin」手段，egui 等价实现为直接 allocate 容器全宽——
   −4 在本布局下无操作，常量不设；纵向前后各 1px = 官方
   MenuFlyoutSeparatorThemePadding 纵向半边的直译（项↔分隔线 3px = item
   margin 2 + sep padding 1）
-- 菜单图标列与无图标占位 28px 未实现——全无图标菜单不受影响；混排图标
-  场景落地时需补占位栅格（官方 "28,0,0,0"）
-- egui Menu kind 层内方向键导航/Escape 为 egui 内建，本封装不重复实现
+- **egui Menu kind 层内方向键导航/Escape 为 egui 内建**，本封装不重复实现；
+  但 **Escape 无层间门控**（`Popup::show` 收尾的 Escape 判定读全局输入）——
+  两层弹层同帧都判 should_close，子菜单链不仲裁则一次 Escape 关整链（违官方
+  KeyP「子层 Escape 关当前子层」）。仲裁 = 子层编排收到 Escape → 清本层
+  open_item（关子层）+ 置已处理位（共享 temp、键=链根弹层 Id、帧级清零）；
+  根层收尾见位 → Bool 轨代理恢复（`*open = true`——egui show 收尾已按全局
+  Escape 写回 false，恢复在同帧收尾完成）。子层轨道无需代理（`from_response`
+  默认 OpenKind::Open、写回分支对 Open 为空操作——子层生命周期纯编排驱动，
+  逐层仲裁对任意嵌套深度天然成立）
+- **menu_flyout 显式构造，不走 `Popup::menu`**——其 `.style(menu_style)` 注入
+  会污染内容 Style，与 Fluent 显式 palette 取色打架；子层同款显式构造。
+  open_item 状态机借用 egui `MenuState` 公开 temp 槽位（`open_item` 公开字段；
+  子层 kind=Menu 自动 `mark_shown` 维护隔帧自清判定的新鲜度）；焦点链字段
+  （focus_first/arrow_focus）私有不借用——焦点转移自写（编排置 pending 标志、
+  子层首个主 pass 帧落点）
+- **sizing pass 的 `ui.is_enabled()` 恒 false**（egui 全局禁用交互）——首项
+  上报与焦点落点不能在该帧做 enabled 判定（首项上报缺失、焦点丢失，实测
+  踩坑）；焦点待执行标志由编排置位、子层首个主 pass 帧落点
+- **方向键与 egui 默认焦点导航**：方向键挂起在 memory（`focus_direction`）、
+  end_pass 全局消费——子菜单编排的 Right 开/Left 关须显式
+  `move_focus(None)` 取消（egui SubMenu 同款手法）；Left 帧子层 handle_keyboard
+  不跑（子层已关）、根层对层外焦点早退，挂起方向无人取消会覆盖焦点回移
+  （实测踩坑）
+- **kittest 惯例（测试面）**：`drop_at` 释放自带 `remove_cursor`（PointerGone，
+  模拟鼠标离场）——点击行释放后需补 `hover_at` 还原真实鼠标驻留，否则 hover
+  关定时误启动；400ms 时序用 `with_step_dt` 钉 time（`run()` 是跑到收敛、
+  时序断言用 `run_steps` 精确步进）；像素断言持 RENDER_LOCK
+- **子菜单 chevron pressed 变档**：E974 12px、Normal/hover `text_secondary`、
+  pressed `text_muted`（官方 SubItemChevron Pressed 档唯一变档——本库前景
+  官方 Tertiary『更弱』档语义收敛，number_box spin 钮 pressed 同型先例）
+- **a11y 申报**：菜单项 role=MenuItem；勾选项带 Toggle 语义（accesskit
+  selected 态）；子菜单项 ExpandCollapse 语义 egui 无直接通道（坑注留档）；
+  子层不进 Tab 序（弹层 sense 纪律）
+- **ImageIcon/BitmapIcon 无载体**：本库字体链只承载 char 码位，图片图标通道
+  不立项（官方 IconElement 五通道中 Font/Symbol 两通道的 char 等价已覆盖）
+- **RadioMenuFlyoutItem 互斥组不立项**：官方库侧实验性质控件 + 勾选最小闭环
+  已覆盖（`.checked`）；互斥选择是消费方未来需求时再评估
+- **子菜单位置**：官方「item 右缘 −4px 重叠 + 顶对齐」——egui gap 为纯线性
+  算术（`pos + gap_vector * gap`，无钳制）负值可行；空间不足翻左/上下钳制
+  跟 egui 内建（官方 GetPositionAndDirection 语义等价物）
 
 ## 验收标准
 
@@ -106,16 +235,27 @@ token：`layer_bg`、`border_default`、`border_strong`、`text_primary`、
   项点动作（点击 `clicked()` 真 + 层自动关）；层外/覆盖区点击语义（flyout 开时
   点层外按钮 → 关层**且该按钮照常触发**；点弹层覆盖区按钮位 → 不关层不触发，
   Escape 关层后同位点击触发）；`layer_bg` 断言表（tests/palette.rs 全绿）；
-  Escape 关 menu 层 + 点层内非项区域关层（CloseOnClick 口径）；全套绿门槛
-- **快照**：12 张（flyout dark/light closed+open；menu dark open/item-hover/
-  pressed/focused/disabled/rich + light open/rich——menu 不设 closed 张目，
-  两容器 closed 基准恒等由 flyout-dark-closed 承载）裸跑绿
-- **agent 读图**：12 张逐张——layer_bg 与窗底层级差可辨、容器 8 圆角、item
+  Escape 关 menu 层 + 点层内非项区域关层（CloseOnClick 口径）；窄档行高
+  （24..=28，本体口径）；容器宽四档（96/124/124/152）+ item 本体宽
+  （88/116/116/144）+ rich accelerator 宽轴（Caption 12px 档 Δ≈11.3 → 容器
+  ≈107.3、文本列完整）；占位对齐双帧收敛；勾选翻转+关层+字形 Opacity 切换（像素断言）；
+  子菜单时序全链（hover 400ms 开/延迟关、互斥、Right-Left 键盘链、Escape 链、
+  点击子层项关整链、点击行开且链不关、空档与链外点击关整链、父层其他项点击
+  关整链+动作执行、层序、开层焦点三通道）；全套绿门槛（tests/popup.rs +
+  tests/menu_item.rs）
+- **快照**：17 张（flyout dark/light closed+open 4 张——menu 系不设 closed
+  张目，两容器 closed 基准恒等由 flyout-dark-closed 承载；menu dark
+  open/item-hover/pressed/focused/disabled/rich 6 张 + light open/rich 2 张；
+  迭代⑳新增 dark icon/checked-off/checked-on/combo/submenu-open 5 张）裸跑绿
+- **agent 读图**：逐张——layer_bg 与窗底层级差可辨、容器 8 圆角、item
   hover/pressed 档且 **dark 侧相对 layer_bg 为提亮方向**（官方 Subtle 白叠加
   语义，不得呈反向暗块）、disabled 文字 `text_muted`、item 高亮块与容器边
-  4px 沟宽、accelerator 列右对齐且不换行无叠印（溢出侧文本列裁剪、加速键列
-  完整——rich 快照中长标签被预算全裁为预期形态勿报假阳性）、分隔线全宽通边、
-  无阴影、弹层窄条不横贯窗口不翻屏、键盘聚焦 item 有焦点环
+  4px 沟宽、accelerator 列右对齐且不换行无叠印（Δ 加宽后「动作乙」文本列
+  完整渲染）、分隔线全宽通边、无阴影、弹层窄条不横贯窗口不翻屏、键盘聚焦
+  item 有焦点环；新增 5 张——图标项替换形字形非豆腐块系替换形预期、勾选
+  对勾 Opacity 两态、双槽 56 三段对齐、子菜单开态父行 hover 底 + chevron +
+  子层重叠 + 首项焦点环
 - **人验收**：demo 实机 flyout 开关/层内交互、层外点击关层且控件触发、覆盖区
-  吞击、菜单项 hover/pressed 手感/键盘导航焦点环/disabled 呈现/点击关层
-- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）
+  吞击、菜单项 hover/pressed 手感/键盘导航焦点环/disabled 呈现/点击关层；
+  子菜单 hover 400ms 开/移出延迟关的时序手感、勾选翻转与关层观感、键盘链
+  Right/Left/Escape 实机走查、图标/勾选/accelerator 三档容器宽实机形态

@@ -1,0 +1,13 @@
+# 测试 harness 全局串行（impl-r1 F3 家规升级）。
+#
+# 背景：本机（RDP 会话）下 wgpu 无头设备**并行创建**会触发驱动级进程崩溃
+# （STATUS_ACCESS_VIOLATION 0xc0000005）——tests/ 家规 RENDER_LOCK 只锁了
+# 快照 render 段，不覆盖各测试 harness 构建时的设备创建；默认并行的
+# cargo test 下可复现崩溃（menu_item 套件两跑两崩）。
+#
+# 处置：RUST_TEST_THREADS 强制单线程——设备创建全局串行，崩溃根除；
+# 全量串行约 2 分钟，可接受。默认命令 `cargo test` 即生效（无需特殊
+# env/参数），「默认 cargo test 稳定全绿」为验收口径。
+
+[env]
+RUST_TEST_THREADS = "1"

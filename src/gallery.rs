@@ -49,6 +49,8 @@ pub struct GalleryState {
     pub flyout_open: bool,
     /// menu_flyout 演示层开关（调用方持态）
     pub menu_open: bool,
+    /// menu 勾选项演示持态（迭代⑳——MenuItem .checked 翻转态实机）
+    pub menu_checked: bool,
     /// InfoBar 演示层开关（调用方持态——官方 IsOpen 直译；默认 false 与官方
     /// IsOpen 默认一致）
     pub infobar_open: bool,
@@ -110,6 +112,7 @@ impl Default for GalleryState {
             slider_value: 0.0,
             flyout_open: false,
             menu_open: false,
+            menu_checked: false,
             infobar_open: false,
             infobar_severity: InfoBarSeverity::default(),
             expander_open: false,
@@ -293,9 +296,28 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     if menu_anchor.clicked() {
         state.menu_open = !state.menu_open;
     }
+    // menu 演示行（迭代⑳ 扩写）：既有全件 + 三新能力演示 + 组合态。人验收
+    // 载体（40-acceptance）：图标项/勾选翻转实机（点击翻转后照常关层）/子菜单
+    // hover 400ms 开与移出延迟关手感/键盘链 Right-Left-Escape/组合态双槽对齐
+    // 与容器宽自适应（勾选档 126 / accelerator Δ 加宽）
     let _ = crate::menu_flyout(ui, &menu_anchor, &mut state.menu_open, |ui| {
         crate::menu_item(ui, "动作甲");
         crate::menu_item_accelerator(ui, "动作乙", "Ctrl+P");
+        let _ = crate::MenuItem::new("图标项")
+            .icon(crate::icon::PAGE)
+            .show(ui);
+        let _ = crate::MenuItem::new("勾选项")
+            .checked(&mut state.menu_checked)
+            .show(ui);
+        // 组合态：子菜单行带图标（官方 SubItem 也支持图标）；子层含普通项与
+        // accelerator 项（子层行无子菜单 → 子层 Δ 按自身 accelerator 扫描）
+        let _ = crate::MenuItem::new("子菜单")
+            .icon(crate::icon::SEARCH)
+            .submenu(|ui| {
+                crate::menu_item(ui, "子动作甲");
+                let _ = crate::MenuItem::new("子动作乙").accelerator("Del").show(ui);
+            })
+            .show(ui);
         crate::menu_separator(ui);
         ui.add_enabled_ui(false, |ui| {
             crate::menu_item(ui, "动作丁（禁用）");
