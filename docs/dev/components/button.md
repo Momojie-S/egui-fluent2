@@ -131,5 +131,27 @@ token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵 30 张：filled 8 + icon 8 +
-flat 6 + caption 8）。
+- **断言**（13 面）：filled 高 32 / disabled 点击不触发；icon 命中 26×26 方形 +
+  a11y label == tip 文本；flat 无 32 下限（同文本 flat 高 < BUTTON_HEIGHT——轻量
+  档差）；caption 命中区 == 传入 rect 逐值相等 + close hover 红底像素断言
+  （#C42B1C）；三钮键盘 Space/Enter 激活；聚焦 `has_focus()` 挂点（Outside 环）；
+  `BUTTON_HOVER_ANIM_SECS == 0.083`；filled disabled 底 mix 公式与 caption pressed
+  mix 公式（含 close 特化）纯断言锁数学（实现覆盖由快照 + 读图承担——对账
+  分工在档）；filled 宽 = 文本宽 + 2×11（item_spacing 归零构造）；全套绿门槛
+- **快照**：30 张（filled 8：dark rest/hover/pressed/disabled/focus + light 三态；
+  icon 8：dark 五态 + light rest/hover/disabled；flat 6：dark 四态 + light 两态；
+  caption 8：dark min/close × rest/hover/pressed + light 两张 hover）裸跑绿；
+  家规：RENDER_LOCK 串行、`set_render_cursor(false)`、`with_step_dt(1/60)` 淡入
+  收敛、icon/caption 字形替换形
+- **agent 读图**（7 条）：四钮 hover 与 rest 区分得开；filled pressed 比 hover 深；
+  聚焦 Outside 环在 accent 底上可见；disabled 三钮弱化可辨且 icon/flat 底无残留；
+  caption close hover 红底白字形「像 Win11 标题栏关闭钮」；深浅双主题 filled 白字
+  对比度；caption pressed 比 hover 深一档且非 close/close 两档可辨
+- **人验收**（3 条）：demo 四钮区深浅快切过目；hover 淡入 0.083s 手感（实机）；
+  消费方迁库实机对照——留消费方批次
+- **迁库预期差异基线**（非回归，消费方对照用）：danger 填充钮 hover 方向（dark
+  与官方相反是已知偏离）；焦点环 Inside→Outside；filled padding (12,6)→(11,5)
+  钮宽 −2px；disabled 机制改框架语义；icon/flat disabled 全透明底 + text_muted；
+  三钮 pressed 位移取消；caption pressed 公式更换；caption close 的 hover_fill
+  参数被库定 `danger_press` 顶替；caption demo 几何 46×36→40×28
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

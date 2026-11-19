@@ -50,4 +50,11 @@ token：同 check_box（`border_focus` 不消费）。
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark×10 态 + light×4 态 = 14 张）。
+- **断言**：`radio_value` 互斥（点击换选 + AccessKit `toggled()` 通道——勿断言
+  Selected 旗标）；`radio_selected` 只选不取消（已选态点击不变）；键盘 Tab + Space；
+  行高 28.0；全套绿门槛
+- **快照**：14 张（dark×10 + light×4，状态集同 check_box 矩阵）裸跑绿；共享层
+  提炼后 check_box 既有 14 张零漂移（byte 级——重构安全网）
+- **agent 读图**：14 张逐张——内点居中、状态可辨、无错位
+- **人验收**：demo 实机单选互斥正常
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

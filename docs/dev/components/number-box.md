@@ -141,10 +141,28 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵 18 张：Hidden 9 + Inline 9）。
-快照同像注记：Hidden 档 focus 与清除钮可见态收敛后同像（可见性规则
-「聚焦 + value 为 Some」使聚焦态必然带清除钮——复合态属预期，两张
-基准各自钉住「聚焦档含下划线+全选」与「清除钮在档」两个回归面）；
-hover ≡ rest 是「官方 hover 无视觉变化」不变量的正确钉法；Inline
-up/down-pressed 含框获焦复合态（双钮按压 drag 通道抢收——坑注），
-按压底以钮格内浮现为准。
+- **断言**（14 面）：框高 32（TEXT_BOX_HEIGHT 复用，pub(crate) 对 tests 不可见
+  断言字面值）；Inline 双钮命中格（上钮宽 32、上左→下右跨度 68、清除出现时
+  上钮左移 30——外框宽不可作断言如实注记）；值显示（Some 格式化 value 通道 /
+  None 空 + hint placeholder 通道）；非法串失焦回退旧值；超界 clamp 端点；空串
+  提交 → None；None 态步进无操作；↑↓/PageUp/PageDown ±small/large；wrap 环绕
+  跳端点 / 恒 clamp；步进前置提交（键入未失焦直接按 ↑ 基于新值步）；Esc 回退
+  缓冲不改 value（丢焦帧豁免）；清除钮（点击置 None 焦点留框 + 可见判定
+  value-based 正证——全选删除未失焦仍可见）；builder 面逐字段生效（range/
+  small_change/large_change/wrap/placement 同款序列核）；长按重复步进 ≥2 发
+  （with_step_dt 钉时间轴）
+- **快照**：18 张（Hidden 9：dark rest/hover/focus/disabled/None-空/清除可见 +
+  light rest/hover/disabled；Inline 9：dark rest/up-pressed/down-pressed/focus/
+  disabled + light rest/up-hover/down-hover/disabled）裸跑绿
+- **agent 读图**（6 条）：Inline 双钮「上左下右」布局 + 清除并存位其左；双钮
+  hover/pressed 三态区分；None 空值态「空但可用」观感（hint + 双钮弱化）；聚焦
+  下划线与 text_edit 同观感；disabled 框整体弱化；深浅对比度
+- **人验收**（3 条）：demo Hidden 行键入/清空/非法回退实机；Inline 双钮长按
+  重复手感（0.4s/0.06s 节奏）；消费方数值字段接入实机——留消费方批次
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）。
+  快照同像注记：Hidden 档 focus 与清除钮可见态收敛后同像（可见性规则
+  「聚焦 + value 为 Some」使聚焦态必然带清除钮——复合态属预期，两张
+  基准各自钉住「聚焦档含下划线+全选」与「清除钮在档」两个回归面）；
+  hover ≡ rest 是「官方 hover 无视觉变化」不变量的正确钉法；Inline
+  up/down-pressed 含框获焦复合态（双钮按压 drag 通道抢收——坑注），
+  按压底以钮格内浮现为准。

@@ -53,18 +53,19 @@ let p = palette(ctx.theme());
 | `flyout` / `menu_flyout`（+ `menu_item` 族） | 弹层基建：flyout 容器与菜单弹层、light dismiss、Fluent 预设 |
 | `tooltip` / `tooltip_bottom` | 悬停/键盘聚焦提示：Fluent 弹层档（4 圆角 + 320 最大宽 + 0.083s 淡入）、上下两方向档自动翻面、时序/单例白得 egui 链、无障碍显式保全、无 Esc 关闭（Fluent 规格） |
 | `combo_box`（+ `combo_item`） | 下拉选择：32px 按钮 + 菜单弹层、淡底选中档 + accent pill、键盘导航（Fluent 规格） |
-| `info_bar` | 信息条：四档严重级别横幅、彩色图标盘 + 反色字形、可选动作钮、关闭钮（Fluent 规格） |
-| `setting_card` | 设置卡：图标 + Header/Description 双行 + 动作区闭包槽、双形态（静态/可点击）、476/286 双阈值换向（WCT SettingsCard 规范） |
+| `info_bar`（+ `InfoBarSeverity`） | 信息条：四档严重级别横幅、彩色图标盘 + 反色字形、可选动作钮、关闭钮（Fluent 规格） |
+| `settings_card` | 设置卡：图标 + Header/Description 双行 + 动作区闭包槽、双形态（静态/可点击）、476/286 双阈值换向（WCT SettingsCard 规范） |
 | `toggle_switch` / `toggle_switch_labeled` | 开关：纯开关件（40×30 独立命中，卡片/行内装配）与整行带 label 两形态、40×20 胶囊轨道 + 圆 knob 双态、On accent 底 + 位移动画（Fluent 规格） |
 | `settings_expander`（+ `settings_expander_item`） | 设置卡展开器：header 行 + 可展开子项区、平移+裁切展开动画、子项档卡（WCT SettingsExpander 规范） |
-| `tab_view` | 标签视图：tab 条区（图标+标题+关闭钮、可选 Add 钮）+ 内容区一体、选中底翼片形状、Equal/SizeToContent 两宽度档（WinUI TabView 规范） |
-| `navigation_view` | 导航视图：侧边 pane（汉堡钮开合 320↔48、导航项+选中指示器+子项内联展开）+ 内容区分栏（WinUI NavigationView 规范） |
-| `content_dialog` | 内容对话框：模态浮层（烟层+居中框、标题+内容闭包+三钮命令行、默认钮 accent 档、出入场动画、Esc/Enter/焦点链）（WinUI ContentDialog 规范） |
+| `tab_view`（+ `TabItem` / `TabWidthMode`） | 标签视图：tab 条区（图标+标题+关闭钮、可选 Add 钮）+ 内容区一体、选中底翼片形状、Equal/SizeToContent 两宽度档（WinUI TabView 规范） |
+| `navigation_view`（+ `NavigationItem`） | 导航视图：侧边 pane（汉堡钮开合 320↔48、导航项+选中指示器+子项内联展开）+ 内容区分栏（WinUI NavigationView 规范） |
+| `content_dialog`（+ `ContentDialog` builder / `ContentDialogButton` / `ContentDialogResult`） | 内容对话框：模态浮层（烟层+居中框、标题+内容闭包+三钮命令行、默认钮 accent 档、出入场动画、Esc/Enter/焦点链）（WinUI ContentDialog 规范） |
 | `paint_focus_ring` | 键盘焦点环原语（Outside accent 环，自绘控件收尾必调） |
-| `palette` / `DARK` / `LIGHT` / `mix_colors` | 深浅色板与插值 |
+| `palette` / `Palette` / `DARK` / `LIGHT` / `mix_colors` | 深浅色板与插值 |
 | `install_styles` / `apply_preference` | 深浅双 Style 装配与偏好生效 |
-| `install_fonts` / `FontFallback` | Segoe/MDL2 运行时加载 + 打包兜底 |
+| `install_fonts` / `FontFallback` / `BOLD_FAMILY` | Segoe/MDL2 运行时加载 + 打包兜底（含 ui-bold 命名字族名） |
 | `icon::*` / `icon_text` / `icon_label` | MDL2 码位常量与图标文本 |
+| `BUTTON_PADDING` / `FONT_SIZE_TITLE` | 共享规格常量公开档：按钮内距 11,5（官方 ButtonPadding 收敛）/ 内容对话框标题字阶 20 |
 
 其余 Fluent 控件按迭代逐个恢复，规格见 docs/dev/components/；
 迭代顺序与进度见仓库工作档案。

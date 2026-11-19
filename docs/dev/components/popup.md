@@ -4,7 +4,8 @@
 
 flyout：任意内容弹层（轻量非模态，light dismiss——点外部/Escape 关）；
 menu_flyout：菜单弹层（点任意处关，项点执行即关）。ComboBox 等下游组件
-踩 flyout 容器。ContentDialog/子菜单暂未封装。
+踩 flyout 容器。ContentDialog 已独立封装（egui modal 层直建、不走本容器，
+见 content-dialog.md）；子菜单暂未封装。
 
 ## 规格
 
@@ -46,6 +47,10 @@ token：`layer_bg`、`border_default`、`border_strong`、`text_primary`、
 
 ## 坑注
 
+- **弹层家族圆角官方自分档**：Flyout/Menu 用 OverlayCornerRadius(8)，官方
+  ToolTip 特例用 ControlCornerRadius(4)——官方自身分档，两处各跟官方勿
+  「统一」；本容器 8（`CORNER_WINDOW`）、tooltip 4（`CORNER_CONTROL`），
+  坑注互见 tooltip.md
 - `layer_bg` 为官方半透明 `LayerFillColorDefault` 叠窗底的线性实算（egui 无
   acrylic）：dark #4C3A3A3A 叠 #17181A → `#212223`、light #80FFFFFF 叠
   #F6F7F8 → `#FAFBFC`（舍入口径）——官方材质化引入前以此为准；Win11 深色
@@ -97,6 +102,20 @@ token：`layer_bg`、`border_default`、`border_strong`、`text_primary`、
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：flyout dark 2 张 + light 2 张 +
-menu dark 6 张 + light 2 张 = 12 张；menu 不设 closed 张目——两容器 closed
-基准恒等，closed 覆盖由 flyout-dark-closed 承载）。
+- **断言**：flyout 开关（`*open=true` 层渲染可查、Escape 后关且层消失）；menu
+  项点动作（点击 `clicked()` 真 + 层自动关）；层外/覆盖区点击语义（flyout 开时
+  点层外按钮 → 关层**且该按钮照常触发**；点弹层覆盖区按钮位 → 不关层不触发，
+  Escape 关层后同位点击触发）；`layer_bg` 断言表（tests/palette.rs 全绿）；
+  Escape 关 menu 层 + 点层内非项区域关层（CloseOnClick 口径）；全套绿门槛
+- **快照**：12 张（flyout dark/light closed+open；menu dark open/item-hover/
+  pressed/focused/disabled/rich + light open/rich——menu 不设 closed 张目，
+  两容器 closed 基准恒等由 flyout-dark-closed 承载）裸跑绿
+- **agent 读图**：12 张逐张——layer_bg 与窗底层级差可辨、容器 8 圆角、item
+  hover/pressed 档且 **dark 侧相对 layer_bg 为提亮方向**（官方 Subtle 白叠加
+  语义，不得呈反向暗块）、disabled 文字 `text_muted`、item 高亮块与容器边
+  4px 沟宽、accelerator 列右对齐且不换行无叠印（溢出侧文本列裁剪、加速键列
+  完整——rich 快照中长标签被预算全裁为预期形态勿报假阳性）、分隔线全宽通边、
+  无阴影、弹层窄条不横贯窗口不翻屏、键盘聚焦 item 有焦点环
+- **人验收**：demo 实机 flyout 开关/层内交互、层外点击关层且控件触发、覆盖区
+  吞击、菜单项 hover/pressed 手感/键盘导航焦点环/disabled 呈现/点击关层
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

@@ -68,4 +68,15 @@ token：`accent`、`border_strong`。
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：条 9 张 + 环 8 张 = 17 张）。
+- **断言**：条行高 3.0 / 环 rect = size×size（传 32 即 32×32）；Role::
+  ProgressIndicator 在档 + 确定性 value = floor(f×100)；只读（点击无状态变化、
+  无焦点环）；indeterminate 钉 time 管线（`RawInput.time` → 单帧 `step()`，含
+  indeterminate 的 harness 禁 `run()`）裸跑两次 byte 级一致；全套绿门槛
+- **快照**：17 张（条 9：dark det-0/50/100/indeterminate/disabled + light 同四态；
+  环 8：dark det-0/25/100/indeterminate/disabled + light det-25/indeterminate/
+  disabled）裸跑绿
+- **agent 读图**：17 张逐张——3px 填充与 1px 背轨不对称可辨、f=0 无填充、环弧
+  起止方向、indeterminate 钉相位形态合理、disabled 弱化、深浅对比
+- **人验收**：demo 实机确定性条/环随值正确、indeterminate 动感节奏（胶囊/弧
+  形态）——动画手感归人眼
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

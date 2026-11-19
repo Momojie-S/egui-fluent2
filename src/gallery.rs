@@ -87,6 +87,12 @@ pub struct GalleryState {
     pub number_box_value: Option<f64>,
     /// number_box Inline 演示行当前值（range+wrap+步进演示载体）
     pub number_box_inline_value: Option<f64>,
+    /// radio_selected 演示行持态（bool 入口演示载体）
+    pub radio_bool: bool,
+    /// 裸 text_edit 演示行内容（无 hint 形态演示载体）
+    pub text_plain: String,
+    /// slider_stepped 演示行当前值（步进吸附演示载体）
+    pub slider_stepped_value: f32,
 }
 
 impl Default for GalleryState {
@@ -124,6 +130,9 @@ impl Default for GalleryState {
             dialog_result: None,
             number_box_value: Some(8080.0),
             number_box_inline_value: Some(1.0),
+            radio_bool: false,
+            text_plain: String::new(),
+            slider_stepped_value: 50.0,
         }
     }
 }
@@ -195,6 +204,8 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     crate::radio_value(ui, &mut state.radio, 0, "选项 A");
     crate::radio_value(ui, &mut state.radio, 1, "选项 B");
     crate::radio_value(ui, &mut state.radio, 2, "选项 C");
+    // radio_selected 行：bool 入口（与上行 radio_value 枚举入口两形态对照）
+    crate::radio_selected(ui, &mut state.radio_bool, "布尔单选");
     // combo 行：开合/选择/键盘导航/互斥的人验收载体（GalleryState 持选中值）
     crate::combo_box(
         ui,
@@ -207,11 +218,15 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         ],
     );
     crate::text_edit_with_hint(ui, &mut state.text, "搜索…");
+    // 裸 text_edit 行：无 hint 形态（与上行 with_hint 变体对照）
+    crate::text_edit(ui, &mut state.text_plain);
     // 多行行：无封顶（高度动画键入流）+ Some 封顶（滚动体验）双形态——
     // 人验收 #16 载体（键入流手感 / 封顶滚动 / 与单行并排观感一致性）
     crate::multiline_text_edit(ui, &mut state.ml_text, "多行备注…", None);
     crate::multiline_text_edit(ui, &mut state.ml_text, "封顶 120", Some(120.0));
     crate::slider(ui, &mut state.slider_value, 0.0..=100.0);
+    // slider_stepped 行：步进吸附形态（step=10，点击/拖动/键盘落步点网格）
+    crate::slider_stepped(ui, &mut state.slider_stepped_value, 0.0..=100.0, 10.0);
     // progress 行用字面量进度（gallery 是展示材质，无状态需求——GalleryState
     // 零改动）；indeterminate 行常驻重绘（demo 实机验收胶囊/弧动感的载体）
     crate::progress_bar(ui, Some(0.5));

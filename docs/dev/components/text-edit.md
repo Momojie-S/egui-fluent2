@@ -131,5 +131,30 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：单行 dark×8 + light×4 =
-12 张；多行 dark×7 + light×4 = 11 张）。
+单行（text-box 迭代）：
+
+- **断言**：框高 32.0；键入改状态；清除钮生命周期（聚焦+非空在档、点击清空且
+  钮消失、失焦/空态查不到）；disabled 不可编辑；install_styles 全局槽位回归
+  零漂移（check_box/radio/smoke 既有基准零 diff）；全套绿门槛
+- **快照**：12 张（dark×8 = rest-空/rest-有字/hover/focus-空/focus-有字/focus-
+  选中/disabled-空/disabled-有字 + light×4）裸跑绿
+- **agent 读图**：12 张逐张——下划线只聚焦态有且醒目、hint 可辨不抢戏、清除钮
+  让位不压字（长文本核）、disabled 弱化、深浅对比；清除钮字形与 CJK hint 同为
+  替换形属预期，判位置不判字形
+- **人验收**：实机键入、聚焦下划线、清除按钮行为
+
+多行（multiline-text-edit 迭代）：
+
+- **断言**：Enter 换行不丢焦；高度自适应（None 态随内容长高）；`Some(h)` 封顶
+  恒高 + 内层高于视口（滚动能力载体）；高度动画 100ms（增高向插值 + <1px 与
+  无焦点两门槛不动画）；disabled 键入不响应 + 文本弱化；hint 走 placeholder
+  通道（label 通道不存在）；role = MultilineTextInput；折行差分（窄容器高 >
+  宽容器）；多行任何态无清除钮节点；封顶态聚焦下划线钉视口底内侧；全套绿门槛
+- **快照**：11 张（dark×7 + light×4，含 focused-scrolled/scrolled/long-line/
+  typed 等态）裸跑 byte 级稳定
+- **agent 读图**：11 张逐张——视觉链与单行同语言、折行观感、封顶滚动位、
+  focused-scrolled 下划线视口底形态、双主题对比度、hint 显示
+- **人验收**：hosts 编辑器场景实机——键入流（高度跟随 + 100ms 动画节奏）、
+  封顶滚动体验、与单行并排观感一致性拍板
+
+权威全文：两 change 的 `40-acceptance.md`（.temp 过程档案，清理后以本节为准）。

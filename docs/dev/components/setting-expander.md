@@ -152,5 +152,31 @@ icons：`CHEVRON_UP`(E70E) 真新增；`CHEVRON_DOWN`(E70D)、
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark 6 张 + light 3 张 =
-9 张）。
+容器（settings_expander）：
+
+- **断言**：规格值（header 行高 68 收起态恒等；十三常量值前置逐字）；icons
+  `CHEVRON_UP=E70E` 红先真新增；palette `expander_content_bg` 两值逐字；开合
+  （click_accesskit 驱动——坐标 click 会误点 Content 槽 toggle；展开语义断言
+  通道 = 子项节点树出现/消失）；键盘提交（header 行 Group 角色，label 直连
+  focus → Space/Enter 白得）；Content 右槽命中隔离（闭包 flag 翻、expanded
+  不翻）；全套绿门槛
+- **快照**：9 张（dark collapsed/expanded/collapsed-hover/-pressed/-focused/
+  expanded-focused + light collapsed/expanded/expanded-hover）动画收敛后拍、
+  裸跑绿
+- **agent 读图**：9 张逐张（载体点名）——收起形态（全四角圆角 + chevron 朝下
+  占位形）、展开形态（子项区底色带 + 顶部分隔线 + 圆角分级 + chevron 朝上）、
+  hover/pressed 区分 + pressed 前景**不退档**（恒 text_primary）、焦点环醒目
+  且**环角随形**（展开态底两角 0、收起恒 4、子项恒 0）、子项档形态（52 高 +
+  左缩进 58 + 可点击子项右 padding 收窄）、深浅对比
+- **人验收**：demo 实机展开收起动画手感、子项可点击、Content 槽开关、深浅切换；
+  **专门过目**：每实例首次展开的首帧 16px 占位跳变（items 实高记忆机制后果，
+  首展后平滑）
+
+子项档（settings_expander_item）：
+
+- **断言**：子项高 52（载体 = items 闭包内捕获 Response rect——静态子项 Group
+  无名、段节点 rect 是文本高非卡高）；clickable=true 可点击且不触发容器开合
+  （命中隔离——子项点击不冒泡容器）
+- **agent 读图**：随 expanded 载体覆盖（子项档缩进/分隔线/可点击箭头）
+
+权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）。

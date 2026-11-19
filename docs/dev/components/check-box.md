@@ -54,4 +54,11 @@ token：`accent`、`accent_fg`、`border_strong`、`hover_bg`、
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark×10 态 + light×4 态 = 14 张）。
+- **断言**：点击切换 + AccessKit checked 同步翻转 + 键盘 Space 切换；行高 28.0；
+  全套绿门槛（`cargo test` / `cargo clippy --all-targets` / demo build 零警告）
+- **快照**：14 张（dark×10 态含 checked-focus/-hover/-pressed、disabled 双态 +
+  light×4）裸跑绿；焦点环 Outside 载体 = focus 与 checked-focus 两张
+- **agent 读图**：14 张逐张——对勾清晰、状态档可辨（含 pressed/disabled 差异）、
+  焦点环醒目、无错位
+- **人验收**：demo 实机勾选交互 + 深浅快切正常
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

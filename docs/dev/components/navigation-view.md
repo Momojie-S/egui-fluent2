@@ -170,5 +170,24 @@ icons：`NAV_MENU`(E700) 新增；`CHEVRON_DOWN`/`CHEVRON_UP` 现役复用。
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark 6 张 + light 4 张 =
-10 张）。
+- **断言**：规格值（项高 36；pane 展开宽 320 / 折叠宽 48——状态袋捕获；十八
+  常量值前置逐字）；icons `NAV_MENU=E700` 红先真新增；选择行为（点项置路径 +
+  有子项项一体翻展开——展开载体 = 子项 label 在档性）；chevron 命中隔离（翻
+  展开但 `*selected` 不变、on_invoke 未发——状态袋三证）；汉堡钮翻 `*pane_open`；
+  折叠态收容（48 列无标题、子项展开态折叠后不展开）；子项缩进（子项 rect 左缘
+  == 父项左缘 + 31——a11y rect 父子差）；键盘（↑/↓ 移焦——focus 后先 run 一帧
+  落定 filter 再按键；Home/End；聚焦父项 Space 翻展开且焦点不动）；invoke 恒发
+  （已选中再点仍回调；None 无 panic）；越界路径清空（`vec![99]` 不 panic、
+  无指示器、状态袋读回空 Vec——控件每帧清空写回，后续点击照常）；a11y
+  （Navigation/List/ListItem+label/Main 四 role、选中 toggled 通道、汉堡钮
+  「导航」）；footer 项不参与选中（on_invoke 收哨兵路径 `[usize::MAX, k]` 且
+  `*selected` 不变、无指示器移动）；全套绿门槛
+- **快照**：10 张（dark rest-selected/pane-collapsed/hover/pressed/focused/
+  children-expanded + light 四张）裸跑绿——无动画全直拍
+- **agent 读图**：10 张逐张（载体点名）——展开形态（pane 列表 + 左缘 accent
+  指示器 + 汉堡钮 + 内容区 layer 底顶左角圆角）、折叠形态（48 图标列）、
+  hover/pressed 区分、焦点环 + 指示器让位、子项缩进 + chevron 翻转、深浅对比；
+  字形判占位/位置/着色不判形状
+- **人验收**：demo 实机切页（指示器随选）、开合 pane（320↔48）、子项展开收起、
+  footer 项、深浅切换；**指示器观感与全瞬时切档手感拍板**
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

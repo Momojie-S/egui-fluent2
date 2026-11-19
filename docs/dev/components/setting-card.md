@@ -1,4 +1,4 @@
-# setting_card
+# settings_card
 
 ## 用途
 
@@ -134,5 +134,24 @@ icons：`CHEVRON_RIGHT_MED`(E974) 真新增；demo HeaderIcon 用现役枚。
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark 9 张 + light 2 张 =
-11 张）。
+- **断言**：规格值（本体高 68 恒等宽窗两形态；十二常量值前置逐字）；icons
+  `CHEVRON_RIGHT_MED=E974` 红先真新增；可点击行为（clickable 本体 `clicked()`
+  翻状态袋、静态态恒不触发）；键盘提交（Role+label 直连 focus → Enter 翻转；
+  静态态无 Button 角色节点）；a11y 分流（可点击态本体 Button+Header label +
+  description 段节点；静态态本体 Group 单匹配无名 + header/description 段
+  节点 Label 在档）；双行文本（description 在档时两段 rect.top 不等；None 时
+  仅 header 段）；换向（窄窗 420 Content 控件落行 2 / 宽窗 520 同行重叠——
+  段节点 + 闭包内控件 rect 对比）；折图标（ultra-narrow 260 段节点左移——
+  图标无节点，段 left 是唯一通道）；动作区命中隔离（Content 点击翻闭包 flag
+  且卡片本体 flag 不翻）；全套绿门槛
+- **快照**：11 张（dark card-rest/clickable-rest/-hover/-pressed/-focused/
+  no-desc/no-content-clickable/narrow-wrap/ultra-narrow + light 两张 rest）
+  裸跑绿
+- **agent 读图**：11 张逐张（载体点名）——设置页观感（圆角/边框/双行/右对齐
+  动作区）、hover 与 pressed 区分 + pressed 前景退档、焦点环醒目、换向两档
+  布局、单行文本列形态、右缘箭头占位形（载体单点 card-no-content-clickable
+  ——no-desc 是静态构造没有箭头，勿错配载体）、深浅对比（light 仅 2 张口径
+  收窄）；PUA 字形判占位/位置/着色不判字形形状
+- **人验收**：demo 实机四构造演示、悬停/按下反馈、点击进详情示例、窄窗换向、
+  深浅切换
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

@@ -67,4 +67,14 @@ token：`accent`、`accent_fg`、`panel_bg`、`border_strong`、
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark×8 态 + light×4 态 = 12 张）。
+- **断言**：行高 32.0；点轨跳转（25% 处点击 → 值 ≈25 容差 2.0；stepped(10) 点
+  23% → 落 20 精确）；拖动 scrub（25%→75%）；键盘（连续 = 范围/50 精确、stepped
+  = 一个 step、Home/End 端点；Space/Enter 合成点击**不写值**守卫）；disabled
+  点击不写值；全套绿门槛
+- **快照**：12 张（dark×8 = rest/行-hover/thumb-hover/pressed-75%/focus/min/max/
+  disabled + light×4 = rest/pressed/focus/disabled）裸跑绿
+- **agent 读图**：12 张逐张——双层 thumb 居中、内点三档尺寸可辨、行-hover 与
+  thumb-hover 两态内点尺寸差可辨、活动轨/背轨分界清晰、min/max 端点 thumb 不
+  出界、焦点环整行醒目、disabled 弱化、深浅对比度
+- **人验收**：demo 实机拖动/点轨/键盘行为正常
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

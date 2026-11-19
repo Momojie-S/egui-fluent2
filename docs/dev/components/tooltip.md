@@ -139,5 +139,22 @@ token：`layer_bg`、`border_default`、`text_primary`。常量：
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵 6 张：双主题 × 短文本/换行
-长文本/Bottom 档）。
+- **断言**（9 面）：tooltip() 悬停达时弹层在场（delay=0 scope 手法——hover →
+  run 收敛即显）；长文本换行生效（弹层外框宽 ∈ (320, 340] **双侧钉**——漏写
+  上限时 Label 按可用宽换行必炸；harness 宽 ≥500 + 锚件置左半区消「可用宽不足
+  假换行」）；Top 档在锚件上方且水平居中（几何关系断言）；Bottom 档在下方；
+  icon_button tip 通道切换后仍显 + a11y label 链不断（弹层 Label 与锚件 Button
+  同名——query_all/role 过滤防双匹配 panic）；`TOOLTIP_FADE_SECS == 0.083`；
+  install_styles 后 `tooltip_delay == 0.8`；delay=0 手法自证；键盘聚焦显 /
+  失焦关（Tab 聚焦无 hover 即显——交互边申报口径；再 Tab 失焦下帧不在场）
+- **快照**：6 张（open 短文本 / wrap 长文本 / bottom × dark/light）裸跑绿；
+  家规：RENDER_LOCK 串行、`set_render_cursor(false)`、淡入终态收敛
+  （with_step_dt + with_max_steps）、delay=0 手法
+- **agent 读图**（4 条）：Fluent 弹层档观感（layer_bg 底 + 4 圆角 + 9,6,9,8
+  内距——**对照 flyout/menu 既有基准图辨 4 vs 8 档差**，读图任务附基准图作
+  对照物）；12 号字观感不突兀；长文本顶满内容层 320 换行自然不截断（外框含
+  padding+stroke 到 340）；深浅双主题对比度
+- **人验收**（3 条）：demo 悬停实测（0.8s 首显手感、grace 换锚快速重显、上下
+  两档、键盘聚焦显/失焦关 + 悬停→Tab 交接帧观感）；icon_button 换肤对照；
+  消费方表单字段接入实机——留消费方批次
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

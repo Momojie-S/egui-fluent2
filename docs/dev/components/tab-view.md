@@ -169,5 +169,23 @@ icons：`ADD`(E710)、`CLOSE`(E711) 现役复用（零新增）。
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark 6 张 + light 3 张 =
-9 张）。
+- **断言**：规格值（tab 项 rect 高 32；二十三常量值前置逐字；`tab_selected_bg`
+  两值逐字）；选择行为（初始选中 0、点击第二项 `*selected==1` + toggled 通道
+  翻转、点击不触发 on_close）；恒有选中钳制（越界 5/usize::MAX 钳到 len−1；
+  空集不 panic 不写 0 且 content 闭包不执行——状态袋计数为 0）；关闭回调（点
+  关闭钮 on_close 收该项索引且 `*selected` 不变——命中隔离；on_close=None 无
+  副作用）；Add 回调（计数 +1；None 时 Add 钮不渲染）；宽度档（Equal 等分
+  clamp / SizeToContent 长标题更宽——逐项 rect 捕获）；键盘（←/→ 移焦回绕、
+  Space 白得选择——移焦非选择 `*selected` 不变）；a11y（TabList 唯一 / Tab +
+  label / 关闭钮「关闭」/ Add「新建标签页」/ TabPanel）；disabled 项（点击不变
+  选、焦点移动跳过、节点 enabled=false 透传）；全套绿门槛
+- **快照**：9 张（dark rest/selected-hover/pressed/close-hover/focused/
+  size-to-content + light rest/selected-hover/pressed）裸跑绿——官方瞬时四态
+  无动画收敛负担
+- **agent 读图**：9 张逐张（载体点名）——选中形态（实色带 + 顶两角圆角 + 翼片
+  在场 + 底线让位缝）、未选中无装饰仅分隔线、hover/pressed 区分、关闭钮 hover
+  淡底、焦点环环角 4、Equal vs SizeToContent 对比、深浅对比；字形判占位/位置/
+  着色不判形状
+- **人验收**：demo 实机切页、关闭钮删页（选中补选钳制实感）、Add 加页、两宽度
+  档对比、深浅切换；**首例路径形状（翼片凸 quarter-disc 近似）观感拍板**
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

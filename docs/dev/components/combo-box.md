@@ -125,5 +125,23 @@ item 焦点环消费，家族组件页同列）。
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：combo dark 11 张 + light 2 张 =
-13 张）。
+- **断言**：开合（层内容存在性通道 + Escape 双帧推进）；选择（点 item 更新
+  `*selected` 且层关——层关探针 = 未选中项名缺席，选中项与按钮同名恒在场）；
+  多实例互斥（甲乙横排层外安全位）；选中档 a11y `toggled()` 通道；placeholder
+  通道（None 态 label = hint 文本、选中后换选中 label）；规格值（关闭态高 32/
+  宽 ≥64 sanity bound；弹层外宽 == 锚件宽**双向精确**容差 0.5——item 本体 +
+  沟 10 + stroke 2 反推，乙场景钉下限 80；item 高 28、项距 4）；pill 动画常量
+  （0.625/0.167——动画帧不拍快照）；Enter 提交白得；全套绿门槛
+- **快照**：13 张（dark closed-rest/-hover/-focus/-pressed/-disabled/open/
+  item-hover/item-selected/item-hover-selected/item-focused/rich + light
+  closed-rest/open）裸跑绿；rich 与 open 两态图不恒等属预期（label/pill/
+  disabled 项/版式差异在档）
+- **agent 读图**：13 张逐张——rest/hover 底色与边框、焦点环、pressed 换色 +
+  文本退档、disabled `text_muted`、弹层与窗底层级差（浮 panel 辨析弱留意防
+  误报）、8 圆角 + 本体底部两内角直角、内容 margin 上下 4、item hover 淡底
+  （与 selected 同刷——以 pill 有无辨析防误报）、选中 pill 左缘竖条、
+  selected+hover 深一档、item 焦点环、item 沟 5、无阴影、深浅对比；箭头判
+  位置不判字形
+- **人验收**：demo 实机开合/选择/键盘（方向键+Enter+Escape）/互斥/pill 呈现
+  与按压手感/动画节奏
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

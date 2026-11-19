@@ -123,5 +123,32 @@ token：`accent`、`accent_fg`、`on_accent_fg`、`toggle_off_bg`、
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark 10 张 + light 3 张 +
-纯件 4 张 = 17 张）。
+labeled 形态（迭代⑫）：
+
+- **断言**：十一常量值前置逐字（WIDTH 40/HEIGHT 20/CORNER 10/knob 12·14·17/
+  TRAVEL 20/HIT 30/GAP 12/ANIM 0.083/KEY_SPLINE）；palette 四新字段八值逐字；
+  点击切换双态往返；键盘 Space+Enter 白得现状断言（官方仅 Space——偏离已
+  接受坑注）；Role::Switch 唯一命中 + `toggled()` 随 checked 翻转；disabled
+  点击不翻转；全套绿门槛
+- **快照**：13 张（dark off/on × rest/hover/pressed/focused + disabled-on/off +
+  light off-rest/off-hover/on-rest）动画收敛后拍、裸跑绿
+- **agent 读图**：13 张逐张——Off 胶囊+描边、On accent+knob 位移到右（**On 态
+  knob 深色主题是黑**勿误报）、hover/pressed 两态底色差 + pressed knob 17×14
+  **方向正确**（Off 向右伸/On 向左伸）、焦点环醒目、disabled 形态（On knob 白
+  系反向；Off 底不画+0.5 描边）、深浅对比
+- **人验收**：demo 实机双态切换、悬停/按下反馈、键盘 Space、深浅切换
+
+纯件形态（compact 迭代）：
+
+- **断言**：命中区 40×30 精确占位（Response rect）；点击/Space/disabled 全口径
+  同 labeled；布局无整行侵入（垂直容器 min_rect 宽 == 40、水平并排 label 左缘
+  == 容器左+40，item_spacing 归零构造）；labeled 迁移等价（原断言在新名下全绿）；
+  两形态 a11y 同为 Switch 单节点
+- **快照**：追加 4 张 `toggle-compact-{dark,light}-{off,on}`，现役 13 张基线
+  零漂移（byte 级）
+- **agent 读图**：4 张逐张——轨道/knob/色档与 labeled 同形态（仅无文本列）、
+  双主题对比度
+- **人验收**：装配演示两处实机——卡片 Content 槽右缘纯开关（点卡片与点开关
+  互不串扰）、行内并排不换行
+
+权威全文：两 change 的 `40-acceptance.md`（.temp 过程档案，清理后以本节为准）。

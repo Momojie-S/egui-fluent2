@@ -167,5 +167,25 @@ token：`dialog_bg`、`dialog_content_bg`、`dialog_border`（三槽
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：dark 8 张 + light 4 张 =
-12 张）。
+- **断言**：十一常量值逐字（320/548/184/756/24/12/8/SMOKE 0x4D 黑/0.250/0.167/
+  0.083）+ `FONT_SIZE_TITLE==20.0` 红先；palette 三新槽深浅实值；打开态（标题
+  在档 + 对话框居中 ±1px）；Primary 点击退场完成收 `Primary`、Close 收 `None`；
+  Esc 关钮链全覆盖（有关钮同点关结果 / 双钮无 close 直关 / 无钮直关——均
+  None）；Enter 默认钮（未设则无操作）；三钮等分 ±1px、单钮右半列右对齐
+  （右缘钉 −PADDING + 左缘钉中线+间距/2 双钉防假绿）；无钮对话框零 Button
+  节点且更矮（命令区+分隔线整体不画）；disabled secondary 点击无响应 + Enter
+  跳过；尺寸夹制（窄内容宽 320 下限 / 超高 ≤756 上限）；full_size_desired 两
+  子句（窗 800 → 高 756 / 窗 600 → 高 600 + 命令区钉底断言）；单实例二开
+  debug_assert panic（should_panic）；焦点链（content 首可聚焦 → 默认钮）；退场
+  时序（点钮帧 open 仍真 → 推帧过 167+83ms 后关且 Result 已发）；程序关闭
+  （直接写 false 下帧不可见、无 Result、状态机清）；accent 让位色面 + disabled
+  默认钮灰档像素取样（焦点换位 accent 随迁 / 淡化灰档）；全套绿门槛
+- **快照**：12 张（dark rest/default-hover/primary-hover/disabled-button/
+  no-title/two-button/single-close/full-size + light rest/default-hover/
+  two-button/full-size）裸跑 byte 级稳定
+- **agent 读图**：12 张逐张——烟层存在且深于对话框、light 档「上白下灰」
+  特征、默认钮 accent 档辨识、单钮右半列右对齐、圆角 8、标题 20 字阶、深浅
+  文字对比度、无渲染异常（「30% 黑深度」快照黑清屏环境不可判——移归人验收）
+- **人验收**：出入场动画手感（250/167/83 节奏、缩放 1.05 观感）、模态烟层深度
+  实机判、Esc/Enter 实机链路、demo 全参数演示过目
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

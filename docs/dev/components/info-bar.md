@@ -133,5 +133,20 @@ icons：`ERROR`(E783) 真新增；`INFO`/`CHECKMARK`/`WARNING`
 
 ## 验收标准
 
-见 change `40-acceptance.md`（快照矩阵：info dark 9 张 + light 2 张 =
-11 张）。
+- **断言**：开合（`open=false` 本体不渲染——固定名「信息条」查询通道 + 布局
+  塌回；点关闭钮置 false）；关闭钮交互（label「关闭」命中、Role::Button、聚焦
+  直连 + Enter 键盘提交白得）；动作钮闭包渲染/点击生效/None 无动作区；Title
+  可选（段级 a11y 节点通道——Title/Message 各一 hover 级节点）；规格值（本体
+  高 48 恒等、关闭钮 38×38、图标盘径 16 具名常量兜底）；四档底色 + 语义色 +
+  `text_inverse` 断言表逐字（tests/palette.rs）；icons 码位（`ERROR=E783` 红先
+  真新增 + 三枚现役复用核对）；换向（宽窗横排段 rect.top 相等 / 窄窗纵排各占
+  一行——段节点 rect 对比）；全套绿门槛
+- **快照**：11 张（dark informational/success/warning/error/closed-hover/
+  closed-pressed/closed-focused/with-title-action/narrow-vertical + light
+  informational/error）裸跑绿
+- **agent 读图**：11 张逐张（载体逐判据点名）——四档底色带色相差 + 盘色区分 +
+  反色字形可辨（替换形判可辨/位置/颜色不判字形形状；Informational 盘 dark 收敛
+  accent 对比弱于官方亮变体系勿误报）、关闭钮 hover/pressed 档底色差、关闭钮
+  焦点环醒目、双段+动作钮 accent 形态、纵向三行布局、圆角 4 与边框、深浅对比
+- **人验收**：demo 实机四档切换、关闭塌回、动作钮反馈、窄窗缩放换向、深浅切换
+- 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）

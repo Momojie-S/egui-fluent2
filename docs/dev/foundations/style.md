@@ -28,7 +28,14 @@
   `widgets.hovered/active`；展开态 `widgets.open = widgets.hovered.clone()`
   （不设会回退 egui 默认灰）；warning/danger → `warn_fg_color`/`error_fg_color`；
   弹层阴影 → `popup_shadow = NONE`（本库层级=色块差+描边；egui 默认弹层
-  阴影清零，弹层勿加回阴影）
+  阴影清零，弹层勿加回阴影）；杂项底色 → `faint_bg_color`/`code_bg_color`
+  （= faint_bg/code_bg）；窗口轮廓 → `window_stroke`（1px border_default）+
+  `window_corner_radius`/`menu_corner_radius`（8 = CORNER_WINDOW）；链接 →
+  `hyperlink_color`（= accent）；非交互区 → `widgets.noninteractive`
+  （fg_stroke = text_primary 1px 正文、bg_stroke = border_strong 1px 分隔线/
+  缩进线）；静置态 → `widgets.inactive`（weak_bg_fill/bg_fill = panel_bg、
+  bg_stroke = border_default 1px、fg_stroke = text_primary 1px、圆角 4——
+  hovered/active 同角）
 
 ## 几何
 
