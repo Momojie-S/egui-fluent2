@@ -353,8 +353,9 @@ pub(crate) fn prev_pointer_state(ctx: &Context, id: Id) -> (bool, bool) {
 
 /// 载体描边压制（模块坑注）：scope 内把 egui 主题按钮三态 `bg_stroke`
 /// 归零——家族状态档只有 fill 档；须在 scope 层做（主题补偿式按作用域
-/// 内描边宽预扣内距，builder 后换 0 不退补偿、几何缩 2px）
-fn suppress_carrier_stroke(ui: &mut Ui) {
+/// 内描边宽预扣内距，builder 后换 0 不退补偿、几何缩 2px）。pub(crate)：
+/// 家族共享（hyperlink_button 同为透明底家族件）
+pub(crate) fn suppress_carrier_stroke(ui: &mut Ui) {
     let v = &mut ui.style_mut().visuals.widgets;
     v.inactive.bg_stroke = Stroke::NONE;
     v.hovered.bg_stroke = Stroke::NONE;

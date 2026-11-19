@@ -51,6 +51,9 @@ let p = palette(ctx.theme());
 | `check_box` | 两态复选框：整行命中、键盘可切、矢量对勾（Fluent 状态档） |
 | `radio_selected` / `radio_value` | 单选钮：bool 与枚举两入口，互斥语义（Fluent 状态档） |
 | `text_edit` / `text_edit_with_hint` / `multiline_text_edit` | 文本框：单行（32px 高、聚焦下划线、清除按钮）与多行（高度自适应+封顶滚动、高度动画、Enter 换行）两形态（Fluent 状态档） |
+| `password_edit` | 密码框（text_edit 家族）：egui 原生圆点掩码 + 聚焦显隐钮（按住临时显明文、释放写回 `reveal_visible=false` 契约——调用方持权威态）、空文本聚焦也有钮（PasswordBox 直译） |
+| `hyperlink_button` | 超链接钮：accent 文字恒下划线、hover/pressed 两级灰化（官方反直觉语义——灰化非禁用）、四态只换前景、`Role::Link`、url 打开归调用方消费 `clicked()`（HyperlinkButton 直译） |
+| `info_badge_dot` / `info_badge_value` / `info_badge_icon` / `info_badge_at`（+ `BadgeLevel` / `BadgeSpec` / `BadgePosition`） | 徽标族：圆点/数字/图标三形态五档色（attention=accent、informational 中性灰、success/caution/critical 语义盘色）、胶囊保形（宽<高拉正方）、六方位骑缝贴附（目标角/边半嵌、同容器直画）、零 a11y 节点（InfoBadge 直译） |
 | `auto_suggest_box`（+ `Suggestion` / `TextChangeReason` / `AutoSuggestResponse` / `QuerySubmit`） | 自动建议框：文本框 + 建议列表弹层、键入过滤（防抖归调用方）、Down/Up 导航写文本、Escape/Tab 还原键入缓冲、Enter/点击提交（owned 信号）、Reason 三值库内判（Fluent 规格） |
 | `slider` / `slider_stepped` | 滑块：4px 轨 + 双层 thumb、点轨跳转、键盘含 Home/End（Fluent 状态档） |
 | `number_box`（+ `NumberBox` builder） | 数字输入框：`Option<f64>` 无值语义（清空/步进无效/清除即 None）、范围 clamp + 环绕开关、↑↓/PageUp/PageDown 步进、Inline 双钮长按重复、清除钮（Fluent 规格） |

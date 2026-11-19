@@ -2,11 +2,14 @@
 //! docs/dev/components/text-edit.md 文档阶段）。
 //!
 //! egui 原生 `TextEdit` 输入/选区/光标/IME 全内建，本模块只做 Fluent 化封装，
-//! 两形态（官方单模板实证——多行迭代 research 勘误 1，视觉逐项同语言）：
+//! 三形态（官方单模板实证——多行迭代 research 勘误 1，视觉逐项同语言）：
 //!
 //! - [`text_edit`] / [`text_edit_with_hint`] **单行**：builder.frame 整只换框
 //!   （32px 高 + 1px `border_default` 边框 + `input_bg` 底 + [`CORNER_CONTROL`]
 //!   圆角）+ 聚焦底边 accent 2px 下划线 + 清除按钮
+//! - [`password_edit`] **密码**（PasswordBox 直译——与 TextBox 同源同刷）：
+//!   单行框复用 + egui 原生圆点掩码 + 显隐钮（按住临时显明文、释放写回
+//!   `reveal_visible = false`——契约见函数 doc）；框体系全复用现役档
 //! - [`multiline_text_edit`] **多行**：官方 TextBox 多行模式直译——Enter 换行
 //!   不丢焦、高度随内容自适应（100ms 插值动画四门槛）、`max_height` 封顶 +
 //!   内建纵向滚动、**无清除钮**（官方多行恒无）；框 = 视口外沿（Frame 包
@@ -113,6 +116,16 @@ pub(crate) const CLEAR_BUTTON_GLYPH_SIZE: f32 = 12.0;
 /// 聚焦底边下划线厚（官方聚焦厚度 1,1,1,2 底边档）
 pub(crate) const FOCUS_UNDERLINE_HEIGHT: f32 = 2.0;
 
+// ---- password_edit 专有（迭代㉕ PW-2；显隐钮 = 清除钮「案 B」手法迁移）----
+
+/// 显隐钮区宽 34（官方 RevealButton MinWidth 34 直译——≠ clear 的 30，独立值）
+pub(crate) const REVEAL_BUTTON_WIDTH: f32 = 34.0;
+/// 显隐钮上下内缩 4（官方 HelperButtonThemePadding 0,0,-2,0 右负 margin 无
+/// egui 载体——右缩进取 0、上下沿 clear 钮 4，PW-19 定死）
+pub(crate) const REVEAL_BUTTON_INSET_Y: f32 = 4.0;
+/// 显隐钮字形字号（官方 RevealButton FontSize 12 直译，PW-2）
+pub(crate) const REVEAL_BUTTON_GLYPH_SIZE: f32 = 12.0;
+
 /// 清除按钮无障碍 label（辅助树与 kittest label 通道查询用；TextEdit 自身
 /// 的 AccessKit 节点无 label——egui 只写 value 与 placeholder，r1-C1 实锤）
 const CLEAR_BUTTON_LABEL: &str = "清除";
@@ -121,6 +134,18 @@ const CLEAR_BUTTON_ID_SALT: &str = "fluent2_clear_button";
 /// 清除按钮分流 gate 锁存子 id salt（由 TextEdit 的 auto id 派生；存「按钮
 /// 上一帧已可见」，语义与冻结规则见模块坑注「案 B」条）
 const CLEAR_BUTTON_LATCH_ID_SALT: &str = "fluent2_clear_button_latch";
+/// 显隐钮无障碍 label（官方按钮自动化名默认本地化 "Show Password" 语义直译
+/// 中文——kittest get_by_label 与读屏的可观察面；CLEAR_BUTTON_LABEL 先例同型）
+const REVEAL_BUTTON_LABEL: &str = "显示密码";
+/// 显隐钮子节点 id salt（由 TextEdit 的 auto id 派生）
+const REVEAL_BUTTON_ID_SALT: &str = "fluent2_reveal_button";
+/// 显隐钮 gate 锁存子 id salt（存「按钮上一帧已可见」——案 B 迁移；按住本身
+/// 是被检测手势，锁存必需：未聚焦首点不误触发写回）
+const REVEAL_BUTTON_LATCH_ID_SALT: &str = "fluent2_reveal_button_latch";
+/// 显隐钮「上帧按住」锁存子 id salt（帧末写、帧首读——掩码态须在 builder
+/// 构造前定，显隐临档比 TextEdit response 预读晚一帧，与家族 hover 预读
+/// 同构；gate 过滤后写，未聚焦手势不入档）
+const REVEAL_PRESSED_LATCH_ID_SALT: &str = "fluent2_reveal_pressed_latch";
 /// 多行高度动画时长（官方 OnSizeChanged Height DoubleAnimation 100ms 直译）
 const MULTILINE_HEIGHT_ANIM_SECS: f32 = 0.100;
 /// 多行高度动画锚 temp 子 id salt（由 TextEdit 的 auto id 派生——content
@@ -281,6 +306,184 @@ pub fn text_edit_with_hint(
     if !response.is_pointer_button_down_on() {
         ui.ctx()
             .memory_mut(|mem| mem.data.insert_temp(clear_latch_id, button_visible));
+    }
+
+    response
+}
+
+/// Fluent 密码输入框（PasswordBox 直译——官方 PasswordBox 与 TextBox 同源
+/// 同刷，框体系全复用单行现役档，PW-5 零新增）：egui `TextEdit::password()`
+/// 原生圆点掩码（PW-4）；聚焦时右缘出现显隐钮（按住临时显明文）。
+///
+/// `reveal_visible` 由调用方持（text_edit 家族惯例——显隐态权威态）：true =
+/// 持久明文档（调用方显式置入）。**释放写回契约（PW-1 🔁）**：按住显隐钮
+/// （无论持久态如何）临时显明文，释放 → 复掩码 + **强制写回
+/// `*reveal_visible = false`**（官方正源释放复位 unchecked 直译）——预置
+/// true 的持久档一并被复位，复开持久明文须调用方重新置 true。非按钮区
+/// 点击（落光标等）不动该值。
+///
+/// 显隐钮可见性（PW-6）：`enabled && focused`——聚焦才显、与文本内容无关
+/// （空文本聚焦也有钮）；清除钮谓词（可编辑+非空+聚焦）不套用。官方触发
+/// 正源在 CPasswordBox core 层未落盘——本库口径坑注申报。
+///
+/// `Response` 信号全透传 text_edit 面（`changed()` / `lost_focus()` 等）。
+/// 不设防项坑注：IME 禁用 / InputScope / 右键菜单剪贴板语义均无
+/// per-widget 通道（官方有——差异申报）。
+pub fn password_edit(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: impl Into<WidgetText>,
+    reveal_visible: &mut bool,
+) -> Response {
+    let enabled = ui.is_enabled();
+    let p = palette(ui.ctx().theme());
+
+    // id 预查（单行版同款 peek——edit 直接 ui.add 在调用 ui 上）
+    let id = ui.next_auto_id();
+
+    // 显隐钮可见性（PW-6）：enabled 且聚焦——与文本内容无关。谓词直连三处
+    // （inner_margin 右让位帧序 / gate 锁存输入 / 快照聚焦摆拍），本帧全部
+    // 以此帧首预查值为准
+    let button_visible = enabled && ui.ctx().memory(|mem| mem.has_focus(id));
+
+    // gate 锁存（案 B 迁移——帧首读、渲染收尾写、按住本框期间冻结）：
+    // 手势开始时钮已存在才参与显隐分流/写回。显隐钮比清除钮更需要锁存：
+    // 按住本身是被检测手势（未聚焦首点按钮区按下不得误触发）
+    let reveal_latch_id = id.with(REVEAL_BUTTON_LATCH_ID_SALT);
+    let button_visible_at_gesture_start = ui
+        .ctx()
+        .memory(|mem| mem.data.get_temp::<bool>(reveal_latch_id))
+        .unwrap_or(false);
+
+    // 「上帧按住」临档（帧末写、帧首读——掩码态须在 builder 构造前定，
+    // 1 帧延迟与家族 hover 预读同构）：经 gate 过滤的按住档，未聚焦手势
+    // 不入档
+    let pressed_latch_id = id.with(REVEAL_PRESSED_LATCH_ID_SALT);
+    let reveal_prev_pressed = ui
+        .ctx()
+        .memory(|mem| mem.data.get_temp::<bool>(pressed_latch_id))
+        .unwrap_or(false);
+
+    // builder.frame 整只换框（单行版同款）；按钮可见时 right 让位 10+34=44
+    //（可见性谓词与让位谓词同帧一致——PW-6）
+    let frame = Frame {
+        fill: p.input_bg,
+        inner_margin: password_inner_margin(button_visible),
+        corner_radius: CornerRadius::same(CORNER_CONTROL),
+        stroke: Stroke::new(1.0, p.border_default),
+        ..Frame::default()
+    };
+
+    // 掩码态（PW-1 状态矩阵）：明文 = 持久档（调用方持）或按住临档；
+    // egui password() 原生圆点（官方 ● 正源未落盘，坑注注记）
+    let show_plain = *reveal_visible || reveal_prev_pressed;
+    let mut edit = egui::TextEdit::singleline(text)
+        .hint_text(hint.into())
+        .password(!show_plain)
+        .frame(frame)
+        .min_size(vec2(0.0, TEXT_BOX_HEIGHT));
+    if !enabled {
+        edit = edit.text_color(p.text_muted);
+    }
+
+    let response = ui.add(edit);
+    let button_rect = reveal_button_rect(response.rect);
+
+    // PW-1 释放写回契约：上帧按住（gate 过滤——手势开始时钮已存在的手势才
+    // 入档）且本帧指针释放且释放点落按钮区 → 强制写回 false（预置 true 的
+    // 持久档一并复位）。载体是 press-release 手势边沿（官方 IsPressed 监听
+    // 直译），**不是** `clicked()`——egui click 有 max_click_duration(0.8s)
+    // 时长窗，长按（显隐手势常态）释放超窗不判 click，实测踩坑（2026-11-20）。
+    // 已申报边沿（r1-M2）：同帧 press+release（亚帧机速点击）帧末按住旗标
+    // 已清 → 临档全程 false → 不显明文亦不写回（官方该情形复位 unchecked
+    // ——人手速度下几乎必隔帧，影响趋零不改行为）
+    let released_now = ui.input(|input| input.pointer.any_released());
+    if button_visible_at_gesture_start
+        && reveal_prev_pressed
+        && released_now
+        && ui
+            .input(|input| input.pointer.latest_pos())
+            .is_some_and(|pos| button_rect.contains(pos))
+    {
+        *reveal_visible = false;
+    }
+
+    // 聚焦底边 accent 2px 下划线（单行版同款——框体系全复用）
+    if response.has_focus() {
+        let rect = response.rect;
+        let underline = Rect::from_min_max(
+            pos2(rect.left() + 1.0, rect.bottom() - FOCUS_UNDERLINE_HEIGHT),
+            pos2(rect.right() - 1.0, rect.bottom()),
+        );
+        ui.painter()
+            .rect_filled(underline, CornerRadius::same(CORNER_CONTROL), p.accent);
+    }
+
+    // 本帧按住档（视觉与写档共用判定源）：TextEdit 自身被按住且指针落
+    // 按钮区——press-capture 语义（按住期间指针滑出仍算按住，官方
+    // ToggleButton IsPressed 同语义）
+    let pressed_in_zone = response.is_pointer_button_down_on()
+        && response
+            .interact_pointer_pos()
+            .is_some_and(|pos| button_rect.contains(pos));
+
+    // 显隐钮 hover 感知子节点 + 视觉（案 B：只挂 Sense::hover——点击由
+    // TextEdit 承接分流；色档 PW-3）
+    if button_visible {
+        let button = ui.interact(button_rect, id.with(REVEAL_BUTTON_ID_SALT), Sense::hover());
+        button.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, REVEAL_BUTTON_LABEL));
+
+        if ui.is_rect_visible(button_rect) {
+            // 色档（PW-3）：pressed bg=accent + fg=accent_fg（text_edit 家族
+            // 首个 accent 底档——只进密码框，坑注防扩散）；hover fg=accent
+            // **无底**（官方密码钮 hover 与 clear 钮有底分叉，坑注）；rest
+            // fg=text_secondary（避 OS dark 黑字形怪癖——勘误注 10）
+            let (glyph_color, bg) = if pressed_in_zone {
+                (p.accent_fg, Some(p.accent))
+            } else if button.hovered() {
+                (p.accent, None)
+            } else {
+                (p.text_secondary, None)
+            };
+            if let Some(bg) = bg {
+                ui.painter()
+                    .rect_filled(button_rect, CornerRadius::same(CORNER_CONTROL), bg);
+            }
+            // 字形 U+E052 RedEye 居中（生产 Segoe 渲染真字形；快照内置字体链
+            // 为替换形，判位置不判字形）
+            let glyph: WidgetText =
+                icons::icon_text(icons::icon::REVEAL, REVEAL_BUTTON_GLYPH_SIZE).into();
+            let galley = glyph.into_galley(
+                ui,
+                Some(TextWrapMode::Extend),
+                f32::INFINITY,
+                TextStyle::Body,
+            );
+            ui.painter().galley(
+                pos2(
+                    button_rect.center().x - galley.size().x * 0.5,
+                    button_rect.center().y - galley.size().y * 0.5,
+                ),
+                galley,
+                glyph_color,
+            );
+        }
+    }
+
+    // 锁存写入（渲染收尾）：
+    // - 「上帧按住」临档：经 gate 过滤——手势开始时钮不存在的手势不入档
+    //   （未聚焦首点按下不得在次帧显明文）
+    // - 「按钮已可见」gate：按住本框期间冻结（同清除钮——按下帧授焦会让
+    //   按钮中途出现，不冻结会污染手势判定）
+    ui.ctx().memory_mut(|mem| {
+        mem.data.insert_temp(
+            pressed_latch_id,
+            button_visible_at_gesture_start && pressed_in_zone,
+        )
+    });
+    if !response.is_pointer_button_down_on() {
+        ui.ctx()
+            .memory_mut(|mem| mem.data.insert_temp(reveal_latch_id, button_visible));
     }
 
     response
@@ -484,6 +687,39 @@ pub(crate) fn clear_button_rect(frame_rect: Rect) -> Rect {
         pos2(
             frame_rect.right() - CLEAR_BUTTON_INSET_Y,
             frame_rect.bottom() - CLEAR_BUTTON_INSET_Y,
+        ),
+    )
+}
+
+/// password 内边距：x=10 / y=5；显隐钮可见时 right 让位 `10+34=44`
+/// （官方「按钮可见时文本列收缩」同语义——可见性谓词与让位谓词同帧一致，
+/// PW-6）
+fn password_inner_margin(button_visible: bool) -> Margin {
+    let x = TEXT_BOX_MARGIN_X as i8;
+    let y = TEXT_BOX_MARGIN_Y as i8;
+    Margin {
+        left: x,
+        right: if button_visible {
+            x + REVEAL_BUTTON_WIDTH as i8
+        } else {
+            x
+        },
+        top: y,
+        bottom: y,
+    }
+}
+
+/// 显隐钮几何：框右缘贴边 34px 宽（右 inset 0——官方 HelperButtonThemePadding
+/// 右负 margin 无载体收敛），上下各缩 [`REVEAL_BUTTON_INSET_Y`]（4）
+fn reveal_button_rect(frame_rect: Rect) -> Rect {
+    Rect::from_min_max(
+        pos2(
+            frame_rect.right() - REVEAL_BUTTON_WIDTH,
+            frame_rect.top() + REVEAL_BUTTON_INSET_Y,
+        ),
+        pos2(
+            frame_rect.right(),
+            frame_rect.bottom() - REVEAL_BUTTON_INSET_Y,
         ),
     )
 }

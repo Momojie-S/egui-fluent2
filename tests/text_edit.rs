@@ -354,3 +354,375 @@ fn snapshot_light_disabled_typed() {
         "text-edit-light-disabled-typed",
     );
 }
+
+// ===========================================================================
+// PasswordLineEdit（迭代㉕——text_edit 家族成员，测试落点同家族文件）
+//
+// 规格真源：.temp/changes/2026-11-19-badge-hyperlink-password/
+// 20-hyperlink-password.md。断言面：REVEAL E052、显隐钮 34 宽几何（右
+// inset 0 / 上下 4）、label「显示密码」、可见性谓词 PW-6（enabled 且聚焦
+// ——空文本聚焦也有钮）、按住显/释放隐 + 释放写回契约（PW-1：预置 true
+// 释放后 == false）、gate 未聚焦首点不误触。
+// ===========================================================================
+
+/// password 持态：文本 + 显隐钮持久档（调用方持权威态——PW-1）。
+#[derive(Clone)]
+struct PwState {
+    text: String,
+    reveal_visible: bool,
+}
+
+fn pw_harness(state: PwState) -> egui_kittest::Harness<'static, PwState> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(320.0, 96.0))
+        .allow_missing_glyphs()
+        .with_context_setup(|ctx| {
+            egui_fluent2::install_styles(ctx);
+            ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
+        })
+        .build_ui_state(
+            |ui, st: &mut PwState| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    egui_fluent2::password_edit(
+                        ui,
+                        &mut st.text,
+                        "占位文本",
+                        &mut st.reveal_visible,
+                    );
+                });
+            },
+            state,
+        )
+}
+
+fn pw_state(text: &str, reveal_visible: bool) -> PwState {
+    PwState {
+        text: String::from(text),
+        reveal_visible,
+    }
+}
+
+/// 显隐钮区中心（框右缘内缩 0 + 宽 34 的中点——官方 MinWidth 34 / 右 inset 0）
+fn reveal_zone_center(rect: egui::Rect) -> egui::Pos2 {
+    egui::pos2(rect.right() - 17.0, rect.center().y)
+}
+
+#[test]
+fn reveal_icon_code_matches_official() {
+    assert_eq!(
+        egui_fluent2::icon::REVEAL,
+        '\u{E052}',
+        "官方 RevealButton Text=&#xE052;（RedEye）直译"
+    );
+}
+
+#[test]
+fn reveal_button_geometry_34_wide_at_right_edge() {
+    let mut harness = pw_harness(pw_state("密码123", false));
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦（PW-6：有钮）
+    harness.run();
+    harness.run(); // 收敛可见性
+    let node = harness.get_by_label("显示密码");
+    let frame = harness.get_by_role(Role::PasswordInput).rect();
+    let zone = node.rect();
+    assert_eq!(
+        zone.width(),
+        34.0,
+        "按钮区 34 宽（官方 MinWidth，≠clear 的 30）"
+    );
+    assert_eq!(zone.height(), 24.0, "上下 inset 4（框高 32 − 4×2）");
+    assert_eq!(
+        zone.right(),
+        frame.right(),
+        "右 inset 0（官方负 margin 无载体收敛）"
+    );
+    assert_eq!(zone.top(), frame.top() + 4.0, "上 inset 4");
+}
+
+/// a11y 角色随掩码态翻转（egui `password()` 旗标直译——掩码档 PasswordInput、
+/// 明文档 TextInput；官方 peer 恒 Edit+IsPassword，本库偏离随组件页坑注）。
+fn pw_role(reveal_visible: bool) -> Role {
+    if reveal_visible {
+        Role::TextInput
+    } else {
+        Role::PasswordInput
+    }
+}
+
+#[test]
+fn reveal_button_visibility_predicate() {
+    // PW-6：enabled 且聚焦，与文本内容无关
+    let mut harness = pw_harness(pw_state("", false));
+    harness.run();
+    assert!(
+        harness.query_by_label("显示密码").is_none(),
+        "未聚焦无钮（空文本同样无）"
+    );
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦空文本框
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label("显示密码").is_some(),
+        "空文本聚焦仍有钮（PW-6 与内容无关——清除钮谓词不套用）"
+    );
+    // 失焦 → 钮消失
+    harness.hover_at(egui::pos2(160.0, 88.0));
+    harness.drag_at(egui::pos2(160.0, 88.0));
+    harness.drop_at(egui::pos2(160.0, 88.0));
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label("显示密码").is_none(),
+        "失焦后钮消失（谓词=聚焦）"
+    );
+}
+
+#[test]
+fn hold_reveals_release_rewrites_false() {
+    // PW-1 释放写回契约（🔁 定稿）：预置 true 持久档，按住释放后 == false
+    let mut harness = pw_harness(pw_state("密码123", true));
+    harness.get_by_role(pw_role(true)).click(); // 聚焦（明文档 → TextInput）
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label("显示密码").is_some(),
+        "聚焦后钮应可见（防空转假绿）"
+    );
+    let zone = reveal_zone_center(harness.get_by_role(pw_role(true)).rect());
+    harness.hover_at(zone);
+    harness.drag_at(zone); // 按住（明文——临时档）
+    harness.run();
+    harness.run(); // 按住帧：掩码解除（1 帧预读收敛）
+    assert!(
+        harness.state().reveal_visible,
+        "按住期间不写回（临时覆盖——PW-1 状态矩阵）"
+    );
+    harness.drop_at(zone); // 释放
+    harness.run();
+    harness.run();
+    assert!(
+        !harness.state().reveal_visible,
+        "释放强制写回 false（官方释放复位 unchecked 直译——契约级）"
+    );
+}
+
+#[test]
+fn plain_text_and_masked_frames_differ() {
+    // 按住显明文的层1锚：同文本掩码帧 vs 按住帧像素差分（掩码=圆点、
+    // 明文=字形——文本区像素必有差异）
+    let masked = {
+        let mut h = pw_harness(pw_state("密码123", false));
+        h.get_by_role(Role::PasswordInput).click();
+        h.run();
+        h.run();
+        let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        h.render().unwrap()
+    };
+    let mut held = pw_harness(pw_state("密码123", false));
+    held.get_by_role(Role::PasswordInput).click();
+    held.run();
+    held.run();
+    let zone = reveal_zone_center(held.get_by_role(Role::PasswordInput).rect());
+    held.hover_at(zone);
+    held.drag_at(zone);
+    held.run();
+    held.run();
+    let img_held = {
+        let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        held.render().unwrap()
+    };
+    // 文本区（按钮区左侧）逐像素比对：应存在差异（掩码圆点 ≠ 明文字形）
+    let frame = held.get_by_role(Role::TextInput).rect();
+    let mut diff = 0;
+    for y in frame.top() as u32..frame.bottom() as u32 {
+        for x in frame.left() as u32..(frame.right() - 34.0) as u32 {
+            let a = masked.get_pixel(x, y);
+            let b = img_held.get_pixel(x, y);
+            if a.0 != b.0 {
+                diff += 1;
+            }
+        }
+    }
+    assert!(
+        diff > 0,
+        "按住帧与掩码帧在文本区应有像素差异（明文 vs 圆点）"
+    );
+}
+
+#[test]
+fn unfocused_first_click_in_zone_keeps_state() {
+    // gate 锁存：未聚焦首点按钮区不误触发写回（持久档 true 不被复位）
+    let mut harness = pw_harness(pw_state("密码123", true));
+    harness.run(); // settle：未聚焦
+    assert!(
+        harness.query_by_label("显示密码").is_none(),
+        "未聚焦无钮（前提确认）"
+    );
+    let zone = reveal_zone_center(harness.get_by_role(pw_role(true)).rect());
+    harness.hover_at(zone);
+    harness.drag_at(zone); // press（授焦帧）
+    harness.run();
+    harness.drop_at(zone); // release（点击帧）
+    harness.run();
+    harness.run();
+    assert!(
+        harness.state().reveal_visible,
+        "未聚焦首点不写回（手势开始时钮不存在——gate）"
+    );
+    assert_eq!(harness.state().text, "密码123", "文本不被修改");
+}
+
+#[test]
+fn caret_click_outside_zone_keeps_persistent_state() {
+    // 持久档只受按钮区释放写回影响：框中心点击（落光标）不复位
+    let mut harness = pw_harness(pw_state("密码123", true));
+    harness.get_by_role(pw_role(true)).click(); // 框中心
+    harness.run();
+    harness.run();
+    assert!(
+        harness.state().reveal_visible,
+        "非按钮区点击不写回（仅按钮区释放复位——PW-1）"
+    );
+}
+
+#[test]
+fn slide_out_mid_hold_re_masks_persistent_false() {
+    // 滑出分支·场景 A（persistent=false，r1 申报 7 联动建议）：按住期间
+    // 指针移出钮区 → 次帧按住临档失效复掩码（role 翻回掩码档）。本场景
+    // 专属可观察面 = 复掩码（persistent=false 下写回 false 是恒等操作，
+    // 「不被 clobber」守护归场景 B——r2-N1 两场景口径）
+    let mut harness = pw_harness(pw_state("密码123", false));
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦（掩码档）
+    harness.run();
+    harness.run();
+    let zone = reveal_zone_center(harness.get_by_role(Role::PasswordInput).rect());
+    harness.hover_at(zone);
+    harness.drag_at(zone); // 按住（次帧起显明文 → role 翻 TextInput）
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_role(Role::TextInput).is_some(),
+        "按住帧显明文（防空转假绿——role 翻转可观察）"
+    );
+    harness.hover_at(egui::pos2(80.0, 32.0)); // 按住期间滑出钮区
+    harness.run();
+    harness.run();
+    harness.drop_at(egui::pos2(80.0, 32.0)); // 钮区外释放
+    harness.run();
+    harness.run();
+    assert!(
+        !harness.state().reveal_visible,
+        "释放后旗标仍 false（本场景写回为恒等操作——「不被 clobber」\
+         守护归 slide_out_mid_hold_persistent_true_not_clobbered）"
+    );
+    assert!(
+        harness.query_by_role(Role::PasswordInput).is_some(),
+        "滑出次帧复掩码（临档失效——role 翻回掩码档）"
+    );
+}
+
+#[test]
+fn slide_out_mid_hold_persistent_true_not_clobbered() {
+    // 滑出分支·场景 B（persistent=true，r2-N1）：初值 true 的持久明文档
+    // 按住中滑出 + 钮区外释放 → reveal_visible 仍为 true 不被 clobber
+    // ——这才是「持久档不动」的真验证（官方 capture-to-release 会在滑出
+    // 松手时写 false；本场景 A 的恒等写不可判别）。persistent=true 时
+    // 显隐恒明文、无复掩码可言（两可观察面互斥于同一初值——r2-N1）
+    let mut harness = pw_harness(pw_state("密码123", true));
+    harness.get_by_role(pw_role(true)).click(); // 聚焦（明文档 → TextInput）
+    harness.run();
+    harness.run();
+    let zone = reveal_zone_center(harness.get_by_role(pw_role(true)).rect());
+    harness.hover_at(zone);
+    harness.drag_at(zone); // 按住（明文——persistent 档与临档同为明文）
+    harness.run();
+    harness.run();
+    harness.hover_at(egui::pos2(80.0, 32.0)); // 按住期间滑出钮区
+    harness.run();
+    harness.run();
+    harness.drop_at(egui::pos2(80.0, 32.0)); // 钮区外释放
+    harness.run();
+    harness.run();
+    assert!(
+        harness.state().reveal_visible,
+        "滑出松手持久档不被复位（官方 capture-to-release 会写 false\
+         ——从严偏离的守护断言）"
+    );
+}
+
+// ---- password 快照（dark 三档：掩码/明文/按住——聚焦态摆拍 PW-6；
+// E052 内置字体链外字形恒替换形，判位置/命中区不判字形）----
+
+fn pw_snap_harness(state: PwState) -> egui_kittest::Harness<'static, PwState> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(320.0, 96.0))
+        .with_theme(egui::Theme::Dark)
+        .allow_missing_glyphs()
+        .with_context_setup(|ctx| {
+            egui_fluent2::install_styles(ctx);
+            ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
+        })
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            |ui, st: &mut PwState| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    egui_fluent2::password_edit(
+                        ui,
+                        &mut st.text,
+                        "占位文本",
+                        &mut st.reveal_visible,
+                    );
+                });
+            },
+            state,
+        )
+}
+
+fn pw_snap(mut harness: egui_kittest::Harness<'static, PwState>, name: &str) {
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run();
+    harness.snapshot(name);
+}
+
+/// 聚焦态摆拍基座：点击聚焦后指针移出框（不叠 hover）。
+fn pw_focused(state: PwState) -> egui_kittest::Harness<'static, PwState> {
+    let role = pw_role(state.reveal_visible);
+    let mut harness = pw_snap_harness(state);
+    harness.get_by_role(role).click();
+    harness.hover_at(egui::pos2(160.0, 88.0)); // 指针移出（框外底部空白）
+    harness.run();
+    harness.run();
+    harness
+}
+
+#[test]
+fn snapshot_password_dark_masked_focus() {
+    pw_snap(
+        pw_focused(pw_state("密码123", false)),
+        "password-dark-masked-focus",
+    );
+}
+
+#[test]
+fn snapshot_password_dark_plain_focus() {
+    pw_snap(
+        pw_focused(pw_state("密码123", true)),
+        "password-dark-plain-focus",
+    );
+}
+
+#[test]
+fn snapshot_password_dark_pressed_hold() {
+    let mut harness = pw_focused(pw_state("密码123", false));
+    let zone = reveal_zone_center(harness.get_by_role(Role::PasswordInput).rect());
+    harness.hover_at(zone);
+    harness.drag_at(zone); // 按住不释放
+    {
+        let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        harness.set_render_cursor(false);
+        harness.run();
+        harness.snapshot("password-dark-pressed-hold");
+    }
+}

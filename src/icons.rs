@@ -5,6 +5,10 @@
 //! E9xx 条目）+ 本机 cmap 实测（2026-11-15 复核纠错：E971 是 ChevronUpMed
 //! 上箭头，月亮 = E708 QuietHours）；仅保留有消费位的条目。
 //!
+//! **声明段外条目**（迭代㉕，fonts.md 口径注）：`ATTENTION`(EA38) /
+//! `INFORMATIONAL_ICON`(F13F) / `REVEAL`(E052) 超 E700–E9FF 段——均官方表
+//! 实条目，本机 segmdl2.ttf cmap 三码位实测在案（2026-11-20）。
+//!
 //! 渲染走 Proportional 族（字体链尾命中 segmdl2.ttf，见 [`crate::fonts`]）；
 //! 图标字符**不得**放进 [`crate::fonts::BOLD_FAMILY`] 等命名字体族文本——命名族
 //! 不含 MDL2，图标字符会走系统字体 discover 路径重演污染（实测踩坑）。
@@ -88,6 +92,18 @@ pub mod icon {
     /// SelectAll 预设 E8B3 **禁加**——官方 TextCommandBarFlyout 特例显式抹
     /// 图标（IconSource(nullptr)），无消费位）
     pub const REDO: char = '\u{E7A6}';
+    /// Attention 感叹号圆标（消费位：InfoBadge attention 图标档预设字形；
+    /// 官方 AttentionIconInfoBadgeStyle 直译。码位超 E700–E9FF 声明段——
+    /// segmdl2 cmap 实测在案，fonts.md 口径注）
+    pub const ATTENTION: char = '\u{EA38}';
+    /// Informational 信息 i 圆标（消费位：InfoBadge informational 图标档
+    /// 预设字形；官方 InformationalIconInfoBadgeStyle 直译。码位超 E700–E9FF
+    /// 声明段——segmdl2 cmap 实测在案，fonts.md 口径注）
+    pub const INFORMATIONAL_ICON: char = '\u{F13F}';
+    /// 显示密码 RedEye（消费位：password_edit 显隐钮字形；官方 PasswordBox
+    /// RevealButton `Text="&#xE052;"` 直译。码位在 E700 段**之前**——
+    /// segmdl2 cmap 实测在案，fonts.md 口径注）
+    pub const REVEAL: char = '\u{E052}';
 }
 
 /// MDL2 图标 → RichText（Proportional 族；图标一律经此构造，禁止放进命名字体族）

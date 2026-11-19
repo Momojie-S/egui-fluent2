@@ -14,3 +14,9 @@
 - 常用码位见 `src/icons.rs`（依据 Microsoft Learn 图标码位表，官方参考-4——
   MDL2 专页已下架，现指 Segoe Fluent Icons 表，E700–E8FF 码位兼容——+ 本机
   cmap 实测；月亮 = E708 QuietHours，E971 是 ChevronUpMed 上箭头）
+- **码位声明段外条目口径注（迭代㉕）**：`ATTENTION`(EA38) /
+  `INFORMATIONAL_ICON`(F13F) / `REVEAL`(E052) 三码位超出现役声明段
+  E700–E9FF（E052 = U+E052 在段**之前**，EA38/F13F 在段**之后**）——均
+  Segoe Fluent Icons 表实条目（RedEye / Attention / Informational 官方
+  直译），本机 segmdl2.ttf cmap 三码位实测在案（2026-11-20）；快照内置
+  字体链无该字形恒替换形（判位置不判字形，生产侧真字形）

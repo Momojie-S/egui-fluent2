@@ -17,6 +17,9 @@
 | `selected_bg` | `#1B3345` | `#DDEBF8` | 选中淡底（accent 叠 panel 的定值） |
 | `border_default` | `#2C2F33` | `#E1E3E6` | 常规描边 |
 | `card_border` | `#1A1B1E` | `#F0F0F0` | 卡描边（官方 CardStrokeColorDefault `#19000000`/`#0F000000` 收敛——dark 暗化方向与 border_default（亮化）相反，两槽不可互用） |
+| `informational` | `#9D9D9D` | `#8A8A8A` | InfoBadge 信息档底（官方 SystemFillColorSolidNeutral 实色直译——中性灰语义位独立，`text_muted` 不同源不冒用，迭代㉕） |
+| `hyperlink_hover` | `#A4A5A6` | `#666666` | 超链接钮 hover 前景（官方 SystemControlPageTextBaseMediumBrush `#99FFFFFF`/`#99000000` over panel_bg 截断收敛实色——官方两级灰化第一级，迭代㉕） |
+| `hyperlink_pressed` | `#77787A` | `#999999` | 超链接钮 pressed 前景（官方 SystemControlHighlightBaseMediumLowBrush `#66FFFFFF`/`#66000000` 同法收敛——第二级灰化，迭代㉕） |
 | `border_focus` | `#3A3D42` | `#C9CDD3` | 按下态描边 |
 | `border_strong` | `#3A3D42` | `#D0D3D8` | 分隔线/缩进线 |
 | `divider` | `#2F3134` | `#F0F0F0` | 分隔线专槽（官方 DividerStrokeColorDefault `#15FFFFFF`/`#0F000000` 收敛——menu_separator 已换轨本槽；与 border_strong 不同源不同值） |

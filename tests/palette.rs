@@ -7,11 +7,11 @@
 use egui::{Color32, Theme};
 use egui_fluent2::{DARK, LIGHT, mix_colors, palette};
 
-/// 深浅两表 45 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
+/// 深浅两表 48 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
 #[test]
 fn token_tables_match_foundations() {
     type Row = (&'static str, Color32, Color32, [u8; 3], [u8; 3]);
-    let rows: [Row; 45] = [
+    let rows: [Row; 48] = [
         (
             "window_bg",
             DARK.window_bg,
@@ -329,6 +329,29 @@ fn token_tables_match_foundations() {
             LIGHT.divider,
             [0x2F, 0x31, 0x34],
             [0xF0, 0xF0, 0xF0],
+        ),
+        // ---- 迭代㉕ 反馈与输入补形态三槽（值逐字 10-info-badge.md 色档表
+        // IB-3 / 20-hyperlink-password.md 色档表 HL-3）----
+        (
+            "informational",
+            DARK.informational,
+            LIGHT.informational,
+            [0x9D, 0x9D, 0x9D],
+            [0x8A, 0x8A, 0x8A],
+        ),
+        (
+            "hyperlink_hover",
+            DARK.hyperlink_hover,
+            LIGHT.hyperlink_hover,
+            [0xA4, 0xA5, 0xA6],
+            [0x66, 0x66, 0x66],
+        ),
+        (
+            "hyperlink_pressed",
+            DARK.hyperlink_pressed,
+            LIGHT.hyperlink_pressed,
+            [0x77, 0x78, 0x7A],
+            [0x99, 0x99, 0x99],
         ),
     ];
     for (name, dark, light, want_dark, want_light) in rows {

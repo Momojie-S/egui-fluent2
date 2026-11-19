@@ -117,6 +117,16 @@ pub struct Palette {
     /// 卡描边（官方 CardStrokeColorDefault `#19000000`/`#0F000000` 收敛——
     /// dark 暗化方向与 border_default（亮化）相反，两槽不可互用）
     pub card_border: Color32,
+    /// InfoBadge 信息档底（官方 SystemFillColorSolidNeutral 实色直译——
+    /// 中性灰语义位独立，text_muted 不同源不冒用，迭代㉕ IB-3）
+    pub informational: Color32,
+    /// 超链接钮 hover 前景（官方 SystemControlPageTextBaseMediumBrush
+    /// `#99FFFFFF`/`#99000000` over panel_bg 截断收敛实色——官方两级灰化
+    /// hover 档，迭代㉕ HL-3）
+    pub hyperlink_hover: Color32,
+    /// 超链接钮 pressed 前景（官方 SystemControlHighlightBaseMediumLowBrush
+    /// `#66FFFFFF`/`#66000000` 同法收敛——第二级灰化，迭代㉕ HL-3）
+    pub hyperlink_pressed: Color32,
     pub faint_bg: Color32,
     pub code_bg: Color32,
 }
@@ -181,6 +191,12 @@ pub const DARK: Palette = Palette {
     card_hover: rgb(0x2F, 0x31, 0x34),
     card_pressed: rgb(0x24, 0x26, 0x29),
     card_border: rgb(0x1A, 0x1B, 0x1E),
+    // 反馈与输入补形态三槽（迭代㉕：InfoBadge informational 档 / HyperlinkButton
+    // 两级灰化 hover·pressed——SystemFillColorSolidNeutral 与 BaseMedium(Low)
+    // 半透明系 over panel_bg 截断收敛实色）
+    informational: rgb(0x9D, 0x9D, 0x9D),
+    hyperlink_hover: rgb(0xA4, 0xA5, 0xA6),
+    hyperlink_pressed: rgb(0x77, 0x78, 0x7A),
     faint_bg: rgb(0x1A, 0x1C, 0x1F),
     code_bg: rgb(0x1A, 0x1C, 0x1F),
 };
@@ -238,6 +254,10 @@ pub const LIGHT: Palette = Palette {
     card_hover: rgb(0xEC, 0xEE, 0xF0),
     card_pressed: rgb(0xE2, 0xE4, 0xE8),
     card_border: rgb(0xF0, 0xF0, 0xF0),
+    // 反馈与输入补形态三槽（同 DARK 注；light 三值均官方盘色/截断收敛直译）
+    informational: rgb(0x8A, 0x8A, 0x8A),
+    hyperlink_hover: rgb(0x66, 0x66, 0x66),
+    hyperlink_pressed: rgb(0x99, 0x99, 0x99),
     faint_bg: rgb(0xF0, 0xF1, 0xF3),
     code_bg: rgb(0xF0, 0xF1, 0xF3),
 };

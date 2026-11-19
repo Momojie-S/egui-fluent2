@@ -106,6 +106,10 @@ pub struct GalleryState {
     pub split_open: bool,
     /// AutoSuggestBox 演示文本（迭代㉒——调用方持权威文本，ASB-1）
     pub asb_text: String,
+    /// 密码框演示文本（迭代㉕——调用方持权威文本，PW-1 家族惯例）
+    pub password: String,
+    /// 密码框显隐持久档（迭代㉕——调用方持权威态，PW-1 释放写回契约载体）
+    pub password_reveal_visible: bool,
 }
 
 impl Default for GalleryState {
@@ -152,6 +156,8 @@ impl Default for GalleryState {
             slider_stepped_value: 50.0,
             split_open: false,
             asb_text: String::new(),
+            password: String::new(),
+            password_reveal_visible: false,
         }
     }
 }
@@ -683,6 +689,52 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
             let _ = crate::flat_text_button(ui, "取消");
         });
     });
+    // InfoBadge 行（迭代㉕）：三形态排（圆点/数字/图标 × 五档抽样）+ 贴附
+    // 实例（右上骑缝）。人验收载体（40-acceptance）：胶囊 vs 正圆保形、
+    // attention（accent 底）与 informational（中性灰底）可辨、两位数不溢出
+    // MaxHeight、贴附骑缝位置手感（徽标半嵌目标角）、深浅切换
+    ui.label("InfoBadge（三形态 + 骑缝贴附）:");
+    ui.horizontal(|ui| {
+        crate::info_badge_dot(ui, crate::BadgeLevel::Attention);
+        crate::info_badge_value(ui, 3, crate::BadgeLevel::Attention);
+        crate::info_badge_value(ui, 12, crate::BadgeLevel::Informational);
+        crate::info_badge_value(ui, 1, crate::BadgeLevel::Success);
+        crate::info_badge_icon(ui, crate::icon::ATTENTION, crate::BadgeLevel::Attention);
+        crate::info_badge_icon(ui, crate::icon::CLOSE, crate::BadgeLevel::Critical);
+        let anchor = ui.button("通知");
+        crate::info_badge_at(
+            ui,
+            anchor.rect,
+            crate::BadgePosition::TopRight,
+            crate::BadgeSpec::Dot(crate::BadgeLevel::Critical),
+        );
+    });
+    // HyperlinkButton 行（迭代㉕）：rest accent 恒下划线 + hover/pressed 两级
+    // 灰化（官方反直觉语义——灰化非禁用，读图核对点）。人验收载体：四态
+    // 换前景不换底、下划线恒显、disabled 弱化、clicked 归调用方（demo 无
+    // url 宿主，点击无动作即语义）
+    ui.label("HyperlinkButton:");
+    ui.horizontal(|ui| {
+        let _ = crate::hyperlink_button(ui, "打开帮助文档");
+        ui.add_enabled_ui(false, |ui| {
+            let _ = crate::hyperlink_button(ui, "禁用链接");
+        });
+    });
+    // PasswordLineEdit 行（迭代㉕）：egui 原生圆点掩码 + 聚焦显隐钮（按住
+    // 临时显明文、释放写回 reveal_visible=false——契约演示载体）。人验收
+    // 载体：掩码圆点形态、按住显隐手感（截图截不出的部分）、空文本聚焦
+    // 也有钮（PW-6）、深浅对比
+    ui.label("PasswordLineEdit:");
+    crate::password_edit(
+        ui,
+        &mut state.password,
+        "输入密码",
+        &mut state.password_reveal_visible,
+    );
+    ui.label(format!(
+        "reveal_visible（调用方持）：{}",
+        state.password_reveal_visible
+    ));
     // caption 独立小节：官方 40×28（dxaml WindowCaptionButton 正源），
     // 三钮贴边排布（allocate_rect 不推进布局光标——x 步进 + 尾部
     // add_space 调用方自推，v0.1.0 坑注口径）；min/max hover 示例值

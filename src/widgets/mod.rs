@@ -13,7 +13,9 @@ mod combo_box;
 mod content_dialog;
 mod drop_down_button;
 mod focus_ring;
+mod hyperlink_button;
 pub(crate) mod indicator;
+mod info_badge;
 mod info_bar;
 mod navigation_view;
 mod number_box;
@@ -58,6 +60,12 @@ pub use content_dialog::{
 };
 pub use drop_down_button::drop_down_button;
 pub use focus_ring::paint_focus_ring;
+pub use hyperlink_button::{HYPERLINK_PADDING, hyperlink_button};
+pub use info_badge::{
+    BADGE_DOT, BADGE_ICON_HEIGHT, BADGE_ICON_MARGIN, BADGE_ICON_PADDING, BADGE_ICON_WIDTH,
+    BADGE_MAX_HEIGHT, BADGE_MIN, BADGE_VALUE_FONT, BADGE_VALUE_MARGIN, BadgeLevel, BadgePosition,
+    BadgeSpec, info_badge_at, info_badge_dot, info_badge_icon, info_badge_value,
+};
 pub use info_bar::{
     INFOBAR_ACTION_WIDTH_BUDGET, INFOBAR_CLOSE_BUTTON_LABEL, INFOBAR_CLOSE_BUTTON_MARGIN,
     INFOBAR_CLOSE_BUTTON_SIZE, INFOBAR_CLOSE_GLYPH_SIZE, INFOBAR_CONTENT_LEFT_PADDING,
@@ -117,7 +125,7 @@ pub use tab_view::{
     TAB_ITEM_PADDING_VERTICAL, TAB_SELECTED_OVERLAP, TAB_SEPARATOR_MARGIN_VERTICAL, TAB_WING_SIZE,
     TabItem, TabWidthMode, tab_view,
 };
-pub use text_edit::{multiline_text_edit, text_edit, text_edit_with_hint};
+pub use text_edit::{multiline_text_edit, password_edit, text_edit, text_edit_with_hint};
 pub use toggle_switch::{
     TOGGLE_SWITCH_ANIM_SECS, TOGGLE_SWITCH_CORNER_RADIUS, TOGGLE_SWITCH_HEIGHT,
     TOGGLE_SWITCH_HIT_HEIGHT, TOGGLE_SWITCH_KEY_SPLINE, TOGGLE_SWITCH_KNOB_PRESSED_WIDTH,
