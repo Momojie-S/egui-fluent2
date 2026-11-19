@@ -83,6 +83,10 @@ pub struct GalleryState {
     pub dialog_open: bool,
     /// ContentDialog 演示结果显示（官方 Closed 回调直译暂存槽）
     pub dialog_result: Option<crate::ContentDialogResult>,
+    /// number_box Hidden 演示行当前值（None 联动/清除/非法回退演示载体）
+    pub number_box_value: Option<f64>,
+    /// number_box Inline 演示行当前值（range+wrap+步进演示载体）
+    pub number_box_inline_value: Option<f64>,
 }
 
 impl Default for GalleryState {
@@ -118,8 +122,36 @@ impl Default for GalleryState {
             nav_selected: vec![0],
             dialog_open: false,
             dialog_result: None,
+            number_box_value: Some(8080.0),
+            number_box_inline_value: Some(1.0),
         }
     }
+}
+
+/// number_box 两档演示行（stage2 装配）。人验收载体（40-acceptance H1/H2）：
+/// Hidden 键入/清空/非法回退 + None 联动；Inline 步进钮点击与长按重复手感
+/// / wrap 环绕 / 深浅对比。
+fn number_box_section(ui: &mut Ui, state: &mut GalleryState) {
+    // Hidden 行：端口数值字段场景（value Some 起步——清空见 None 联动）
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("端口：");
+        let _ = crate::NumberBox::new().range(0.0..=65535.0).show(
+            ui,
+            &mut state.number_box_value,
+            "0–65535",
+        );
+        ui.label(format!("value：{:?}", state.number_box_value));
+    });
+    // Inline 行：步进演示（wrap 开——上端环绕；长按重复 0.4s/0.06s 实机手感）
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("步进（wrap）：");
+        let _ = crate::NumberBox::new()
+            .range(0.0..=10.0)
+            .spin_button_placement(crate::NumberBoxSpinButtonPlacement::Inline)
+            .wrap(true)
+            .show(ui, &mut state.number_box_inline_value, "0–10");
+        ui.label(format!("value：{:?}", state.number_box_inline_value));
+    });
 }
 
 /// 渲染 gallery 全部内容；demo 与测试的唯一 UI 入口。
@@ -484,6 +516,10 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         let _ = crate::caption_button_at(ui, rect, glyph, 10.0, caption_hover, is_close);
     }
     ui.add_space(28.0);
+    // number_box 行（stage2）：两档演示——Hidden 端口字段（键入/清空/非法
+    // 回退/None 联动）+ Inline 步进（点击/长按重复/wrap 环绕）；详见
+    // number_box_section doc
+    number_box_section(ui, state);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项

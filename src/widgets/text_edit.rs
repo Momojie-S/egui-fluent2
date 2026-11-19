@@ -92,22 +92,26 @@ use crate::palette::palette;
 use crate::spec::CORNER_CONTROL;
 
 // ---- 组件专有规格（不进 spec.rs 共享常量，住代码旁——spec.rs 模块纪律）----
+//
+// number_box 迭代（2026-11-18）将下列七常量与两几何 helper 晋升 pub(crate)：
+// number_box.rs `use super::text_edit` 引用非复制（单一真源）；公开 API
+// 面零变化（crate 内可见性，非破坏——20-api 决策 #14）。
 
 /// 框高 32px（官方 `TextControlThemeMinHeight`；install_styles 的 floor 是
 /// interact_size.y 28——`.min_size` 只能抬不能压，32>28 成立）
-const TEXT_BOX_HEIGHT: f32 = 32.0;
+pub(crate) const TEXT_BOX_HEIGHT: f32 = 32.0;
 /// 内边距 x（官方 `TextControlThemePadding` 10,5,6,6 取 10/5 均值口径）
-const TEXT_BOX_MARGIN_X: f32 = 10.0;
+pub(crate) const TEXT_BOX_MARGIN_X: f32 = 10.0;
 /// 内边距 y（同上）
-const TEXT_BOX_MARGIN_Y: f32 = 5.0;
+pub(crate) const TEXT_BOX_MARGIN_Y: f32 = 5.0;
 /// 清除按钮宽 30px（官方 DeleteButton Width=30）
-const CLEAR_BUTTON_WIDTH: f32 = 30.0;
+pub(crate) const CLEAR_BUTTON_WIDTH: f32 = 30.0;
 /// 清除按钮上下右内缩（官方 `TextBoxInnerButtonMargin` 0,4,4,4）
-const CLEAR_BUTTON_INSET_Y: f32 = 4.0;
+pub(crate) const CLEAR_BUTTON_INSET_Y: f32 = 4.0;
 /// 清除按钮字形字号（官方 Clear glyph 尺寸档）
-const CLEAR_BUTTON_GLYPH_SIZE: f32 = 12.0;
+pub(crate) const CLEAR_BUTTON_GLYPH_SIZE: f32 = 12.0;
 /// 聚焦底边下划线厚（官方聚焦厚度 1,1,1,2 底边档）
-const FOCUS_UNDERLINE_HEIGHT: f32 = 2.0;
+pub(crate) const FOCUS_UNDERLINE_HEIGHT: f32 = 2.0;
 
 /// 清除按钮无障碍 label（辅助树与 kittest label 通道查询用；TextEdit 自身
 /// 的 AccessKit 节点无 label——egui 只写 value 与 placeholder，r1-C1 实锤）
@@ -452,8 +456,8 @@ pub fn multiline_text_edit(
 }
 
 /// 内边距：x=10 / y=5；按钮可见时 right 让位 `10+30=40`（Margin 字段 i8，
-/// 规格常量 f32——取整收敛在此）
-fn inner_margin(button_visible: bool) -> Margin {
+/// 规格常量 f32——取整收敛在此；pub(crate) 晋升供 number_box use 引用）
+pub(crate) fn inner_margin(button_visible: bool) -> Margin {
     let x = TEXT_BOX_MARGIN_X as i8;
     let y = TEXT_BOX_MARGIN_Y as i8;
     Margin {
@@ -469,8 +473,9 @@ fn inner_margin(button_visible: bool) -> Margin {
 }
 
 /// 清除按钮几何：框右缘内侧 30px 宽，上下右各缩 [`CLEAR_BUTTON_INSET_Y`]（4）
-/// （官方 DeleteButton Width=30 + `TextBoxInnerButtonMargin` 0,4,4,4 口径）
-fn clear_button_rect(frame_rect: Rect) -> Rect {
+/// （官方 DeleteButton Width=30 + `TextBoxInnerButtonMargin` 0,4,4,4 口径；
+/// pub(crate) 晋升供 number_box use 引用）
+pub(crate) fn clear_button_rect(frame_rect: Rect) -> Rect {
     Rect::from_min_max(
         pos2(
             frame_rect.right() - CLEAR_BUTTON_INSET_Y - CLEAR_BUTTON_WIDTH,

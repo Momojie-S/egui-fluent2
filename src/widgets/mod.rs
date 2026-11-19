@@ -13,6 +13,7 @@ mod focus_ring;
 pub(crate) mod indicator;
 mod info_bar;
 mod navigation_view;
+mod number_box;
 mod popup;
 mod progress;
 mod radio_button;
@@ -59,6 +60,10 @@ pub use navigation_view::{
     NAV_ITEM_MARGIN_HORIZONTAL, NAV_ITEM_MARGIN_VERTICAL, NAV_ITEM_MIN_HEIGHT,
     NAV_ITEM_NO_ICON_COLUMN, NAV_PANE_COMPACT_WIDTH, NAV_PANE_OPEN_WIDTH, NavigationItem,
     navigation_view,
+};
+pub use number_box::{
+    INLINE_MIN_WIDTH, NumberBox, NumberBoxSpinButtonPlacement, SPIN_BUTTON_GLYPH_SIZE,
+    SPIN_BUTTON_MARGIN, SPIN_BUTTON_MIN_WIDTH, SPIN_REPEAT_DELAY, SPIN_REPEAT_RATE, number_box,
 };
 pub use popup::{flyout, menu_flyout, menu_item, menu_item_accelerator, menu_separator};
 pub use progress::{progress_bar, progress_ring};
