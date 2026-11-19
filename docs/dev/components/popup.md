@@ -1,4 +1,4 @@
-# flyout / menu_flyout（含 MenuItem builder / menu_item / menu_item_accelerator / menu_separator）
+# flyout / menu_flyout（含 MenuItem builder / menu_item / menu_item_accelerator / menu_separator / edit_menu_flyout）
 
 ## 用途
 
@@ -6,7 +6,9 @@ flyout：任意内容弹层（轻量非模态，light dismiss——点外部/Esc
 menu_flyout：菜单弹层（点任意处关，项点执行即关）。ComboBox 等下游组件
 踩 flyout 容器。ContentDialog 已独立封装（egui modal 层直建、不走本容器，
 见 content-dialog.md）。menu_item 家族支持图标位 / 勾选标记 / 快捷键 /
-子菜单四能力（[`MenuItem`] builder 全参数化组合）。
+子菜单四能力（[`MenuItem`] builder 全参数化组合）。**编辑动作预设
+`edit_menu_flyout`**（menu_item 家族动作预设封装，非新控件）规格独立
+成页见 [edit-menu.md](edit-menu.md)。
 
 ## 规格
 
@@ -76,6 +78,10 @@ menu_flyout：菜单弹层（点任意处关，项点执行即关）。ComboBox 
   项（text_i/accel_i = 文本/加速键 galley 自然宽）；54 = 沟 8 + padding 22 +
   列距 24；与占位增量无交叉项。含 accelerator 菜单加速键列恒完整且文本列
   不再裁剪；无 accelerator 菜单 Δ=0 公式自门控、基宽档零变化
+- **edit_menu_flyout 按本公式消费**（menu_popup_shell 共壳——同一份
+  `set_width` 公式行与两帧扫描，无独立宽度常量）：预设六项全带
+  accelerator 串 → 非空集恒 accelerator 档；占位档两可：含任一图标行
+  （28）/ SelectAll 独行（0）——区间断言与三档形态见 edit-menu.md
 - 宽度过渡落在不可见首帧（两帧自锁——`set_width` 钉死 = min = max 的防首帧
   翻屏手法保留、钉值随档变）；BOTTOM_START 左锚下宽度向右延展、锚定边不动
 - 子层同款公式（子层自己的两帧扫描；子层行无 accelerator 列 → Δ 恒 0）

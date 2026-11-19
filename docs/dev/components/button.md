@@ -1,17 +1,20 @@
-# filled_button / icon_button / flat_text_button / caption_button_at
+# filled_button / icon_button / flat_text_button / caption_button_at / drop_down_button
 
 ## 用途
 
-按钮家族四钮：`filled_button` 主操作（新建/保存/确认；fill 裸传
+按钮家族五件：`filled_button` 主操作（新建/保存/确认；fill 裸传
 任意底色，danger 填充钮是本库语义扩展）；`icon_button` 行内图标
 操作（工具条、行尾操作，tooltip 必填）；`flat_text_button` 轻量
 次级操作（行内文字命令、对话框次按钮）；`caption_button_at`
-eframe 自绘标题栏的最小化/最大化/关闭钮（绝对坐标命中）。
+eframe 自绘标题栏的最小化/最大化/关闭钮（绝对坐标命中）；
+`drop_down_button` 下拉按钮（文本 + chevron + 点开菜单）。
 
-官方对应面：filled = AccentButtonStyle；flat / icon =
+官方对应面（档位表四档）：filled = AccentButtonStyle；flat / icon =
 SubtleButtonStyle（官方无 IconButton 专属件——icon 是 Subtle +
 图标内容的组合用法）；caption = WindowCaptionButton；
-DefaultButtonStyle（半透明底+描边）本库无对应件（够用即停）。
+**DefaultButtonStyle 档 = `drop_down_button`**（半透明底 + 1px 描边
++ chevron 下拉——官方 DropDownButton 正源即 Default 档，规格独立成
+页见 [drop-down-button.md](drop-down-button.md)）。
 
 ## 规格
 
@@ -47,9 +50,15 @@ DefaultButtonStyle（半透明底+描边）本库无对应件（够用即停）�
   `mix_colors(danger_press, Color32::BLACK,
   CAPTION_PRESSED_MIX)`；不进键盘 tab 序（`Sense::CLICK` 手绘，
   鼠标操作面）；无 disabled 档
-- 键盘（filled/icon/flat）：egui::Button 内建 Tab / Space / Enter；
+- 键盘（filled/icon/flat/drop_down）：egui::Button 内建 Tab / Space / Enter；
   聚焦画 `paint_focus_ring`（Outside）
 - 无 pressed 位移（Fluent 2 官方 Button 无按下位移）
+- **色档总表（四档）**：accent 实底（filled，hover/pressed 走 opacity
+  阶梯、disabled 官方灰）；Subtle 中性淡底（flat/icon——rest 全透明、
+  hover `hover_bg`、pressed `pressed_bg`）；OS 域 caption（无 disabled）；
+  **Default 档四态进 Palette `control_fill_*` 四槽**（drop_down_button
+  专属——rest/hover/pressed/disabled 半透明刷收敛实色 + 1px 描边三态
+  钉值，家族唯一带描边成员；详见 drop-down-button.md 色档表）
 
 ## 使用的 token 与常量
 
@@ -138,8 +147,12 @@ token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
   （IsTabStop False）；nav 汉堡钮/chevron 口径同源。a11y label 通道
   空（读屏不念钮名）——设计未定义 label 参数（20-api 保面裁定），
   语义命名归独立 API 迭代
-- **DefaultButtonStyle 无对应件**：官方普通钮（半透明底+描边）本库
-  不补——消费场景被 egui 原生 `ui.button` 顶替，够用即停
+- **DefaultButtonStyle 档 = drop_down_button**：官方普通钮（半透明底
+  +描边）由下拉按钮补全（官方 DropDownButton 正源即 Default 档）——
+  描边手法是「scope 三态钉值」非家族 fill-only 的 `suppress_carrier_
+  stroke` 压制（两手法勿混淆，见 drop-down-button.md 坑注）；本页其余
+  四钮维持 fill-only（官方 Subtle rest 描边全透明、hover 现描边的
+  偏离随旧条留档不变）
 
 ## 验收标准
 

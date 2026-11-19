@@ -23,6 +23,10 @@
 | `accent` | `#0078D4` | `#005FB8` | Win11 系统强调蓝（accent 系钉官方默认盘观察值，不随用户系统强调色——运行时读系统强调色超 egui 能力边界，坑注留档） |
 | `accent_fg` | `#FFFFFF` | `#FFFFFF` | accent 底反白文字 |
 | `accent_disabled_bg` | `#404244` | `#C8C8C8` | accent disabled 档（官方 AccentFillColorDisabledBrush 静态灰 `#28FFFFFF`/`#37000000` over panel_bg 按 mix_colors 截断语义收敛实色；dark B 通道 68.667 截断 68、round 参考 #404245 不取，light 恰 200.0——disabled 换系申报：官方灰无 accent 色相，现役褪色蓝观感身份变化） |
+| `control_fill_default` | `#2A2C2F` | `#FFFFFF` | 控件 DefaultButtonStyle 档 rest 底（官方 ControlFillColorDefaultBrush 半透明刷 over panel_bg 线性实算收敛实色——drop_down_button 消费，button 家族第四档；light rest 官方即纯白，形态由 1px 描边承担） |
+| `control_fill_hover` | `#303134` | `#FCFCFC` | Default 档 hover 底（官方 ControlFillColorSecondaryBrush 同法实算） |
+| `control_fill_pressed` | `#242629` | `#FDFDFD` | Default 档 pressed 底（官方 ControlFillColorTertiaryBrush 同法实算） |
+| `control_fill_disabled` | `#27292C` | `#FDFDFD` | Default 档 disabled 底（官方 ControlFillColorDisabledBrush 同法实算；light 与 pressed 同值收敛——半透明刷在白底固有限度） |
 | `success` | `#6CCB5F` | `#0F7B0F` | 成功（官方 SystemFillColorSuccess 盘色——info-bar 迭代由 GitHub 系值升级对齐） |
 | `warning` | `#FCE100` | `#9D5D00` | 警告（官方 SystemFillColorCaution 盘色——同上升级） |
 | `danger` | `#FF99A4` | `#C42B1C` | 错误/删除（官方 SystemFillColorCritical 盘色——同上升级） |

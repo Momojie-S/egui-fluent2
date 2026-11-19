@@ -865,7 +865,7 @@ fn icon_item_renders_and_aligns() {
     assert_eq!(h.state().content_w, 124.0, "Icon 档容器 124");
 }
 
-/// 子菜单 + 图标组合：带图标的子菜单行开链正常（快照 menu-dark-submenu-icon）。
+/// 子菜单 + 图标组合：带图标的子菜单行开链正常（形态归读图）。
 #[test]
 fn submenu_with_icon_row() {
     let mut harness = opened(MiVariant::SubmenuIcon);

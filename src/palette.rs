@@ -41,6 +41,17 @@ pub struct Palette {
     /// 迭代㉑决策 #3）。dark `#404244`（B 通道 68.667 截断 68，round 参考
     /// #404245 不取）/ light `#C8C8C8`（恰 200.0 两口径同值）
     pub accent_disabled_bg: Color32,
+    /// 控件 DefaultButtonStyle 档 rest 底（官方 `ControlFillColorDefaultBrush`
+    /// 半透明刷 over panel_bg 线性实算收敛实色，两遍验算在案——button 家族
+    /// 第四档承载，迭代㉓ DD-1；light rest 官方即纯白 `#FFFFFF`，形态由 1px
+    /// 描边承担）
+    pub control_fill_default: Color32,
+    /// Default 档 hover 底（官方 ControlFillColorSecondaryBrush 同法实算）
+    pub control_fill_hover: Color32,
+    /// Default 档 pressed 底（官方 ControlFillColorTertiaryBrush 同法实算）
+    pub control_fill_pressed: Color32,
+    /// Default 档 disabled 底（官方 ControlFillColorDisabledBrush 同法实算）
+    pub control_fill_disabled: Color32,
     /// 开关 Off 底（官方 ControlAltFillColorSecondary 半透明值 over panel_bg
     /// 线性实算收敛实色，info_bg 先例同法）
     pub toggle_off_bg: Color32,
@@ -114,6 +125,13 @@ pub const DARK: Palette = Palette {
     accent_fg: rgb(0xFF, 0xFF, 0xFF),
     on_accent_fg: rgb(0x00, 0x00, 0x00),
     accent_disabled_bg: rgb(0x40, 0x42, 0x44),
+    // DropDownButton DefaultButtonStyle 档四态（ControlFill 系半透明刷 over
+    // panel_bg 线性实算收敛实色——迭代㉓ DD-1；官方资源映射 ControlFillColor
+    // Default/Secondary/Tertiary/Disabled 直译）
+    control_fill_default: rgb(0x2A, 0x2C, 0x2F),
+    control_fill_hover: rgb(0x30, 0x31, 0x34),
+    control_fill_pressed: rgb(0x24, 0x26, 0x29),
+    control_fill_disabled: rgb(0x27, 0x29, 0x2C),
     toggle_off_bg: rgb(0x1A, 0x1C, 0x1F),
     toggle_off_hover_bg: rgb(0x27, 0x29, 0x2C),
     toggle_off_pressed_bg: rgb(0x2D, 0x2F, 0x32),
@@ -159,6 +177,12 @@ pub const LIGHT: Palette = Palette {
     accent_fg: rgb(0xFF, 0xFF, 0xFF),
     on_accent_fg: rgb(0xFF, 0xFF, 0xFF),
     accent_disabled_bg: rgb(0xC8, 0xC8, 0xC8),
+    // Default 档四态（同 DARK 注；light 半透明刷在白底上收敛——hover/pressed/
+    // disabled 三态差异 ≤2 阶，固有限度坑注随组件页）
+    control_fill_default: rgb(0xFF, 0xFF, 0xFF),
+    control_fill_hover: rgb(0xFC, 0xFC, 0xFC),
+    control_fill_pressed: rgb(0xFD, 0xFD, 0xFD),
+    control_fill_disabled: rgb(0xFD, 0xFD, 0xFD),
     toggle_off_bg: rgb(0xF9, 0xF9, 0xF9),
     toggle_off_hover_bg: rgb(0xF0, 0xF0, 0xF0),
     toggle_off_pressed_bg: rgb(0xE7, 0xE7, 0xE7),

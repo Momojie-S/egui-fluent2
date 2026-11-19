@@ -41,6 +41,10 @@ pub mod icon {
     /// ExpanderChevronUpGlyph 直译——勿与相邻码位 E70F（EDIT，本库现役）
     /// 混引，r1-M3）
     pub const CHEVRON_UP: char = '\u{E70E}';
+    /// 下 chevron 小箭头（消费位：DropDownButton 下拉箭头；官方
+    /// ChevronDownSmall E96E 直译——勿与 E70D（CHEVRON_DOWN，ComboBox 箭头
+    /// 另一字形）混用；SplitButton 同码位（双迭代共用常量））
+    pub const CHEVRON_DOWN_SMALL: char = '\u{E96E}';
     /// 关闭 ✕（弹窗）
     pub const CLOSE: char = '\u{E711}';
     /// 清除 ✕（文本框内清除按钮，Segoe Fluent Icons 名 Clear）
@@ -71,6 +75,19 @@ pub mod icon {
     /// 导航汉堡钮（消费位：NavigationView 汉堡钮；官方
     /// GlobalNavigationButton fallback 字形直译）
     pub const NAV_MENU: char = '\u{E700}';
+    /// 剪切（消费位：EditMenu 编辑动作预设；官方 StandardUICommand Cut
+    /// 预设 Symbol 直译）
+    pub const CUT: char = '\u{E8C6}';
+    /// 复制（消费位：EditMenu 编辑动作预设；官方 StandardUICommand Copy）
+    pub const COPY: char = '\u{E8C8}';
+    /// 粘贴（消费位：EditMenu 编辑动作预设；官方 StandardUICommand Paste）
+    pub const PASTE: char = '\u{E77F}';
+    /// 撤销（消费位：EditMenu 编辑动作预设；官方 StandardUICommand Undo）
+    pub const UNDO: char = '\u{E7A7}';
+    /// 重做（消费位：EditMenu 编辑动作预设；官方 StandardUICommand Redo。
+    /// SelectAll 预设 E8B3 **禁加**——官方 TextCommandBarFlyout 特例显式抹
+    /// 图标（IconSource(nullptr)），无消费位）
+    pub const REDO: char = '\u{E7A6}';
 }
 
 /// MDL2 图标 → RichText（Proportional 族；图标一律经此构造，禁止放进命名字体族）

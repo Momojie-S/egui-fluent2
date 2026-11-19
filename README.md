@@ -45,7 +45,7 @@ let p = palette(ctx.theme());
 
 | 函数 | 说明 |
 |---|---|
-| `filled_button` / `icon_button` / `flat_text_button` / `caption_button_at` | 按钮家族四钮：主操作实底钮（色档公式吃传入 fill）、26×26 图标钮（tooltip 兼 a11y label）、扁平文字钮、标题栏钮（绝对坐标、close 红底反白）（Fluent 状态档） |
+| `filled_button` / `icon_button` / `flat_text_button` / `caption_button_at` / `drop_down_button` | 按钮家族五件：主操作实底钮（色档公式吃传入 fill）、26×26 图标钮（tooltip 兼 a11y label）、扁平文字钮、标题栏钮（绝对坐标、close 红底反白）、下拉按钮（DefaultButtonStyle 档：半透明底 + 1px 描边 + chevron，点击开菜单调用方编排）（Fluent 状态档） |
 | `check_box` | 两态复选框：整行命中、键盘可切、矢量对勾（Fluent 状态档） |
 | `radio_selected` / `radio_value` | 单选钮：bool 与枚举两入口，互斥语义（Fluent 状态档） |
 | `text_edit` / `text_edit_with_hint` / `multiline_text_edit` | 文本框：单行（32px 高、聚焦下划线、清除按钮）与多行（高度自适应+封顶滚动、高度动画、Enter 换行）两形态（Fluent 状态档） |
@@ -53,6 +53,7 @@ let p = palette(ctx.theme());
 | `number_box`（+ `NumberBox` builder） | 数字输入框：`Option<f64>` 无值语义（清空/步进无效/清除即 None）、范围 clamp + 环绕开关、↑↓/PageUp/PageDown 步进、Inline 双钮长按重复、清除钮（Fluent 规格） |
 | `progress_bar` / `progress_ring` | 进度指示：3px 条 + 1px 背轨、32px 环、确定性/不确定动画（Fluent 规格） |
 | `flyout` / `menu_flyout`（+ `MenuItem` builder / `menu_item` 族） | 弹层基建：flyout 容器与菜单弹层、light dismiss、Fluent 预设；菜单项四能力（图标位 / 勾选标记 / 快捷键 / 子菜单 400ms 编排）builder 全参数化组合、占位对齐与容器宽自适应 |
+| `edit_menu_flyout`（+ `EditAction` / `EditMenuState`） | 编辑动作菜单预设：剪切/复制/粘贴/撤销/重做/全选右键菜单、条件矩阵库内判（只读/选区/文本/撤销栈）、动作信号面返回、执行权归调用方、光标点锚（Fluent EditMenu 语义直译） |
 | `tooltip` / `tooltip_bottom` | 悬停/键盘聚焦提示：Fluent 弹层档（4 圆角 + 320 最大宽 + 0.083s 淡入）、上下两方向档自动翻面、时序/单例白得 egui 链、无障碍显式保全、无 Esc 关闭（Fluent 规格） |
 | `combo_box`（+ `combo_item`） | 下拉选择：32px 按钮 + 菜单弹层、淡底选中档 + accent pill、键盘导航（Fluent 规格） |
 | `info_bar`（+ `InfoBarSeverity`） | 信息条：四档严重级别横幅、彩色图标盘 + 反色字形、可选动作钮、关闭钮（Fluent 规格） |

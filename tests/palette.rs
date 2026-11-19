@@ -7,11 +7,11 @@
 use egui::{Color32, Theme};
 use egui_fluent2::{DARK, LIGHT, mix_colors, palette};
 
-/// 深浅两表 36 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
+/// 深浅两表 40 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
 #[test]
 fn token_tables_match_foundations() {
     type Row = (&'static str, Color32, Color32, [u8; 3], [u8; 3]);
-    let rows: [Row; 36] = [
+    let rows: [Row; 40] = [
         (
             "window_bg",
             DARK.window_bg,
@@ -130,6 +130,34 @@ fn token_tables_match_foundations() {
             LIGHT.accent_disabled_bg,
             [0x40, 0x42, 0x44],
             [0xC8, 0xC8, 0xC8],
+        ),
+        (
+            "control_fill_default",
+            DARK.control_fill_default,
+            LIGHT.control_fill_default,
+            [0x2A, 0x2C, 0x2F],
+            [0xFF, 0xFF, 0xFF],
+        ),
+        (
+            "control_fill_hover",
+            DARK.control_fill_hover,
+            LIGHT.control_fill_hover,
+            [0x30, 0x31, 0x34],
+            [0xFC, 0xFC, 0xFC],
+        ),
+        (
+            "control_fill_pressed",
+            DARK.control_fill_pressed,
+            LIGHT.control_fill_pressed,
+            [0x24, 0x26, 0x29],
+            [0xFD, 0xFD, 0xFD],
+        ),
+        (
+            "control_fill_disabled",
+            DARK.control_fill_disabled,
+            LIGHT.control_fill_disabled,
+            [0x27, 0x29, 0x2C],
+            [0xFD, 0xFD, 0xFD],
         ),
         (
             "toggle_off_bg",

@@ -9,6 +9,7 @@ mod button;
 mod check_box;
 mod combo_box;
 mod content_dialog;
+mod drop_down_button;
 mod focus_ring;
 pub(crate) mod indicator;
 mod info_bar;
@@ -45,6 +46,7 @@ pub use content_dialog::{
     CONTENT_DIALOG_SMOKE, CONTENT_DIALOG_TITLE_SPACE_BELOW, ContentDialog, ContentDialogButton,
     ContentDialogResult, content_dialog,
 };
+pub use drop_down_button::drop_down_button;
 pub use focus_ring::paint_focus_ring;
 pub use info_bar::{
     INFOBAR_ACTION_WIDTH_BUDGET, INFOBAR_CLOSE_BUTTON_LABEL, INFOBAR_CLOSE_BUTTON_MARGIN,
@@ -66,7 +68,10 @@ pub use number_box::{
     INLINE_MIN_WIDTH, NumberBox, NumberBoxSpinButtonPlacement, SPIN_BUTTON_GLYPH_SIZE,
     SPIN_BUTTON_MARGIN, SPIN_BUTTON_MIN_WIDTH, SPIN_REPEAT_DELAY, SPIN_REPEAT_RATE, number_box,
 };
-pub use popup::{MenuItem, flyout, menu_flyout, menu_item, menu_item_accelerator, menu_separator};
+pub use popup::{
+    EditAction, EditMenuState, MenuItem, edit_menu_flyout, flyout, menu_flyout, menu_item,
+    menu_item_accelerator, menu_separator,
+};
 pub use progress::{progress_bar, progress_ring};
 pub use radio_button::{radio_selected, radio_value};
 pub use setting_card::{

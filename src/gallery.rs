@@ -51,6 +51,13 @@ pub struct GalleryState {
     pub menu_open: bool,
     /// menu 勾选项演示持态（迭代⑳——MenuItem .checked 翻转态实机）
     pub menu_checked: bool,
+    /// DropDownButton 演示层开关（迭代㉓——调用方持态，DD-3 编排契约）
+    pub drop_down_open: bool,
+    /// EditMenu 演示层开关（迭代㉓——调用方持态，EM-6 右键探针置位）
+    pub edit_menu_open: bool,
+    /// EditMenu 演示最近动作显示（迭代㉓——信号面实机载体；执行权归调用方，
+    /// demo 以显示行代执行通道）
+    pub edit_menu_last_action: Option<crate::EditAction>,
     /// InfoBar 演示层开关（调用方持态——官方 IsOpen 直译；默认 false 与官方
     /// IsOpen 默认一致）
     pub infobar_open: bool,
@@ -113,6 +120,9 @@ impl Default for GalleryState {
             flyout_open: false,
             menu_open: false,
             menu_checked: false,
+            drop_down_open: false,
+            edit_menu_open: false,
+            edit_menu_last_action: None,
             infobar_open: false,
             infobar_severity: InfoBarSeverity::default(),
             expander_open: false,
@@ -323,6 +333,49 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
             crate::menu_item(ui, "动作丁（禁用）");
         });
     });
+    // DropDownButton 行（迭代㉓）：本体 + 菜单编排调用方拼（DD-3——clicked()
+    // 语义照传、open 调用方持、menu_flyout 现役契约）。人验收载体：Default
+    // 档四态形态（rest/hover/pressed/disabled 底色档差、chevron 弱一档、
+    // 1px 描边）、总高 32、开层手感（菜单贴底）
+    let ddb_resp = crate::drop_down_button(ui, "更多操作");
+    if ddb_resp.clicked() {
+        state.drop_down_open = !state.drop_down_open;
+    }
+    let _ = crate::menu_flyout(ui, &ddb_resp, &mut state.drop_down_open, |ui| {
+        crate::menu_item_accelerator(ui, "重命名", "F2");
+        crate::menu_item(ui, "删除");
+        crate::menu_separator(ui);
+        crate::menu_item_accelerator(ui, "属性", "Alt+Enter");
+    });
+    // EditMenu 行（迭代㉓）：text_edit 右键探针 + 编辑动作预设（EM-6 挂接
+    // 通道——官方 ContextFlyout 默认装配对位；执行权全归调用方，demo 以
+    // 显示行代执行通道）。人验收载体：右键弹层手感（光标点锚）、矩阵裁剪
+    // 实机（演示态 = 内建栈默认四项：Undo/Redo egui 内建栈不可外触发恒隐）
+    let edit_anchor = crate::text_edit(ui, &mut state.text);
+    if edit_anchor.secondary_clicked() {
+        state.edit_menu_open = true;
+    }
+    // 真实调用方应从编辑器状态合成（选区/剪贴板可粘性——本库 text_edit 不
+    // 透出选区通道，坑注随组件页）；demo 用演示态展示裁剪行为
+    let edit_demo_state = crate::EditMenuState {
+        read_only: false,
+        has_selection: true,
+        text_non_empty: !state.text.is_empty(),
+        ..crate::EditMenuState::default()
+    };
+    if let Some(action) = crate::edit_menu_flyout(
+        ui,
+        &edit_anchor,
+        &mut state.edit_menu_open,
+        &edit_demo_state,
+    ) {
+        state.edit_menu_last_action = Some(action);
+    }
+    if let Some(action) = state.edit_menu_last_action {
+        ui.label(format!(
+            "EditMenu 最近动作：{action:?}（执行权归调用方示例）"
+        ));
+    }
     // SettingCard 行：四构造（决策 16——静态卡/可点击卡/无 desc 卡/可点击无
     // Content 卡）+ 卡片组间距 4（官方样例 StackPanel Spacing 直译——数值归
     // 组件页规格记录，不进常量）。人验收载体：四构造形态/悬停按下反馈/点击

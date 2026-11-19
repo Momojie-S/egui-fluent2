@@ -341,8 +341,9 @@ pub fn caption_button_at(
 }
 
 /// 上一帧响应的 hover/pressed（真实 id 预读——content_dialog 迭代⑯手法：
-/// fill 须在 add 前算好，1 帧延迟由淡入过渡抹平）
-fn prev_pointer_state(ctx: &Context, id: Id) -> (bool, bool) {
+/// fill 须在 add 前算好，1 帧延迟由淡入过渡抹平）。pub(crate)：家族共享
+/// （drop_down_button 同款 1 帧预读）
+pub(crate) fn prev_pointer_state(ctx: &Context, id: Id) -> (bool, bool) {
     let prev = ctx.read_response(id);
     (
         prev.as_ref().is_some_and(|r| r.hovered()),
@@ -361,8 +362,9 @@ fn suppress_carrier_stroke(ui: &mut Ui) {
 }
 
 /// hover 淡入因子（rest 0 → hover/pressed 1，0.083s；动画期框架自驱动
-/// repaint——快照经足步推进收敛终态）
-fn hover_fade_factor(ctx: &Context, id: Id, active: bool) -> f32 {
+/// repaint——快照经足步推进收敛终态）。pub(crate)：家族共享（drop_down_button
+/// 同 SALT/同时长/同 0-1 目标）
+pub(crate) fn hover_fade_factor(ctx: &Context, id: Id, active: bool) -> f32 {
     ctx.animate_value_with_time(
         id.with(HOVER_ANIM_ID_SALT),
         if active { 1.0 } else { 0.0 },

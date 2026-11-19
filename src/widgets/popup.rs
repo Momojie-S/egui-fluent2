@@ -65,8 +65,8 @@
 use std::time::Duration;
 
 use egui::{
-    Align, Color32, Context, CornerRadius, Frame, Id, Key, Layout, Margin, Popup,
-    PopupCloseBehavior, PopupKind, Rect, RectAlign, Response, Role, Sense, Stroke, TextStyle,
+    Align, Color32, Context, CornerRadius, Frame, Id, Key, Layout, Margin, Popup, PopupAnchor,
+    PopupCloseBehavior, PopupKind, Pos2, Rect, RectAlign, Response, Role, Sense, Stroke, TextStyle,
     TextWrapMode, Ui, WidgetInfo, WidgetText, containers::menu::MenuState, pos2, vec2,
 };
 
@@ -322,8 +322,8 @@ pub fn flyout<R>(
         .frame(frame)
         .show(|ui| {
             // 内容最小宽 = 官方 presenter MinWidth（官方 96 为总宽含 padding，
-            // 封装施加在内容层，实际总宽 ≥128）；无 justify 无整行 allocate，
-            // min_width 自锁稳定
+            // 封装施加在内容层，实际总宽 ≥130 = 96 + padding 32 + stroke 2）；
+            // 无 justify 无整行 allocate，min_width 自锁稳定
             ui.set_min_width(FLYOUT_MIN_WIDTH);
             add_contents(ui)
         })
@@ -341,7 +341,6 @@ pub fn menu_flyout<R>(
     add_contents: impl FnOnce(&mut Ui) -> R,
 ) -> Option<R> {
     let ctx = ui.ctx().clone();
-    let p = palette(ui.ctx().theme());
     let popup_id = anchor.id.with("menu_flyout");
     // 两帧自锁应用值（上帧扫描）：容器宽与 close_behavior 档均次帧起生效——
     // 首帧（sizing pass 不可见）按基宽收集档位与 Δ，首个可见帧即终态
@@ -357,39 +356,60 @@ pub fn menu_flyout<R>(
     };
     let was_open_last_frame = ctx.read_response(popup_id).is_some();
 
-    let frame = popup_frame(p, MENU_PRESENTER_PADDING);
     // 显式构造（不走 Popup::menu：其 menu_style 注入污染内容 Style——模块坑注）；
     // 布局显式钉 top_down 非 justified（item 固定宽与布局解耦，首帧不顶满），
     // Menu kind 同时接管层内方向键导航与 Escape 消费（egui 内建）
-    let result = Popup::from_response(anchor)
-        .id(popup_id)
-        .open_bool(open)
-        .kind(PopupKind::Menu)
-        .close_behavior(close_behavior)
-        .layout(Layout::top_down(Align::LEFT))
-        .gap(POPUP_GAP)
+    let result = menu_popup_shell(
+        ui,
+        Popup::from_response(anchor)
+            .id(popup_id)
+            .open_bool(open)
+            .kind(PopupKind::Menu)
+            .close_behavior(close_behavior)
+            .layout(Layout::top_down(Align::LEFT))
+            .gap(POPUP_GAP),
+        add_contents,
+    );
+
+    // 链收尾编排（Q14 几何路由 + Escape 逐层仲裁）——仅链含子菜单行接管
+    if applied.has_submenu {
+        menu_chain_close_orchestration(&ctx, popup_id, open, was_open_last_frame);
+    }
+    result
+}
+
+/// menu 弹层壳（[`menu_flyout`] / [`edit_menu_flyout`] 共用）：Fluent frame
+/// 壳、Menu kind、容器宽公式 = 基宽 96 + 占位增量 + Δ（Q11 两帧自锁——宽度
+/// 过渡落在不可见首帧，用户无感；项距全由 item margin 上下 2+2 承担，勿叠
+/// egui 默认 8px 项距）与链根登记。调用方预构造 Popup（id / open 通道 /
+/// anchor 定位 / close_behavior / 布局 / gap 各自定），壳补 frame 与扫描。
+/// 宽度模型真源在本组件（popup.md 宽度模型节）——消费方按公式共享本行代码，
+/// 无独立常量（EM-9）。
+fn menu_popup_shell<R>(
+    ui: &mut Ui,
+    popup: Popup<'_>,
+    add_contents: impl FnOnce(&mut Ui) -> R,
+) -> Option<R> {
+    let ctx = ui.ctx().clone();
+    let frame = popup_frame(palette(ui.ctx().theme()), MENU_PRESENTER_PADDING);
+    popup
         .frame(frame)
         .show(|ui| {
             let layer_id = ui.layer_id().id;
             // 链根登记（本层即链根——子层豁免位/Escape 位写回此键）
             ctx.data_mut(|d| d.insert_temp(layer_id.with("menu_chain_root"), layer_id));
             // 容器固定宽 = min = max（窄条稳定；BOTTOM_START 左锚下宽度向右
-            // 延展、锚定边不动）= 基宽 96 + 占位增量 + Δ（Q11——宽度过渡落在
-            // 不可见首帧，用户无感）；项距全由 item margin 上下 2+2 承担，
-            // 勿叠 egui 默认 8px 项距
+            // 延展、锚定边不动）= 基宽 96 + 占位增量 + Δ（Q11——上帧扫描值，
+            // 首帧按基宽收集、次帧起终态）；项距归零
+            let applied = scan_applied_load(&ctx, layer_id).unwrap_or_default();
             ui.set_width(FLYOUT_MIN_WIDTH + placeholder_band(applied) + accelerator_delta(applied));
             ui.spacing_mut().item_spacing.y = 0.0;
             scan_current_reset(&ctx, layer_id);
             let r = add_contents(ui);
             scan_applied_store(&ctx, layer_id, scan_current_take(&ctx, layer_id));
             r
-        });
-
-    // 链收尾编排（Q14 几何路由 + Escape 逐层仲裁）——仅链含子菜单行接管
-    if applied.has_submenu {
-        menu_chain_close_orchestration(&ctx, popup_id, open, was_open_last_frame);
-    }
-    result.map(|response| response.inner)
+        })
+        .map(|response| response.inner)
 }
 
 /// 菜单项：整行命中，hover/pressed Fluent 档；`clicked()` 为动作判定，
@@ -1082,6 +1102,228 @@ pub fn menu_separator(ui: &mut Ui) -> Response {
     }
     ui.add_space(1.0);
     response
+}
+
+// ---- EditMenu 编辑动作预设（menu 家族动作预设封装，非新控件——EM-1）----
+
+/// EditMenu 六动作信号（EM-2）：**执行权全归调用方**——Copy 调用方拿选区
+/// 自走 `ctx.copy_text`；Cut = 复制 + 删除两步；Paste 调用方自取剪贴板通道
+/// （egui 无面板级「读剪贴板写进指定 String」通道）；Undo/Redo 调用方自持
+/// 历史栈（egui 内建 undo 是光标状态栈、无外部触发通道）。库内不做任何
+/// 剪贴板/文本变更。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EditAction {
+    Cut,
+    Copy,
+    Paste,
+    Undo,
+    Redo,
+    SelectAll,
+}
+
+/// EditMenu 条件矩阵状态入参（EM-3）：调用方合成（按目标编辑器的真实状态），
+/// 库内按官方 TextBox 矩阵裁剪动作集——Cut=非只读 ∧ 有选区 / Copy=有选区
+///（只读也出）/ Paste=非只读 ∧ can_paste / Undo=非只读 ∧ can_undo /
+/// Redo=非只读 ∧ can_redo / SelectAll=文本非空。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EditMenuState {
+    /// 目标只读（TextBlock 语义——只读门遮蔽 Cut/Paste/Undo/Redo，
+    /// Copy/SelectAll 保留）
+    pub read_only: bool,
+    /// 有选区（Cut/Copy 的出现条件）
+    pub has_selection: bool,
+    /// 文本非空（SelectAll 的出现条件）
+    pub text_non_empty: bool,
+    /// 可撤销（非只读才出；egui 内建 undo 栈不可外触发——调用方自持历史栈
+    /// 时置位，默认 false）
+    pub can_undo: bool,
+    /// 可重做（同上，默认 false）
+    pub can_redo: bool,
+    /// 可粘贴（非只读才出；egui 无剪贴板内容直查通道——调用方供，默认 true）
+    pub can_paste: bool,
+}
+
+impl Default for EditMenuState {
+    /// 默认 = 空编辑态：非只读、无选区、文本空、不可撤销重做、可粘贴
+    ///（can_paste 默认 true；全 false 构造才得零可用项——空集不弹层需
+    /// 显式 `can_paste: false`）
+    fn default() -> Self {
+        Self {
+            read_only: false,
+            has_selection: false,
+            text_non_empty: false,
+            can_undo: false,
+            can_redo: false,
+            can_paste: true,
+        }
+    }
+}
+
+/// Fluent EditMenu（文本编辑动作菜单预设，qfw EditMenu 菜单形态直译——官方
+/// TextCommandBarFlyout 按钮集状态机的语义直译面）：条件矩阵库内判（EM-3）、
+/// 六动作信号面返回（EM-2）、执行权全归调用方。**不是新控件**——menu_item
+/// 家族（图标位 + accelerator 能力）上的动作预设封装。
+///
+/// # 挂接（EM-6——调用方在锚件上自探右键后调本函数）
+///
+/// ```text
+/// let resp = text_edit(ui, &mut text);
+/// if resp.secondary_clicked() { *open = true; }
+/// if *open {
+///     if let Some(action) = edit_menu_flyout(ui, &resp, open, &state) {
+///         match action { /* 调用方执行：Copy→ctx.copy_text(sel)；Cut=复制+删除；… */ }
+///     }
+/// }
+/// ```
+///
+/// # 行为
+///
+/// - 条目顺序照官方预设序：Cut / Copy / Paste / Undo / Redo / Select All
+///   （PrimaryCommands 桌面档序；无分隔线两源直排）；图标与 accelerator 串
+///   随预设（SelectAll 无图标——官方 IconSource(nullptr) 特例）
+/// - **零可用项不弹层**（官方 Opened 自关语义直译）：矩阵裁剪后空集时函数
+///   返回 None 且顺带关 `open`
+/// - 点击动作后层关（[`menu_flyout`] 现役 CloseOnClick 契约；预设无子菜单行）
+/// - 返回 `None` 的三种情形：open=false / 空集（顺带关 open）/ 本帧未点击
+///   动作（含关闭当帧——弹层仍渲染一帧但不再命中新点击）
+/// - **锚定**（EM-7 光标点锚探针优先，逐边沿语义——每次重开重捕获）：
+///   open false→true 边沿帧捕获 pointer 悬停位、经 `PopupAnchor::Position`
+///   锚光标点（弹层左上角贴光标——官方右键 BottomEdgeAlignedLeft 于光标处
+///   的对位）；指针不可达（键盘触发等）退锚控件贴底 + 坑注申报
+/// - **容器宽库内自适应**（EM-9）：消费 [`menu_flyout`] 同一动态宽度模型
+///   （基宽 96 + 占位档增量 + Δ = max(0, 54 + max_i(text_i + accel_i) − 96)
+///   ——六预设项全带 accelerator 串，非空集恒 accelerator 档），调用方无
+///   宽度参数、无独立常量
+///
+/// # 坑注
+///
+/// - egui 内建 undo 栈不可外触发——can_undo/can_redo 默认 false 时两项恒隐；
+///   调用方自持历史栈时置位出项、动作自执行
+/// - can_paste 调用方供（egui 无剪贴板内容直查通道，探针后不可库内代判）
+/// - 本库 [`crate::text_edit`] 返回 Response 不透出选区通道（egui
+///   TextEditOutput.cursor_range 被封装吞掉）——消费方需真实选区合成
+///   `has_selection` / 取选区文本执行 Copy 时，用 egui 裸 `TextEdit::show`
+///   的 `TextEditOutput` 或扩展本库封装
+pub fn edit_menu_flyout(
+    ui: &mut Ui,
+    anchor: &Response,
+    open: &mut bool,
+    state: &EditMenuState,
+) -> Option<EditAction> {
+    let ctx = ui.ctx().clone();
+    let popup_id = anchor.id.with("edit_menu_flyout");
+    // 光标点锚探针（EM-7 逐边沿语义）：open false→true 边沿帧捕获 pointer
+    // 悬停位，经 PopupAnchor::Position（zero-size 锚 rect）锚光标点；不可达
+    //（None——无指针入场）退控件锚贴底（from_response 默认 BOTTOM_START）。
+    // 边沿判定读**上帧弹层层态**（`read_response`——menu_flyout 的
+    // was_open_last_frame 同通道）：上帧层不存在 && 本帧 open = 新开边沿 →
+    // 重捕获。不用 open 布尔桩（impl-r1 I1 教训）：门控调用形态（调用方
+    // `if *open { flyout(...) }`）下关闭后函数不再被调用、桩永远停在 true，
+    // 此后重开永不满足边沿条件、永久锚回首次点击位；层态是地面真值，对
+    // 门控/无门控两种调用形态都成立。cursor 桩捕获即覆盖（残留无害）
+    let cursor_key = anchor.id.with("edit_menu_cursor");
+    let was_open_last_frame = ctx.read_response(popup_id).is_some();
+    if *open && !was_open_last_frame {
+        let pos = ctx.pointer_hover_pos();
+        ctx.data_mut(|d| d.insert_temp(cursor_key, pos));
+    }
+    let cursor_pos = ctx
+        .data(|d| d.get_temp::<Option<Pos2>>(cursor_key))
+        .flatten();
+
+    if !*open {
+        return None;
+    }
+    // 条件矩阵（EM-3——官方 GetTextBoxButtonsToAdd 判定直译）
+    let cut = !state.read_only && state.has_selection;
+    let copy = state.has_selection;
+    let paste = !state.read_only && state.can_paste;
+    let undo = !state.read_only && state.can_undo;
+    let redo = !state.read_only && state.can_redo;
+    let select_all = state.text_non_empty;
+    // 零可用项不弹层（官方 Opened 自关语义直译）——顺带关 open（簿记已在
+    // 上方按当帧值写回，下一帧写 false，不影响重开边沿）
+    if !(cut || copy || paste || undo || redo || select_all) {
+        *open = false;
+        return None;
+    }
+
+    // 预设恒无子菜单行 → 恒 CloseOnClick（点任意处关；菜单 kind 白得 egui
+    // 层内方向键导航与 Escape 消费）——构造同 menu_flyout（显式构造不走
+    // Popup::menu：menu_style 注入污染内容 Style，模块坑注）
+    let mut popup = Popup::from_response(anchor)
+        .id(popup_id)
+        .open_bool(open)
+        .kind(PopupKind::Menu)
+        .close_behavior(PopupCloseBehavior::CloseOnClick)
+        .layout(Layout::top_down(Align::LEFT))
+        .gap(POPUP_GAP);
+    if let Some(pos) = cursor_pos {
+        popup = popup.anchor(PopupAnchor::Position(pos));
+    }
+    menu_popup_shell(ui, popup, |ui| {
+        // 条目顺序照官方预设序（Cut/Copy/Paste/Undo/Redo/Select All——label
+        // 语言裁定见组件页坑注）；
+        // 图标 = StandardUICommand 预设 Symbol 直译（SelectAll 无图标——
+        // 官方 IconSource(nullptr) 特例）；accelerator 五串照官方预设
+        //（Redo = Ctrl+Y，不跟 qfw 的 Ctrl+Shift+Z 变体）
+        let mut action = None;
+        if cut {
+            let row = MenuItem::new("Cut")
+                .icon(crate::icon::CUT)
+                .accelerator("Ctrl+X")
+                .show(ui);
+            if row.clicked() {
+                action = Some(EditAction::Cut);
+            }
+        }
+        if copy {
+            let row = MenuItem::new("Copy")
+                .icon(crate::icon::COPY)
+                .accelerator("Ctrl+C")
+                .show(ui);
+            if row.clicked() {
+                action = Some(EditAction::Copy);
+            }
+        }
+        if paste {
+            let row = MenuItem::new("Paste")
+                .icon(crate::icon::PASTE)
+                .accelerator("Ctrl+V")
+                .show(ui);
+            if row.clicked() {
+                action = Some(EditAction::Paste);
+            }
+        }
+        if undo {
+            let row = MenuItem::new("Undo")
+                .icon(crate::icon::UNDO)
+                .accelerator("Ctrl+Z")
+                .show(ui);
+            if row.clicked() {
+                action = Some(EditAction::Undo);
+            }
+        }
+        if redo {
+            let row = MenuItem::new("Redo")
+                .icon(crate::icon::REDO)
+                .accelerator("Ctrl+Y")
+                .show(ui);
+            if row.clicked() {
+                action = Some(EditAction::Redo);
+            }
+        }
+        if select_all {
+            let row = MenuItem::new("Select All")
+                .accelerator("Ctrl+A") // 无图标（官方特例）——占位档由图标行联动
+                .show(ui);
+            if row.clicked() {
+                action = Some(EditAction::SelectAll);
+            }
+        }
+        action
+    })
+    .flatten()
 }
 
 /// 弹层 Frame 预设（两容器同构）：`layer_bg` 底 + 1px `border_default` 边 +
