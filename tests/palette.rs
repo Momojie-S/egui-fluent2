@@ -7,11 +7,11 @@
 use egui::{Color32, Theme};
 use egui_fluent2::{DARK, LIGHT, mix_colors, palette};
 
-/// 深浅两表 40 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
+/// 深浅两表 45 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
 #[test]
 fn token_tables_match_foundations() {
     type Row = (&'static str, Color32, Color32, [u8; 3], [u8; 3]);
-    let rows: [Row; 40] = [
+    let rows: [Row; 45] = [
         (
             "window_bg",
             DARK.window_bg,
@@ -291,6 +291,44 @@ fn token_tables_match_foundations() {
             LIGHT.dialog_border,
             [0x42, 0x42, 0x42],
             [0xC1, 0xC1, 0xC1],
+        ),
+        // ---- 迭代㉔ 卡片地基 + Separator 五槽（值逐字 10-cards-separator.md
+        // 色档表——CS-1/CS-5/SE-1；card_hover dark 与 divider dark 同值异源
+        // 坑注⑤：语义槽独立保留，不得互用）----
+        (
+            "card_bg",
+            DARK.card_bg,
+            LIGHT.card_bg,
+            [0x28, 0x2A, 0x2D],
+            [0xFF, 0xFF, 0xFF],
+        ),
+        (
+            "card_hover",
+            DARK.card_hover,
+            LIGHT.card_hover,
+            [0x2F, 0x31, 0x34],
+            [0xEC, 0xEE, 0xF0],
+        ),
+        (
+            "card_pressed",
+            DARK.card_pressed,
+            LIGHT.card_pressed,
+            [0x24, 0x26, 0x29],
+            [0xE2, 0xE4, 0xE8],
+        ),
+        (
+            "card_border",
+            DARK.card_border,
+            LIGHT.card_border,
+            [0x1A, 0x1B, 0x1E],
+            [0xF0, 0xF0, 0xF0],
+        ),
+        (
+            "divider",
+            DARK.divider,
+            LIGHT.divider,
+            [0x2F, 0x31, 0x34],
+            [0xF0, 0xF0, 0xF0],
         ),
     ];
     for (name, dark, light, want_dark, want_light) in rows {

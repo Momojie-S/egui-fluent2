@@ -140,7 +140,7 @@ item 焦点环消费，家族组件页同列）。
   文本退档、disabled `text_muted`、弹层与窗底层级差（浮 panel 辨析弱留意防
   误报）、8 圆角 + 本体底部两内角直角、内容 margin 上下 4、item hover 淡底
   （与 selected 同刷——以 pill 有无辨析防误报）、选中 pill 左缘竖条、
-  selected+hover 深一档、item 焦点环、item 沟 5、无阴影、深浅对比；箭头判
+  selected+hover 进一档（Subtle 递进型）、item 焦点环、item 沟 5、无阴影、深浅对比；箭头判
   位置不判字形
 - **人验收**：demo 实机开合/选择/键盘（方向键+Enter+Escape）/互斥/pill 呈现
   与按压手感/动画节奏

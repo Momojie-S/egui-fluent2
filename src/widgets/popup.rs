@@ -1087,6 +1087,10 @@ fn menu_chain_close_orchestration(
 /// 菜单分隔线：1px、全宽直通容器边、纵向前后各 1px 间隙（项↔分隔线 3px
 /// 节奏）。返回行 Response（高 1px 断言载体；家族一致——progress_bar
 /// 先例，egui 内建 Separator 同返 Response）。
+///
+/// 色源 `divider` 槽（官方 MenuFlyoutSeparator 与 DividerStrokeColorDefault
+/// 同源——SE-1 换轨治本对齐；迭代㉔ 起脱离 border_strong）+ a11y
+/// `Role::Splitter` 同轨（SE-4——与新 separator 同视觉元素同语义无分叉）。
 pub fn menu_separator(ui: &mut Ui) -> Response {
     let p = palette(ui.ctx().theme());
     // 纵向前后各 1px（官方项↔分隔线 3px 节奏 = item 后 space 2 + sep 前 space 1，
@@ -1097,8 +1101,9 @@ pub fn menu_separator(ui: &mut Ui) -> Response {
         vec2(ui.available_width(), MENU_SEPARATOR_HEIGHT),
         Sense::hover(),
     );
+    response.widget_info(|| WidgetInfo::new(Role::Splitter));
     if ui.is_rect_visible(rect) {
-        ui.painter().rect_filled(rect, 0, p.border_strong);
+        ui.painter().rect_filled(rect, 0, p.divider);
     }
     ui.add_space(1.0);
     response

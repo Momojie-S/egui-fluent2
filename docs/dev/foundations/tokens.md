@@ -7,14 +7,19 @@
 |---|---|---|---|
 | `window_bg` | `#17181A` | `#F6F7F8` | 窗口底（哑光） |
 | `panel_bg` | `#1D1F22` | `#FFFFFF` | 面板/卡片底 |
+| `card_bg` | `#282A2D` | `#FFFFFF` | 卡 rest 底（官方 CardBackgroundFillColorDefault `#0DFFFFFF`/`#B3FFFFFF` over panel_bg 截断收敛——card 地基，迭代㉔；light 与 panel_bg 同值仍留语义位，形态由描边承担） |
 | `input_bg` | `#131416` | `#FFFFFF` | 下沉层（输入框/滚动条） |
 | `layer_bg` | `#212223` | `#FAFBFC` | 弹层/层提升底（官方 LayerFillColorDefault 半透明值叠窗底线性实算·舍入口径，见 popup.md 坑注） |
 | `hover_bg` | `#26282C` | `#ECEEF0` | 悬停档 |
-| `pressed_bg` | `#2C2F33` | `#E2E4E8` | 按下档（hover 深一档） |
+| `pressed_bg` | `#2C2F33` | `#E2E4E8` | 按下档（hover 再**进**一档——Subtle 递进型：dark 下更亮 / light 下字面更深；总则两型声明见 style.md） |
+| `card_hover` | `#2F3134` | `#ECEEF0` | 卡 hover 档·卡系·按压下沉链（dark：qfw 卡 hover 白 a21 `#15FFFFFF` over panel_bg 截断实算——官方无卡状态刷；light：Subtle 收敛档 = hover_bg light 值；与 `divider` dark 同值异源恰合——语义槽独立保留不得互用，总则两型声明见 style.md） |
+| `card_pressed` | `#242629` | `#E2E4E8` | 卡 pressed 档·卡系·按压下沉（dark：qfw 卡 pressed 白 a8 `#08FFFFFF`——严格截断 #242628、取历史口径 #242629 对齐同源槽 card.md 坑注③；light：Subtle 收敛档 = pressed_bg light 值；总则两型声明见 style.md） |
 | `selected_bg` | `#1B3345` | `#DDEBF8` | 选中淡底（accent 叠 panel 的定值） |
 | `border_default` | `#2C2F33` | `#E1E3E6` | 常规描边 |
+| `card_border` | `#1A1B1E` | `#F0F0F0` | 卡描边（官方 CardStrokeColorDefault `#19000000`/`#0F000000` 收敛——dark 暗化方向与 border_default（亮化）相反，两槽不可互用） |
 | `border_focus` | `#3A3D42` | `#C9CDD3` | 按下态描边 |
 | `border_strong` | `#3A3D42` | `#D0D3D8` | 分隔线/缩进线 |
+| `divider` | `#2F3134` | `#F0F0F0` | 分隔线专槽（官方 DividerStrokeColorDefault `#15FFFFFF`/`#0F000000` 收敛——menu_separator 已换轨本槽；与 border_strong 不同源不同值） |
 | `text_primary` | `#E8EAED` | `#24292F` | 正文 |
 | `text_secondary` | `#9AA0A6` | `#57606A` | 次要文字 |
 | `text_muted` | `#5F6368` | `#6E7781` | 占位/空态弱化文字 |
@@ -58,7 +63,8 @@
 | `BUTTON_PADDING` | Vec2 | (11.0, 5.0) | 官方 ButtonPadding 11,5,11,6 的 Vec2 收敛（上下差取 5） |
 | `ITEM_SPACING_X` / `ITEM_SPACING_Y` | f32 | 8.0 / 8.0 | 条目间距（逻辑像素） |
 | `INTERACT_HEIGHT` | f32 | 28.0 | 交互件标准高（逻辑像素） |
-| `FONT_SIZE_HEADING` / `FONT_SIZE_TITLE` / `FONT_SIZE_BODY` / `FONT_SIZE_SMALL` / `FONT_SIZE_MONO` | f32 | 16 / 20 / 14 / 12 / 13 | 字阶（逻辑像素；Title = 内容对话框标题档，官方 20 SemiBold 直译） |
+| `FONT_SIZE_SMALL` / `FONT_SIZE_BODY` / `FONT_SIZE_BODY_LARGE` / `FONT_SIZE_SUBTITLE` / `FONT_SIZE_TITLE` / `FONT_SIZE_TITLE_LARGE` / `FONT_SIZE_DISPLAY` | f32 | 12 / 14 / 18 / 20 / 28 / 40 / 68 | 字阶九档（逻辑像素；官方 Typography ramp 官方序——Caption 12 / Body 14 / Body Large 18 / Subtitle 20 / Title 28 / Title Large 40 / Display 68；Strong 系字重映射见 typography.md；封装函数族 `label_*` 同名档） |
+| `FONT_SIZE_HEADING` / `FONT_SIZE_MONO` | f32 | 16 / 13 | 非 ramp 档（本库既有消费面：`ui-bold` 命名族标题档 16 / Monospace 13——官方 ramp 无 16 档，坑注申报） |
 | `FOCUS_RING_WIDTH` | f32 | 1.5 | 键盘焦点环宽（逻辑像素） |
 | `ANIM_FADE_SECS` | f32 | 0.083 | hover 淡入时长（秒；官方 Bare-Minimum Fade 83ms 直译） |
 | `PRESS_OFFSET_Y` | f32 | 1.0 | 按下位移（逻辑像素） |

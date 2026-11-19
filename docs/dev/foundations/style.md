@@ -2,10 +2,17 @@
 
 ## 交互状态档总则
 
-任何可交互控件 hover 必须有可见反馈、pressed 比 hover 再深一档
-（`is_pointer_button_down_on()` 判定优先于 hovered）；自绘控件 `has_focus()` 画
-`FOCUS_RING_WIDTH` px accent 焦点环（**Outside 描边**——Inside 在 accent 等
-实底控件上不可见；`Sense::click` 自带 FOCUSABLE）。
+任何可交互控件 hover 必须有可见反馈、pressed 相对 hover **明确可辨
+且更进一档**（`is_pointer_button_down_on()` 判定优先于 hovered）。
+「进一档」方向分两型：**Subtle 系**（hover_bg/pressed_bg 等 panel
+基色上的白/黑叠加递进档）随主题升档——dark 下 pressed 更亮、light
+下字面更深（settings_card / menu_item / button 全族现役形态）；
+**实体底色卡系**（card_hover/card_pressed，qfw 卡锚 a21/a8）按压
+下沉——pressed 字面更深（dark 下比 hover 暗、比 rest 略深，按下
+沉降感）。两型互为对照声明，禁止按单读法互改对方档位。自绘控件
+`has_focus()` 画 `FOCUS_RING_WIDTH` px accent 焦点环（**Outside
+描边**——Inside 在 accent 等实底控件上不可见；`Sense::click` 自带
+FOCUSABLE）。
 
 例外——文本类控件（text_edit）三条：① 无 hover 档（官方 hover 态全同色）；
 ② 无 pressed 档（官方模板无按压视觉）；③ 聚焦反馈为底边 accent 下划线，
@@ -47,10 +54,16 @@ interact_size.y `INTERACT_HEIGHT`）。常量清单与值见 tokens.md「共享�
 
 ## 字阶
 
-FontId.size = 逻辑像素：Heading `FONT_SIZE_HEADING`（`ui-bold` 命名族）、
-Body=Button `FONT_SIZE_BODY`、Small `FONT_SIZE_SMALL`、Monospace `FONT_SIZE_MONO`、
-Title `FONT_SIZE_TITLE`（内容对话框标题档 20——官方 20 SemiBold 直译，
-SemiBold→Bold 槽映射）。
+官方 Typography ramp 九档（官方序，值与常量名见 tokens.md 字阶行；封装
+函数族 `label_*` 见 typography.md）：Caption `FONT_SIZE_SMALL`(12) /
+Body=Button `FONT_SIZE_BODY`(14) / Body Strong（同 Body 号，Semibold→
+`ui-bold` 槽映射）/ Body Large `FONT_SIZE_BODY_LARGE`(18) / Body Large
+Strong（同上粗档）/ Subtitle `FONT_SIZE_SUBTITLE`(20——原
+`FONT_SIZE_TITLE` 正名改名，破坏性申报见 README) / Title
+`FONT_SIZE_TITLE`(28——正名重立) / Title Large `FONT_SIZE_TITLE_LARGE`(40) /
+Display `FONT_SIZE_DISPLAY`(68，Strong 系全档 Semibold→ui-bold 命名族)。
+非 ramp 档：Heading `FONT_SIZE_HEADING`（16，`ui-bold` 命名族）/ Monospace
+`FONT_SIZE_MONO`(13)。行高 ramp 不进常量面（坑注见 typography.md）。
 
 ## 全局交互设置
 

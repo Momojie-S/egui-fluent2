@@ -312,7 +312,16 @@ pub fn settings_expander(
         } else {
             CornerRadius::same(CORNER_CONTROL)
         };
-        let fill = tristate_fill(ui, fade_id, enabled, hovered, pressed, p);
+        let fill = tristate_fill(
+            ui,
+            fade_id,
+            enabled,
+            hovered,
+            pressed,
+            p.panel_bg,
+            p.hover_bg,
+            p.pressed_bg,
+        );
         painter.rect_filled(rect, corner, fill);
         painter.rect_stroke(
             rect,
@@ -647,7 +656,16 @@ pub fn settings_expander_item(
         // 底色档（静态 panel_bg 恒；可点击 rest/hover/pressed 淡入——
         // 子项无专属资源全继承卡档，research A5）；圆角 0（官方
         // SettingsExpanderItemStyle CornerRadius=0 直译）
-        let fill = tristate_fill(ui, fade_id, clickable, hovered, pressed, p);
+        let fill = tristate_fill(
+            ui,
+            fade_id,
+            clickable,
+            hovered,
+            pressed,
+            p.panel_bg,
+            p.hover_bg,
+            p.pressed_bg,
+        );
         painter.rect_filled(rect, CornerRadius::same(0), fill);
 
         // 顶部分隔线 1px（官方 BorderThickness 0,1,0,0 恒含首项直译——

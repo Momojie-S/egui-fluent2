@@ -60,7 +60,7 @@ use egui::{
 };
 
 use crate::icons;
-use crate::palette::{Palette, mix_colors, palette};
+use crate::palette::{mix_colors, palette};
 use crate::spec::{ANIM_FADE_SECS, CORNER_CONTROL};
 
 // ---- 组件专有规格（不进 spec.rs 共享常量，住代码旁——spec.rs 模块纪律）----
@@ -273,7 +273,16 @@ pub fn settings_card(
             // 四档色面（底/边框——官方 BackgroundTransition 83ms 淡入 =
             // ANIM_FADE_SECS；边框恒 border_default——3px elevation 渐变收敛
             // 同 combo 坑注）
-            let fill = tristate_fill(ui, fade_id, clickable, hovered, pressed, p);
+            let fill = tristate_fill(
+                ui,
+                fade_id,
+                clickable,
+                hovered,
+                pressed,
+                p.panel_bg,
+                p.hover_bg,
+                p.pressed_bg,
+            );
             painter.rect_filled(rect, CornerRadius::same(CORNER_CONTROL), fill);
             painter.rect_stroke(
                 rect,
@@ -530,7 +539,9 @@ pub fn settings_card(
             clickable,
             clickable && enabled && body.hovered(),
             clickable && enabled && body.is_pointer_button_down_on(),
-            p,
+            p.panel_bg,
+            p.hover_bg,
+            p.pressed_bg,
         );
         let painter = ui.painter();
         painter.set(
@@ -631,25 +642,30 @@ fn register_segments(
     }
 }
 
-/// 三态底色淡入（rest→hover→pressed；`enabled=false` 直落 Rest 档
-/// panel_bg）——**档正源 = 设置卡本体**：hover 与 pressed 底切换同走
+/// 三态底色淡入（rest→hover→pressed；`enabled=false` 早退返 `rest`）——
+/// **档正源 = 设置卡本体**：hover 与 pressed 底切换同走
 /// ANIM_FADE_SECS 淡入（官方 BackgroundTransition 83ms 挂模板根、两态
 /// 底色变更同过渡——r2-M3 钉死），动画值 0→1 rest→hover、1→2
 /// hover→pressed。setting_expander 的 header 行（官方
 /// ExpanderHeaderBackground 系同锚 83ms）与子项复用本档——出处同型
 /// 不同源、数值恰合（`use super::setting_card::tristate_fill` 引用，
-/// 晋升先例 number_box→text_edit）。kittest run() 跑到动画收敛——
+/// 晋升先例 number_box→text_edit）；card 地基同函数消费卡档三色
+/// （card_bg/card_hover/card_pressed——CS-6 泛化三色显式传入，同插值
+/// 公式与 ANIM_FADE_SECS 同锚）。kittest run() 跑到动画收敛——
 /// 快照终态色确定。
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn tristate_fill(
     ui: &Ui,
     fade_id: Id,
     enabled: bool,
     hovered: bool,
     pressed: bool,
-    p: &Palette,
+    rest: Color32,
+    hover: Color32,
+    pressed_fill: Color32,
 ) -> Color32 {
     if !enabled {
-        return p.panel_bg;
+        return rest;
     }
     let target = if pressed {
         2.0
@@ -662,8 +678,8 @@ pub(crate) fn tristate_fill(
         .ctx()
         .animate_value_with_time(fade_id, target, ANIM_FADE_SECS);
     if t <= 1.0 {
-        mix_colors(p.panel_bg, p.hover_bg, t.clamp(0.0, 1.0))
+        mix_colors(rest, hover, t.clamp(0.0, 1.0))
     } else {
-        mix_colors(p.hover_bg, p.pressed_bg, (t - 1.0).clamp(0.0, 1.0))
+        mix_colors(hover, pressed_fill, (t - 1.0).clamp(0.0, 1.0))
     }
 }

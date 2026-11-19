@@ -373,7 +373,7 @@ pub fn combo_item(ui: &mut Ui, label: impl Into<WidgetText>, selected: bool) -> 
 
                 // 底色档序（10-ui 镜像表：hover/pressed 判定优先于 selected 底）
                 // Rest 透明 / hover hover_bg / pressed pressed_bg / selected
-                // hover_bg（与 hover 同刷）/ selected+hover pressed_bg（深一档）/
+                // hover_bg（与 hover 同刷）/ selected+hover pressed_bg（进一档——Subtle 递进型）/
                 // selected+pressed hover_bg（回浅）
                 let fill = if !enabled {
                     None

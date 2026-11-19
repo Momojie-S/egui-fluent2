@@ -6,7 +6,8 @@ use egui::{Color32, Theme};
 
 /// Win11 Fluent 色板：字段即实现验收标准（docs/dev/foundations/tokens.md）。
 ///
-/// - `pressed_bg` = hover 再深一档（Fluent Subtle Tertiary 档，交互反馈定稿）
+/// - `pressed_bg` = hover 再进一档（Fluent Subtle Tertiary 档——Subtle 递进型：
+///   dark 下更亮 / light 下字面更深；总则两型声明见 style.md）
 /// - `selected_bg` = Win11 ListView 选中淡底（accent 叠 panel_bg 的定值，非运行时派生）
 /// - `danger_press` = 标题栏 ✕ hover 红（Win11 close，深浅同值）
 pub struct Palette {
@@ -24,6 +25,9 @@ pub struct Palette {
     pub border_focus: Color32,
     /// 分隔线/缩进线
     pub border_strong: Color32,
+    /// 分隔线专槽（官方 DividerStrokeColorDefault `#15FFFFFF`/`#0F000000`
+    /// 收敛——menu_separator 已换轨本槽；与 border_strong 不同源不同值）
+    pub divider: Color32,
     pub text_primary: Color32,
     pub text_secondary: Color32,
     /// 占位/空态等弱化手绘文字（egui 禁用态走 disabled_alpha，无独立槽位）
@@ -97,6 +101,22 @@ pub struct Palette {
     /// 0.4α 收敛实色——dark 叠 dialog_bg 得 #424242，light 叠 #F3F3F3 得
     /// #C1C1C1；research 勘误 12 同法验算）
     pub dialog_border: Color32,
+    /// 卡底（官方 CardBackgroundFillColorDefault `#0DFFFFFF`/`#B3FFFFFF` over
+    /// panel_bg 截断收敛——card 地基 rest 档，迭代㉔；light 与 panel_bg 同值
+    /// 仍留语义位，形态由描边承担）
+    pub card_bg: Color32,
+    /// 卡 hover 底（dark：qfw 卡 hover 白 a21 `#15FFFFFF` over panel_bg 截断
+    /// 实算——官方无卡状态刷；light：Subtle 收敛档 = hover_bg light 值。与
+    /// divider dark 同值异源恰合，语义槽独立保留不得互用——info_bg 先例）
+    pub card_hover: Color32,
+    /// 卡 pressed 底（dark：qfw 卡 pressed 白 a8 `#08FFFFFF`——严格截断
+    /// #242628、取历史口径 #242629 对齐同源槽 info_bg/expander_content_bg
+    /// 坑注③；light：Subtle 收敛档 = pressed_bg light 值。卡系按压下沉型，
+    /// style.md 总则两型声明）
+    pub card_pressed: Color32,
+    /// 卡描边（官方 CardStrokeColorDefault `#19000000`/`#0F000000` 收敛——
+    /// dark 暗化方向与 border_default（亮化）相反，两槽不可互用）
+    pub card_border: Color32,
     pub faint_bg: Color32,
     pub code_bg: Color32,
 }
@@ -118,6 +138,7 @@ pub const DARK: Palette = Palette {
     border_default: rgb(0x2C, 0x2F, 0x33),
     border_focus: rgb(0x3A, 0x3D, 0x42),
     border_strong: rgb(0x3A, 0x3D, 0x42),
+    divider: rgb(0x2F, 0x31, 0x34),
     text_primary: rgb(0xE8, 0xEA, 0xED),
     text_secondary: rgb(0x9A, 0xA0, 0xA6),
     text_muted: rgb(0x5F, 0x63, 0x68),
@@ -153,6 +174,13 @@ pub const DARK: Palette = Palette {
     dialog_bg: rgb(0x20, 0x20, 0x20),
     dialog_content_bg: rgb(0x2B, 0x2B, 0x2B),
     dialog_border: rgb(0x42, 0x42, 0x42),
+    // 卡片地基四槽（迭代㉔ CS-1/CS-5——CardBackground/CardStroke 系半透明刷
+    // over panel_bg 线性实算收敛实色，info_bg 先例同法；卡系按压下沉型链
+    // rest→hover 提亮→pressed 下沉，style.md 总则两型声明）
+    card_bg: rgb(0x28, 0x2A, 0x2D),
+    card_hover: rgb(0x2F, 0x31, 0x34),
+    card_pressed: rgb(0x24, 0x26, 0x29),
+    card_border: rgb(0x1A, 0x1B, 0x1E),
     faint_bg: rgb(0x1A, 0x1C, 0x1F),
     code_bg: rgb(0x1A, 0x1C, 0x1F),
 };
@@ -170,6 +198,7 @@ pub const LIGHT: Palette = Palette {
     border_default: rgb(0xE1, 0xE3, 0xE6),
     border_focus: rgb(0xC9, 0xCD, 0xD3),
     border_strong: rgb(0xD0, 0xD3, 0xD8),
+    divider: rgb(0xF0, 0xF0, 0xF0),
     text_primary: rgb(0x24, 0x29, 0x2F),
     text_secondary: rgb(0x57, 0x60, 0x6A),
     text_muted: rgb(0x6E, 0x77, 0x81),
@@ -203,6 +232,12 @@ pub const LIGHT: Palette = Palette {
     dialog_bg: rgb(0xF3, 0xF3, 0xF3),
     dialog_content_bg: rgb(0xFF, 0xFF, 0xFF),
     dialog_border: rgb(0xC1, 0xC1, 0xC1),
+    // 卡片地基四槽（同 DARK 注；light 卡 hover/pressed 取库内 Subtle 收敛档
+    // ——qfw 白 a64 over 白 panel 恒白不可直译、官方无卡状态刷）
+    card_bg: rgb(0xFF, 0xFF, 0xFF),
+    card_hover: rgb(0xEC, 0xEE, 0xF0),
+    card_pressed: rgb(0xE2, 0xE4, 0xE8),
+    card_border: rgb(0xF0, 0xF0, 0xF0),
     faint_bg: rgb(0xF0, 0xF1, 0xF3),
     code_bg: rgb(0xF0, 0xF1, 0xF3),
 };

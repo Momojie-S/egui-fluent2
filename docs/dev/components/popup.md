@@ -57,8 +57,11 @@ menu_flyout：菜单弹层（点任意处关，项点执行即关）。ComboBox 
   编排内置（见下节）；不暴露编程开合 API（官方 SubItem 无公开 IsOpen，
   纯交互驱动）
 - 旧函数 `menu_item` / `menu_item_accelerator` 是 builder 的单能力便捷入口，
-  签名零变化（内部走新路径）；`menu_separator` 不变：1px `border_strong`、
-  **全宽通边**、纵向前后各 `add_space(1.0)`——项↔分隔线间隙 3px
+  签名零变化（内部走新路径）；`menu_separator` 色源已换轨：1px `divider`
+  （官方 MenuFlyoutSeparator 与 DividerStrokeColorDefault 同源——SE-1 换轨
+  治本对齐）、a11y 挂 `Role::Splitter`（SE-4——与 separator.md 同视觉元素
+  同语义无分叉）、**全宽通边**、纵向前后各 `add_space(1.0)`——项↔分隔线
+  间隙 3px
 
 ### 占位对齐（两帧自锁——全菜单统一）
 
@@ -118,7 +121,7 @@ menu_flyout：菜单弹层（点任意处关，项点执行即关）。ComboBox 
 
 ## 使用的 token 与常量
 
-token：`layer_bg`、`border_default`、`border_strong`、`text_primary`、
+token：`layer_bg`、`border_default`、`divider`、`text_primary`、
 `text_secondary`、`text_muted`、`hover_bg`、`pressed_bg`、`CORNER_WINDOW`、
 `CORNER_CONTROL`。
 
@@ -152,8 +155,15 @@ token：`layer_bg`、`border_default`、`border_strong`、`text_primary`、
   改语义需自建遮挡层，成本风险不值，egui ComboBox/Menu 生态同此行为
 - 边框官方为 SurfaceStrokeColorFlyout 半透明（dark 20%/light 6% black）、
   分隔线官方为 DividerStrokeColorDefault 半透明（dark #15FFFFFF / light
-  #0F000000）——两者同性质，本库分别以 `border_default` / `border_strong`
+  #0F000000）——两者同性质，本库分别以 `border_default` / `divider`
   实色承担，弹层轮廓与分隔线比官方略重
+- **menu_separator 换轨 `divider` + Splitter 同轨（迭代㉔ SE-1/SE-4）**：
+  色源 border_strong → `divider`（官方 MenuFlyoutSeparator 与
+  DividerStrokeColorDefault 同源——治本对齐；几何不动、像素仅随色漂）；
+  a11y 同批挂 `Role::Splitter`（与新 separator 同视觉元素同语义无分叉）。
+  kittest 消费方注意：egui 0.37 `is_input` 把 Splitter 判 input——默认
+  check_accessibility 对无名 Splitter 必 panic（slider 先例同型），测试
+  harness 需 `with_accessibility_check(false)` 豁免（tests/popup.rs 同款）
 - 弹层阴影已清零（`popup_shadow = NONE`，install_styles）——本库层级=
   色块差+描边，勿给弹层加回阴影
 - gap=0：官方弹层与锚件间距无数值出处，取 egui menu 先例 0 紧贴

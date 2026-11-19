@@ -64,7 +64,7 @@ fn build_style(theme: Theme) -> Style {
     w.hovered.bg_stroke = egui::Stroke::new(1.0, p.border_default);
     w.hovered.fg_stroke = egui::Stroke::new(1.0, p.text_primary);
     w.hovered.corner_radius = CornerRadius::same(4);
-    // active：按下态（pressed_bg=hover 深一档，Fluent Subtle Tertiary；选中/聚焦
+    // active：按下态（pressed_bg=hover 再进一档（Subtle 递进型），Fluent Subtle Tertiary；选中/聚焦
     // 淡底走 selected_bg/selection.stroke，不混用同一档）
     w.active.weak_bg_fill = p.pressed_bg;
     w.active.bg_fill = p.pressed_bg;

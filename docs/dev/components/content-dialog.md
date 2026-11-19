@@ -26,7 +26,7 @@ inline 通知对面：页内上下文提示归 info_bar，阻断确认归对话�
 ### 对话框四区
 
 - **内容区**（`dialog_content_bg` 提亮底整行铺满 + padding 24
-  `CONTENT_DIALOG_PADDING`）：标题（20 SemiBold `FONT_SIZE_TITLE`
+  `CONTENT_DIALOG_PADDING`）：标题（20 SemiBold `FONT_SIZE_SUBTITLE`
   + MaxLines 2 截断、下距 12 `CONTENT_DIALOG_TITLE_SPACE_BELOW`；
   空 title = 标题行收起不画不占）
   + `content(ui)` 闭包（正文 14 `FONT_SIZE_BODY`；内容超高时纵向
@@ -84,7 +84,7 @@ token：`dialog_bg`、`dialog_content_bg`、`dialog_border`、
 文字）、`accent_disabled_bg`（disabled 默认钮直填）、`panel_bg`（mix
 起点）、`ACCENT_HOVER_OPACITY` / `ACCENT_PRESSED_OPACITY`（默认钮
 hover/pressed opacity 阶梯，indicator.rs 单源）、`CORNER_WINDOW`、
-`FONT_SIZE_BODY`、`FONT_SIZE_TITLE`、`FOCUS_RING_WIDTH`。
+`FONT_SIZE_BODY`、`FONT_SIZE_SUBTITLE`、`FOCUS_RING_WIDTH`。
 
 组件专有常量（住 src/widgets/content_dialog.rs 旁，十一枚 pub）：
 `CONTENT_DIALOG_MIN_WIDTH`、`CONTENT_DIALOG_MAX_WIDTH`、
@@ -127,7 +127,7 @@ hover/pressed opacity 阶梯，indicator.rs 单源）、`CORNER_WINDOW`、
 - **关闭钮无 enabled 面**（官方 API 不存在 IsCloseButtonEnabled）：
   关闭钮恒可用——「保证永远有出路」安全语义，本库 builder 也不给
   close 禁用槽
-- 标题 20 SemiBold 超基础字阶 ramp（14/16）——`FONT_SIZE_TITLE`
+- 标题 20 SemiBold 超基础字阶 ramp（14/16）——`FONT_SIZE_SUBTITLE`
   是共享 ramp 新档（非对话框私藏；官方 20 档用于对话框标题类大
   标题）；SemiBold 字重走现役 bold 槽（字体链无独立 SemiBold）
 - `dialog_bg` 与 `layer_bg` **不同源不同值**（官方
@@ -186,7 +186,7 @@ hover/pressed opacity 阶梯，indicator.rs 单源）、`CORNER_WINDOW`、
 ## 验收标准
 
 - **断言**：十一常量值逐字（320/548/184/756/24/12/8/SMOKE 0x4D 黑/0.250/0.167/
-  0.083）+ `FONT_SIZE_TITLE==20.0` 红先；palette 三新槽深浅实值；打开态（标题
+  0.083）+ `FONT_SIZE_SUBTITLE==20.0` 红先；palette 三新槽深浅实值；打开态（标题
   在档 + 对话框居中 ±1px）；Primary 点击退场完成收 `Primary`、Close 收 `None`；
   Esc 关钮链全覆盖（有关钮同点关结果 / 双钮无 close 直关 / 无钮直关——均
   None）；Enter 默认钮（未设则无操作）；三钮等分 ±1px、单钮右半列右对齐

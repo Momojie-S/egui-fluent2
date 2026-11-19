@@ -16,12 +16,14 @@ fn smoke_snapshot_matches_baseline() {
         // fill-height 容器不可见时不画、不画则测不出需求，反馈环收敛到
         // pane 零高（探针实测：窗高被压到内容高、pane 1530..1530 零高、
         // 项画在窗底之外全被裁）——窗口必须显式给足并跳过 fit_contents。
-        // 高度预算：gallery 自然高 ≈1100（TabView demo 钉高宿主后）+
-        // nav 演示（汉堡 40 + 五项×40 = 280）→ 1600 留余量，nav content
-        // 区底色直填到窗底不留死空间；宽 640 = nav pane 320 + content 区
-        // 288，且容纳 InfoBar 演示行全宽（radio_value 整行占满可用宽的
-        // 行为下横向行会被挤溢出窗右缘——560 宽实测溢出 54px，640 容纳）
-        .with_size(egui::vec2(640.0, 1600.0))
+        // 高度预算：gallery 自然高 ≈2380（TabView demo 钉高宿主后；迭代㉔
+        // 卡片两档 + 分隔线 + 字阶九档演示增 ≈890——Display 68 档行高按字号
+        // 生长，实测占高远超估算）+ nav 演示（汉堡 40 + 五项×40 = 280）→
+        // 3100 留余量（实测新增 ≈990，tooltip 与 nav 再需 ≈420），nav content 区底色直填到窗底不留死空间；宽 640 =
+        // nav pane 320 + content 区 288，且容纳 InfoBar 演示行全宽
+        // （radio_value 整行占满可用宽的行为下横向行会被挤溢出窗右缘——
+        // 560 宽实测溢出 54px，640 容纳）
+        .with_size(egui::vec2(640.0, 3100.0))
         .allow_missing_glyphs()
         // slider 无文本参数（name 由调用方外部标注），kittest 可访问性名检查
         // 对 input 类角色必触发——gallery 收编滑块后随组件加豁免（同

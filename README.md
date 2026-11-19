@@ -10,7 +10,8 @@
 - **通用完整的 Fluent 2 组件库**：以官方规范全集为目标逐件实现；API 稳定性只对自己项目负责；消费方提出的需求优先排期
 - **自绘优先**：egui 原生 `Button` 显式 `.fill()` 会覆盖全局状态档（hover/pressed
   永远无反馈），`Button::frame(false)` 零反馈——本库控件统一实现 Fluent 交互
-  状态档：hover 必须可见、pressed 比 hover 深一档、键盘焦点画 accent 焦点环
+  状态档：hover 必须可见、pressed 相对 hover 更进一档（Subtle 系随主题升档 /
+  卡系按压下沉——style.md 总则两型声明）、键盘焦点画 accent 焦点环
 - **accent 钉值语义**：accent 系钉官方默认盘观察值，不随用户系统强调色
   （运行时读系统强调色超 egui 能力边界，不立项）
 - **Windows 语义**：字体（Segoe UI / Segoe MDL2 Assets）与图标码位是 Windows 专属；
@@ -60,6 +61,9 @@ let p = palette(ctx.theme());
 | `combo_box`（+ `combo_item`） | 下拉选择：32px 按钮 + 菜单弹层、淡底选中档 + accent pill、键盘导航（Fluent 规格） |
 | `info_bar`（+ `InfoBarSeverity`） | 信息条：四档严重级别横幅、彩色图标盘 + 反色字形、可选动作钮、关闭钮（Fluent 规格） |
 | `settings_card` | 设置卡：图标 + Header/Description 双行 + 动作区闭包槽、双形态（静态/可点击）、476/286 双阈值换向（WCT SettingsCard 规范） |
+| `card` / `simple_card` | 卡片地基：通用卡容器两档——可点击卡（卡系三态底色档 + 焦点环 + 必填 a11y 名通道 + `clicked()`）与纯静态卡（`expander_content_bg` 底），内容闭包自管布局（官方 CardBackground/CardStroke 色刷锚） |
+| `separator` / `separator_vertical` | 分隔线：横/竖 1px hairline（`divider` 专槽）、交叉方向前后间隙各 1（总占高/宽恒 3 与参数无关）、`Role::Splitter` a11y 节点 |
+| `label_caption` ~ `label_display` | 字阶九档薄函数族：官方 Typography ramp 全档（Caption 12 / Body 14 / Body Strong / Body Large 18 / Body Large Strong / Subtitle 20 / Title 28 / Title Large 40 / Display 68），Semibold 档 ui-bold 映射、色不预设 |
 | `toggle_switch` / `toggle_switch_labeled` | 开关：纯开关件（40×30 独立命中，卡片/行内装配）与整行带 label 两形态、40×20 胶囊轨道 + 圆 knob 双态、On accent 底 + 位移动画（Fluent 规格） |
 | `settings_expander`（+ `settings_expander_item`） | 设置卡展开器：header 行 + 可展开子项区、平移+裁切展开动画、子项档卡（WCT SettingsExpander 规范） |
 | `tab_view`（+ `TabItem` / `TabWidthMode`） | 标签视图：tab 条区（图标+标题+关闭钮、可选 Add 钮）+ 内容区一体、选中底翼片形状、Equal/SizeToContent 两宽度档（WinUI TabView 规范） |
@@ -70,7 +74,16 @@ let p = palette(ctx.theme());
 | `install_styles` / `apply_preference` | 深浅双 Style 装配与偏好生效 |
 | `install_fonts` / `FontFallback` / `BOLD_FAMILY` | Segoe/MDL2 运行时加载 + 打包兜底（含 ui-bold 命名字族名） |
 | `icon::*` / `icon_text` / `icon_label` | MDL2 码位常量与图标文本 |
-| `BUTTON_PADDING` / `FONT_SIZE_TITLE` | 共享规格常量公开档：按钮内距 11,5（官方 ButtonPadding 收敛）/ 内容对话框标题字阶 20 |
+| `BUTTON_PADDING` / `FONT_SIZE_SUBTITLE` / `FONT_SIZE_TITLE` / `FONT_SIZE_BODY_LARGE` / `FONT_SIZE_TITLE_LARGE` / `FONT_SIZE_DISPLAY` | 共享规格常量公开档：按钮内距 11,5（官方 ButtonPadding 收敛）/ 字阶九档封装常量（Subtitle 20 / Title 28 / Body Large 18 / Title Large 40 / Display 68） |
+
+## 破坏性变更申报
+
+- **v0.x 破坏性（迭代㉔）**：`FONT_SIZE_TITLE` 值 20→28（官方 Title 档正名
+  重立）；原 20 档改引 `FONT_SIZE_SUBTITLE`（历史误译正名——20 实为官方
+  Subtitle 档）。迁移：`FONT_SIZE_TITLE` → `FONT_SIZE_SUBTITLE`（消费 20 的
+  一行改名）；用 28 的维持 `FONT_SIZE_TITLE` 引用不变。申报同时见
+  docs/dev/components/typography.md 规格（仓库无 CHANGELOG 文件，申报落
+  本行——库惯例）
 
 其余 Fluent 控件按官方规范全集逐件补齐（消费方需求优先排期），规格见
 docs/dev/components/。

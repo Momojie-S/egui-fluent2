@@ -33,6 +33,11 @@ use egui_kittest::kittest::Queryable;
 fn build_with(rich: bool, theme: egui::Theme) -> egui_kittest::Harness<'static, PopupState> {
     egui_kittest::Harness::builder()
         .allow_missing_glyphs()
+        // kittest 可访问性名检查对无名 input 类角色必 panic——SE-4 起
+        // menu_separator 挂 Role::Splitter（无名语义），egui 0.37 is_input
+        // 把 Splitter 判 input（slider 先例同型豁免：tests/snapshot.rs 注；
+        // rich 变体含分隔线，统一豁免）
+        .with_accessibility_check(false)
         .with_size(egui::vec2(320.0, 200.0)) // 窗高 200：rich 总高 ≈96 锚下不翻位
         .with_theme(theme) // 主题手段（tests/check_box.rs 家规）
         .with_context_setup(egui_fluent2::install_styles)

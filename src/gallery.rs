@@ -494,6 +494,39 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         None::<fn(&mut Ui)>, // 可点击无 Content——右缘箭头（E974）形态
     );
     ui.spacing_mut().item_spacing.y = saved_spacing;
+    // 卡片地基行（迭代㉔）：card 可点击 + simple_card 静态 + 横竖分隔线 +
+    // 字阶九档并排。人验收载体（40-acceptance）：dark 卡 hover 提亮态与
+    // rest 可辨、pressed 比 hover 亮面更深（按压下沉）、卡与 panel 提亮层
+    // 可辨；light 白上白描边辨识；hover 淡入手感（settings_card 同款）；
+    // 分隔线可见不抢眼；字阶层级排布可辨、粗体映射形态；Display 68 不出界
+    let _ = crate::card(ui, true, "可点击卡片", |ui| {
+        ui.add_space(8.0);
+        ui.label("卡片内容（闭包自管布局）——点击本体出 clicked 信号");
+        ui.add_space(8.0);
+    });
+    let _ = crate::simple_card(ui, |ui| {
+        ui.add_space(8.0);
+        ui.label("简单卡（静态容器）——底 expander_content_bg 槽");
+        ui.add_space(8.0);
+    });
+    ui.label("分隔线（横）：");
+    crate::separator(ui);
+    ui.horizontal(|ui| {
+        ui.label("分隔线（竖）：");
+        crate::separator_vertical(ui, 20.0);
+        ui.label("线高参数不含间隙，总占宽恒 3");
+    });
+    // 字阶九档并排（Caption→Display 递进；粗体档 ui-bold 映射形态）
+    ui.label("字阶九档（官方 Typography ramp）：");
+    crate::label_caption(ui, "Caption 12 Regular —— 注解/时间戳");
+    crate::label_body(ui, "Body 14 Regular —— 正文默认档");
+    crate::label_body_strong(ui, "Body 14 Semibold —— 正文强调");
+    crate::label_body_large(ui, "Body Large 18 Regular —— 大正文");
+    crate::label_body_large_strong(ui, "Body Large 18 Semibold —— 大正文强调");
+    crate::label_subtitle(ui, "Subtitle 20 Semibold —— 区块标题");
+    crate::label_title(ui, "Title 28 Semibold —— 页面标题");
+    crate::label_title_large(ui, "Title Large 40 Semibold —— 大页标题");
+    crate::label_display(ui, "Display 68 Semibold");
     // SettingsExpander 行：容器（header icon+desc + content 槽 toggle）+
     // items 闭包内子项两枚（一静一可点）+ InfoBar 演示行。人验收载体：
     // 展开收起（含 333ms 滑入动画——探针可行实现）/点击 header 行与子项、

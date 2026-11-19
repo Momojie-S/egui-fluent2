@@ -173,7 +173,7 @@ token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
 - **agent 读图**（7 条）：四钮 hover 与 rest 区分得开；filled pressed 比 hover 深；
   聚焦 Outside 环在 accent 底上可见；disabled 三钮弱化可辨且 icon/flat 底无残留；
   caption close hover 红底白字形「像 Win11 标题栏关闭钮」；深浅双主题 filled 白字
-  对比度；caption pressed 比 hover 深一档且非 close/close 两档可辨
+  对比度；caption pressed 比 hover 再进一档（Subtle 递进型——caption 是 Subtle 系）且非 close/close 两档可辨
 - **人验收**（3 条）：demo 四钮区深浅快切过目；hover 淡入 0.083s 手感（实机）；
   消费方迁库实机对照——留消费方批次
 - **迁库预期差异基线**（非回归，消费方对照用）：danger 填充钮 hover 随

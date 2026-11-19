@@ -64,7 +64,7 @@ use egui::{
 use super::progress::key_spline;
 use crate::fonts::BOLD_FAMILY;
 use crate::palette::{mix_colors, palette};
-use crate::spec::{CORNER_WINDOW, FONT_SIZE_BODY, FONT_SIZE_TITLE};
+use crate::spec::{CORNER_WINDOW, FONT_SIZE_BODY, FONT_SIZE_SUBTITLE};
 use crate::widgets::indicator::{ACCENT_HOVER_OPACITY, ACCENT_PRESSED_OPACITY};
 
 // ===== 控件专有常量（十一枚 pub——20-api 正典清单） =====
@@ -678,7 +678,7 @@ fn show_dialog_ui(
         0.0
     };
     let title_h = if title_present {
-        let font_id = FontId::new(FONT_SIZE_TITLE, FontFamily::Name(BOLD_FAMILY.into()));
+        let font_id = FontId::new(FONT_SIZE_SUBTITLE, FontFamily::Name(BOLD_FAMILY.into()));
         let galley = ui
             .painter()
             .layout(title_raw.clone(), font_id, p.text_primary, content_w_max);
@@ -737,7 +737,7 @@ fn show_dialog_ui(
     );
     Frame::NONE.inner_margin(pad).show(ui, |band| {
         if title_present {
-            let font_id = FontId::new(FONT_SIZE_TITLE, FontFamily::Name(BOLD_FAMILY.into()));
+            let font_id = FontId::new(FONT_SIZE_SUBTITLE, FontFamily::Name(BOLD_FAMILY.into()));
             let galley = painter.layout(title_raw.clone(), font_id, p.text_primary, content_w_max);
             let title_w = galley.size().x;
             let (rect, _) = band.allocate_exact_size(Vec2::new(title_w, title_h), Sense::hover());

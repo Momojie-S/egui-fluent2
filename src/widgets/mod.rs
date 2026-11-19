@@ -7,6 +7,7 @@
 
 mod auto_suggest_box;
 mod button;
+mod card;
 mod check_box;
 mod combo_box;
 mod content_dialog;
@@ -19,6 +20,7 @@ mod number_box;
 mod popup;
 mod progress;
 mod radio_button;
+mod separator;
 mod setting_card;
 mod setting_expander;
 mod slider;
@@ -27,6 +29,7 @@ mod tab_view;
 mod text_edit;
 mod toggle_switch;
 mod tooltip;
+mod typography;
 
 pub use auto_suggest_box::{
     AutoSuggestResponse, QuerySubmit, SUGGEST_LIST_GAP, SUGGEST_LIST_MAX_HEIGHT, Suggestion,
@@ -36,6 +39,7 @@ pub use button::{
     BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, CAPTION_PRESSED_MIX, FLAT_BUTTON_PADDING,
     ICON_BUTTON_SIZE, caption_button_at, filled_button, flat_text_button, icon_button,
 };
+pub use card::{card, simple_card};
 pub use check_box::check_box;
 pub use combo_box::{
     COMBO_ARROW_COLUMN_WIDTH, COMBO_ARROW_GLYPH_SIZE, COMBO_ARROW_MARGIN_RIGHT,
@@ -80,6 +84,7 @@ pub use popup::{
 };
 pub use progress::{progress_bar, progress_ring};
 pub use radio_button::{radio_selected, radio_value};
+pub use separator::{separator, separator_vertical};
 pub use setting_card::{
     SETTINGS_CARD_ACTION_ICON_MARGIN, SETTINGS_CARD_ACTION_ICON_MAX_SIZE,
     SETTINGS_CARD_CONTENT_MIN_WIDTH, SETTINGS_CARD_HEADER_ICON_MARGIN,
@@ -120,3 +125,7 @@ pub use toggle_switch::{
     TOGGLE_SWITCH_TRAVEL, TOGGLE_SWITCH_WIDTH, toggle_switch, toggle_switch_labeled,
 };
 pub use tooltip::{TOOLTIP_FADE_SECS, TOOLTIP_MAX_WIDTH, TOOLTIP_PADDING, tooltip, tooltip_bottom};
+pub use typography::{
+    label_body, label_body_large, label_body_large_strong, label_body_strong, label_caption,
+    label_display, label_subtitle, label_title, label_title_large,
+};

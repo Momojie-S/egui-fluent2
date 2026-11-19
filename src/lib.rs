@@ -35,19 +35,25 @@ pub mod widgets;
 pub use fonts::{BOLD_FAMILY, FontFallback, install_fonts};
 pub use icons::{icon, icon_label, icon_text};
 pub use palette::{DARK, LIGHT, Palette, mix_colors, palette};
-pub use spec::{BUTTON_PADDING, FONT_SIZE_TITLE};
+pub use spec::{
+    BUTTON_PADDING, FONT_SIZE_BODY_LARGE, FONT_SIZE_DISPLAY, FONT_SIZE_SUBTITLE, FONT_SIZE_TITLE,
+    FONT_SIZE_TITLE_LARGE,
+};
 pub use style::{apply_preference, install_styles};
 pub use widgets::{
     AutoSuggestResponse, ContentDialog, ContentDialogButton, ContentDialogResult, EditAction,
     EditMenuState, InfoBarSeverity, MenuItem, NavigationItem, NumberBox,
     NumberBoxSpinButtonPlacement, QuerySubmit, SplitButtonResponse, Suggestion, TabItem,
-    TabWidthMode, TextChangeReason, auto_suggest_box, caption_button_at, check_box, combo_box,
-    combo_item, content_dialog, drop_down_button, edit_menu_flyout, filled_button,
-    flat_text_button, flyout, icon_button, info_bar, menu_flyout, menu_item, menu_item_accelerator,
-    menu_separator, multiline_text_edit, navigation_view, number_box, paint_focus_ring,
-    progress_bar, progress_ring, radio_selected, radio_value, settings_card, settings_expander,
-    settings_expander_item, slider, slider_stepped, split_button, tab_view, text_edit,
-    text_edit_with_hint, toggle_switch, toggle_switch_labeled, tooltip, tooltip_bottom,
+    TabWidthMode, TextChangeReason, auto_suggest_box, caption_button_at, card, check_box,
+    combo_box, combo_item, content_dialog, drop_down_button, edit_menu_flyout, filled_button,
+    flat_text_button, flyout, icon_button, info_bar, label_body, label_body_large,
+    label_body_large_strong, label_body_strong, label_caption, label_display, label_subtitle,
+    label_title, label_title_large, menu_flyout, menu_item, menu_item_accelerator, menu_separator,
+    multiline_text_edit, navigation_view, number_box, paint_focus_ring, progress_bar,
+    progress_ring, radio_selected, radio_value, separator, separator_vertical, settings_card,
+    settings_expander, settings_expander_item, simple_card, slider, slider_stepped, split_button,
+    tab_view, text_edit, text_edit_with_hint, toggle_switch, toggle_switch_labeled, tooltip,
+    tooltip_bottom,
 };
 pub use widgets::{
     BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, CAPTION_PRESSED_MIX, COMBO_ARROW_COLUMN_WIDTH,

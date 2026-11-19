@@ -1,7 +1,7 @@
 //! content_dialog 行为断言 + 规格值断言 + 快照矩阵（迭代⑯规格
 //! .temp/changes/2026-11-18-content-dialog/）。
 //!
-//! 断言二十条（40-acceptance #1-#16/#20 逐条转写 + 常量/FONT_SIZE_TITLE
+//! 断言二十条（40-acceptance #1-#16/#20 逐条转写 + 常量/FONT_SIZE_SUBTITLE
 //! 值前置红先）+ 快照矩阵 12 张（dark 8 + light 4，#17）。
 //!
 //! 确定性来源与 navigation_view.rs 相同（内置字体 / allow_missing_glyphs /
@@ -149,8 +149,10 @@ fn snap(mut harness: egui_kittest::Harness<'static, DialogState>, name: &str) {
 
 // ---------- #1+#2 值前置（常量 + spec.rs 共享字阶；红先真新增） ----------
 
-/// 40-acceptance #1 + #2：十一常量值逐字 + FONT_SIZE_TITLE == 20.0
-/// （值从 20-api 逐字复制——AGENTS §4.4 值前置）。
+/// 40-acceptance #1 + #2：十一常量值逐字 + FONT_SIZE_SUBTITLE == 20.0
+/// （值从 20-api 逐字复制——AGENTS §4.4 值前置；FONT_SIZE_TITLE→SUBTITLE
+/// 随迭代㉔正名改名迁移——本断言守护「原 20 档」归宿，改名回归防由
+/// tests/typography.rs 双断言承担）。
 #[test]
 fn constants_match_canon() {
     assert_eq!(egui_fluent2::CONTENT_DIALOG_MIN_WIDTH, 320.0);
@@ -167,8 +169,8 @@ fn constants_match_canon() {
     assert_eq!(egui_fluent2::CONTENT_DIALOG_OPEN_SCALE_SECS, 0.250);
     assert_eq!(egui_fluent2::CONTENT_DIALOG_CLOSE_SCALE_SECS, 0.167);
     assert_eq!(egui_fluent2::CONTENT_DIALOG_FADE_SECS, 0.083);
-    // spec.rs 共享常量（红先——真新增）
-    assert_eq!(egui_fluent2::FONT_SIZE_TITLE, 20.0);
+    // spec.rs 共享常量（红先——真新增；迭代㉔正名改引 FONT_SIZE_SUBTITLE）
+    assert_eq!(egui_fluent2::FONT_SIZE_SUBTITLE, 20.0);
 }
 
 // ---------- #4 打开态：标题在档 + 居中 ----------
