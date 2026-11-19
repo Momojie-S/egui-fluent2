@@ -110,6 +110,12 @@ pub struct GalleryState {
     pub password: String,
     /// 密码框显隐持久档（迭代㉕——调用方持权威态，PW-1 释放写回契约载体）
     pub password_reveal_visible: bool,
+    /// 预装档开关卡持态（迭代㉖——立即式写回载体）
+    pub preset_switch_on: bool,
+    /// 预装档滑杆卡当前值（迭代㉖——值标签实时刷新载体）
+    pub preset_range_value: f32,
+    /// 预装档下拉卡选中值（迭代㉖——立即式每帧读载体）
+    pub preset_combo_choice: Option<ComboChoice>,
 }
 
 impl Default for GalleryState {
@@ -158,6 +164,9 @@ impl Default for GalleryState {
             asb_text: String::new(),
             password: String::new(),
             password_reveal_visible: false,
+            preset_switch_on: false,
+            preset_range_value: 50.0,
+            preset_combo_choice: None,
         }
     }
 }
@@ -259,33 +268,34 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     crate::progress_ring(ui, Some(0.25), 32.0);
     crate::progress_ring(ui, None, 32.0);
     // InfoBar 行：四档 severity 切换 + 开关 + 动作钮示例（人验收载体：四档
-    // 色面/关闭塌回/窄窗换向/深浅对比）
+    // 色面/关闭塌回/窄窗换向/深浅对比）。
+    //
+    // 坑注（整体级 r2-C1 存量缺陷修复）：radio_value 是**整行命中件**
+    // （allocate available_width——check_box 决策 2 同款 API 语义），横排
+    // 直接放会把首个 radio 撑到剩余全宽（640 窗实测 558px）、把宿主顶层
+    // Ui 的 min_rect 右界推出窗缘 → 该行之后 available_width 从 608 变
+    // 678 → 后续全宽卡（settings_card/预装档六卡）右缘超窗、右贴锚内件
+    // 整体裁出 clip 界（switch/push/primary/hyperlink 零像素、range/combo
+    // 半截——存量缺陷沉睡 ≈9 个迭代，预装档行入 gallery 后爆雷）。修复
+    // = 每档 radio 套固定宽 cell scope（allocate_ui_with_layout 钉 64×28）
+    // ——radio 在 cell 内整行命中、四档切换/互斥演示语义完整保留，行宽
+    // 固定不随窗变。
     ui.horizontal(|ui| {
         ui.label("InfoBar:");
-        crate::radio_value(
-            ui,
-            &mut state.infobar_severity,
-            InfoBarSeverity::Informational,
-            "信息",
-        );
-        crate::radio_value(
-            ui,
-            &mut state.infobar_severity,
-            InfoBarSeverity::Success,
-            "成功",
-        );
-        crate::radio_value(
-            ui,
-            &mut state.infobar_severity,
-            InfoBarSeverity::Warning,
-            "警告",
-        );
-        crate::radio_value(
-            ui,
-            &mut state.infobar_severity,
-            InfoBarSeverity::Error,
-            "错误",
-        );
+        let infobar_severity = &mut state.infobar_severity;
+        let mut sev_cell = |ui: &mut Ui, severity: InfoBarSeverity, text: &str| {
+            ui.allocate_ui_with_layout(
+                egui::vec2(64.0, 28.0),
+                Layout::left_to_right(Align::Center),
+                |ui| {
+                    crate::radio_value(ui, infobar_severity, severity, text);
+                },
+            );
+        };
+        sev_cell(ui, InfoBarSeverity::Informational, "信息");
+        sev_cell(ui, InfoBarSeverity::Success, "成功");
+        sev_cell(ui, InfoBarSeverity::Warning, "警告");
+        sev_cell(ui, InfoBarSeverity::Error, "错误");
         if ui.button("开关").clicked() {
             state.infobar_open = !state.infobar_open;
         }
@@ -500,6 +510,63 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         None::<fn(&mut Ui)>, // 可点击无 Content——右缘箭头（E974）形态
     );
     ui.spacing_mut().item_spacing.y = saved_spacing;
+    // 预装档设置卡五件行（迭代㉖）：六个组装函数 = 官方 SettingsCard 静态
+    // 形态 + Content 槽装现役内件的便捷封装（qfw 五件对位）。人验收载体：
+    // 五件卡面与官方 SettingsCard 一致（高/圆角/图标位）、右槽内件辨识
+    // （开关无文本紧凑形态 / range 值标签+滑块排布（标签在滑块左侧）、
+    // 拖滑块实时值 / 两档按钮色可辨 / hyperlink 下划线 / combo 关闭态与
+    // 弹层手感）/ expander items 内嵌范例（见下方 SettingsExpander 行）/
+    // 深浅切换。push 件点击无动作（clicked 归调用方——demo 即语义）
+    let _ = crate::switch_setting_card(
+        ui,
+        "开关卡",
+        Some("连接、代理与 VPN"),
+        Some(crate::icon::SETTINGS),
+        &mut state.preset_switch_on,
+    );
+    let _ = crate::range_setting_card(
+        ui,
+        "亮度",
+        Some("拖动调节屏幕亮度"),
+        Some(crate::icon::BRIGHTNESS),
+        &mut state.preset_range_value,
+        0.0..=100.0,
+        1.0,
+    );
+    let _ = crate::push_setting_card(
+        ui,
+        "账户",
+        Some("管理登录选项"),
+        Some(crate::icon::PAGE),
+        "管理",
+    );
+    let _ = crate::primary_push_setting_card(
+        ui,
+        "订阅",
+        Some("选择适合你的方案"),
+        Some(crate::icon::ADD),
+        "升级",
+    );
+    let _ = crate::hyperlink_setting_card(
+        ui,
+        "帮助",
+        Some("文档与支持"),
+        Some(crate::icon::GLOBE),
+        "打开帮助文档",
+    );
+    let _ = crate::combo_box_setting_card(
+        ui,
+        "语言",
+        Some("界面显示语言"),
+        Some(crate::icon::GLOBE),
+        &mut state.preset_combo_choice,
+        "选择一个语言",
+        [
+            (ComboChoice::Red, "红色"),
+            (ComboChoice::Green, "绿色"),
+            (ComboChoice::Blue, "蓝色"),
+        ],
+    );
     // 卡片地基行（迭代㉔）：card 可点击 + simple_card 静态 + 横竖分隔线 +
     // 字阶九档并排。人验收载体（40-acceptance）：dark 卡 hover 提亮态与
     // rest 可辨、pressed 比 hover 亮面更深（按压下沉）、卡与 panel 提亮层
@@ -573,6 +640,15 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
                 Some("点击查看详情"),
                 None::<char>,
                 None::<fn(&mut Ui)>,
+            );
+            // PC-8 范例：items 闭包内自然组合预装档组装卡（官方 ItemsRepeater
+            // 子项 = SettingsCard 档形态对位——组装函数产出完整 settings_card）
+            let _ = crate::switch_setting_card(
+                ui,
+                "组内开关卡",
+                Some("预装档组装卡内嵌范例"),
+                Some(crate::icon::SETTINGS),
+                &mut state.preset_switch_on,
             );
         },
     );
@@ -670,14 +746,16 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         }),
     );
     state.dialog_open = dialog_open;
-    // 按钮区（button 家族 P1-1）：三钮 rest 排 + disabled 排 + caption
-    // 独立小节。人验收载体（40-acceptance H1/H2）：三钮形态 / hover 淡入
+    // 按钮区（button 家族 P1-1）：四钮 rest 排 + disabled 排 + caption
+    // 独立小节。人验收载体（40-acceptance H1/H2）：四钮形态 / hover 淡入
     // 0.083s 手感 / disabled 弱化 / caption 三钮贴边排布与 close 红底反
-    // 白。gallery 展示材质——四钮无状态需求，响应丢弃（progress 行同款
-    // 口径）
+    // 白。gallery 展示材质——五钮无状态需求，响应丢弃（progress 行同款
+    // 口径）。standard_button（迭代㉖）：标准钮档与 filled 同框可辨
+    // （control_fill 灰系底 + 描边 vs accent 实底——读图核对点）
     ui.horizontal(|ui| {
         let p = crate::palette(ui.ctx().theme());
         let _ = crate::filled_button(ui, "保存", p.accent, true);
+        let _ = crate::standard_button(ui, "标准钮");
         let _ = crate::icon_button(ui, crate::icon::ADD, 13.0, "新增");
         let _ = crate::flat_text_button(ui, "取消");
     });
@@ -685,6 +763,7 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         let p = crate::palette(ui.ctx().theme());
         let _ = crate::filled_button(ui, "保存", p.accent, false);
         ui.add_enabled_ui(false, |ui| {
+            let _ = crate::standard_button(ui, "标准钮");
             let _ = crate::icon_button(ui, crate::icon::ADD, 13.0, "新增");
             let _ = crate::flat_text_button(ui, "取消");
         });

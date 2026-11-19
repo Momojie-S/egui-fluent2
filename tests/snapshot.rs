@@ -8,6 +8,42 @@
 
 use egui_fluent2::gallery::{self, GalleryState};
 
+/// 宿主可用宽守卫（整体级 r2-M4-O 防回归位）：gallery 演示行不得污染宿主
+/// Ui 尺寸——InfoBar 选择器行曾把整行命中件（radio_value allocate
+/// available_width）直接横排，首个 radio 被撑到剩余全宽（640 窗实测
+/// 558px）、宿主 min_rect 右界推出窗缘 → 该行之后 available_width 608→678
+/// → 后续全宽卡右缘超窗、右贴锚内件整体裁出 clip 界（存量缺陷沉睡 ≈9 个
+/// 迭代——全宽卡像素缺失不进任何断言面，预装档行入 gallery 后爆雷，
+/// overall-r2 C1）。本断言 = gallery_ui 跑完后宿主 available_width 恒
+/// 608（640 − CentralPanel margin 16×2）——任何演示行溢出立即红灯。
+#[test]
+fn gallery_layout_no_overflow() {
+    let mut harness = egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(640.0, 3800.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, state: &mut GalleryState| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    gallery::gallery_ui(ui, state);
+                    let avail = ui.available_width();
+                    assert!(
+                        (avail - 608.0).abs() < 0.5,
+                        "gallery 演示行污染宿主可用宽：{avail} ≠ 608 \
+                         （min_rect 右界 {}）",
+                        ui.min_rect().right()
+                    );
+                });
+            },
+            GalleryState::default(),
+        );
+    // step 单帧（与 smoke 同款——gallery 有 indeterminate progress 常驻
+    // repaint 请求，run() 的收敛等待永不满足；布局首帧即完成，可用宽断言
+    // 不依赖动画收敛）
+    harness.step();
+}
+
 #[test]
 fn smoke_snapshot_matches_baseline() {
     let mut harness = egui_kittest::Harness::builder()
@@ -19,11 +55,16 @@ fn smoke_snapshot_matches_baseline() {
         // 高度预算：gallery 自然高 ≈2380（TabView demo 钉高宿主后；迭代㉔
         // 卡片两档 + 分隔线 + 字阶九档演示增 ≈890——Display 68 档行高按字号
         // 生长，实测占高远超估算）+ nav 演示（汉堡 40 + 五项×40 = 280）→
-        // 3100 留余量（实测新增 ≈990，tooltip 与 nav 再需 ≈420），nav content 区底色直填到窗底不留死空间；宽 640 =
-        // nav pane 320 + content 区 288，且容纳 InfoBar 演示行全宽
-        // （radio_value 整行占满可用宽的行为下横向行会被挤溢出窗右缘——
-        // 560 宽实测溢出 54px，640 容纳）
-        .with_size(egui::vec2(640.0, 3100.0))
+        // 3100 留余量（实测新增 ≈990，tooltip 与 nav 再需 ≈420），nav content
+        // 区底色直填到窗底不留死空间；迭代㉖预装档五件行（6 卡 ≈440）+
+        // expander items 内嵌例（≈76）→ 自然高 ≈3690，3100 窗实测把尾部
+        // caption / number_box / tooltip / NavigationView 整段裁出（底部裁片
+        // 核对：图内最后内容止于 PasswordLineEdit 演示行——r1-I1 修复）→
+        // 上调 3800（含 nav fill-height 主体 ≈360 + 余量）；宽 640 =
+        // nav pane 320 + content 区 288（InfoBar 选择器行的 radio_value
+        // 已由整体级 r2-C1 改固定宽 cell 排布——原「整行占满可用宽」的
+        // 横排行为会把宿主可用宽推宽 70px，见 gallery.rs 该行坑注）
+        .with_size(egui::vec2(640.0, 3800.0))
         .allow_missing_glyphs()
         // slider 无文本参数（name 由调用方外部标注），kittest 可访问性名检查
         // 对 input 类角色必触发——gallery 收编滑块后随组件加豁免（同

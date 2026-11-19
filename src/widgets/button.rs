@@ -1,13 +1,15 @@
-//! Fluent 按钮家族四钮：[`filled_button`]（实底主操作）/[`icon_button`]
+//! Fluent 按钮家族五钮：[`filled_button`]（实底主操作）/[`standard_button`]
+//! （标准钮——官方 DefaultButtonStyle 档，迭代㉖补齐）/[`icon_button`]
 //! （行内图标操作）/[`flat_text_button`](扁平次级操作)/[`caption_button_at`]
-//! （标题栏钮）（规格真源：button-family change 10-ui.md，正典回写归
+//! （标题栏钮）（规格真源：button-family change 10-ui.md + 预装档迭代
+//! 10-preset-cards.md standard_button 节，正典回写归
 //! docs/dev/components/button.md）。
 //!
-//! 官方对应面：filled = AccentButtonStyle；flat / icon = SubtleButtonStyle
-//! （官方无 IconButton 专属件——icon 是 Subtle + 图标内容的组合用法）；
-//! caption = WindowCaptionButton；DefaultButtonStyle（半透明底+描边）本库
-//! 无对应件——消费场景被 egui 原生 `ui.button` 顶替，够用即停（坑注留档
-//! 官方档位全景）。
+//! 官方对应面：filled = AccentButtonStyle；**standard = DefaultButtonStyle**
+//! （半透明 control_fill 底 + 1px 描边——官方标准钮即非 AccentButton 的
+//! 默认钮；drop_down_button 是同档加 flyout 变体，规格独立成页）；
+//! flat / icon = SubtleButtonStyle（官方无 IconButton 专属件——icon 是
+//! Subtle + 图标内容的组合用法）；caption = WindowCaptionButton。
 //!
 //! 载体（迭代⑯手法）：`egui::Button` + **fill 每帧按状态算好再传**——绕开
 //! egui Button 显式 `.fill()` 覆盖全局状态档坑（hover/pressed 无反馈）的
@@ -174,9 +176,84 @@ pub fn filled_button(
     .inner
 }
 
+/// 标准钮（DefaultButtonStyle 直译——官方标准钮 = 非 AccentButton 的默认
+/// 钮；迭代㉖ PC-5 补齐，push 卡内件是首个消费方）：半透明 `control_fill`
+/// 底 + 1px 描边 + `text_primary` 文字。
+///
+/// **同档同源先例：drop_down_button（㉓ DD-1）即 DefaultButtonStyle 档
+/// 现役全链**——色档/描边/动效逐字对齐该先例（防两处标准档各自演化漂移；
+/// 差异仅在内容面：本件纯文本、无 chevron、无 flyout 编排）。四态色档：
+/// rest 底 `control_fill_default` + 字 `text_primary`、hover
+/// `control_fill_hover` + `text_primary`、pressed `control_fill_pressed` +
+/// 字收敛 `text_secondary`（官方 TextFillSecondary——家族文字三态收敛
+/// 先例）、disabled 直填 `control_fill_disabled` 不进插值链 + 字
+/// `text_muted`（+ 框架 disabled_alpha 弱化，add_enabled(false) 口径）；
+/// 描边 `border_default`、disabled 描边走 Inactive 态钉值（egui 无
+/// Disabled 档——[`pin_carrier_stroke`] 三态钉值覆盖）。动效 rest →
+/// 目标档淡入 0.083s（disabled 不进链）；几何复用 BUTTON_HEIGHT /
+/// BUTTON_PADDING / CORNER_CONTROL 现役（零新几何常量）。
+///
+/// 坑注（与组件页同源）：① 与 filled_button 的分野——filled = accent 底
+/// accent_fg 字、hover/pressed 走 accent opacity 阶梯；standard =
+/// control_fill 系底、hover/pressed 走 control_fill 专槽——两档不可互替
+/// （push 卡主色档归 primary_push = filled，标准档勿传 accent 凑数）；
+/// ② light 档三态差异 ≤2 阶是官方半透明刷在白底上的固有限度（hover
+/// #FCFCFC / pressed 与 disabled #FDFDFD 同值收敛，light rest #FFFFFF
+/// 形态由 1px 描边承担——drop_down_button 同款，勿按 bug 修）；③ 同档
+/// 同源先例声明见上。
+pub fn standard_button(ui: &mut Ui, text: impl Into<WidgetText>) -> Response {
+    let p = palette(ui.ctx().theme());
+    let enabled = ui.is_enabled();
+    let text: WidgetText = text.into();
+    ui.scope(|ui| {
+        // 内距 per-widget 生效：子 Ui 作用域覆盖主题 button_padding（egui
+        // Button 无 padding API——家族坑注同法）；描边钉值（Default 档
+        // 定义特征——suppress 压制手法在本档不适用）
+        ui.style_mut().spacing.button_padding = BUTTON_PADDING;
+        pin_carrier_stroke(ui, p);
+        let id = ui.next_auto_id();
+        let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
+        // 色档四态（PC-5 表——drop_down_button 色档段逐字对齐；判定序
+        // pressed → hover → rest）：底 rest/hover/pressed 走 Palette
+        // control_fill 系，前景 rest/hover text_primary、pressed 收敛
+        // text_secondary（官方 TextFillSecondary）
+        let (target_bg, fg_color) = if pressed {
+            (p.control_fill_pressed, p.text_secondary)
+        } else if hovered {
+            (p.control_fill_hover, p.text_primary)
+        } else {
+            (p.control_fill_default, p.text_primary)
+        };
+        // rest → 目标档淡入插值 0.083s（disabled 不进插值链）
+        let factor = hover_fade_factor(ui.ctx(), id, hovered || pressed);
+        let bg = mix_colors(p.control_fill_default, target_bg, factor);
+        let text_widget = if enabled {
+            text.color(fg_color)
+        } else {
+            text.color(p.text_muted)
+        };
+        let frame = egui::Button::new(text_widget)
+            .min_size(Vec2::new(0.0, BUTTON_HEIGHT))
+            .corner_radius(CORNER_CONTROL);
+        let resp = if enabled {
+            ui.add(frame.fill(bg))
+        } else {
+            // disabled 档直落：底 = control_fill_disabled 直填不进插值链
+            //（drop_down_button 同款）+ add_enabled(false) 断交互 + 框架
+            // disabled_alpha 弱化；描边走 Inactive 态钉值（egui 无
+            // Disabled 档——pin_carrier_stroke 三态钉值覆盖）
+            ui.add_enabled(false, frame.fill(p.control_fill_disabled))
+        };
+        if resp.has_focus() {
+            paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
+        }
+        resp
+    })
+    .inner
+}
+
 /// 图标钮（SubtleButtonStyle + 图标内容组合用法）：行内图标操作
 /// （工具条、行尾操作）。
-///
 /// 26×26 方形（v0.1.0 自定值——官方无 IconButton 专属几何锚，坑注）；
 /// rest 全透明，hover/pressed 走 Subtle 中性淡底档（非 mix 公式）；
 /// tooltip 必填（裸图标无文字必须给读法），tip 兼作 a11y label
@@ -360,6 +437,22 @@ pub(crate) fn suppress_carrier_stroke(ui: &mut Ui) {
     v.inactive.bg_stroke = Stroke::NONE;
     v.hovered.bg_stroke = Stroke::NONE;
     v.active.bg_stroke = Stroke::NONE;
+}
+
+/// 载体描边钉值（Default 档定义特征——半透明底 + 1px 描边；DD-7 家族
+/// 首个带描边成员交付，迭代㉖随 [`standard_button`] 落地自
+/// drop_down_button.rs 提升家族共享——prev_pointer_state /
+/// hover_fade_factor 反向引用先例同型）：scope 内把主题三态 `bg_stroke`
+/// 显式钉 1px `border_default`——inactive/hovered/active 统一，框架补偿
+/// 式按此宽预扣内距（布局不受扰）；disabled 落 Inactive 同被覆盖（egui
+/// 0.37 WidgetState 无 Disabled 档）。suppress 全员压制手法（filled/icon/
+/// flat）在带描边件上不适用——勿混淆两手法。
+pub(crate) fn pin_carrier_stroke(ui: &mut Ui, p: &crate::palette::Palette) {
+    let stroke = Stroke::new(1.0, p.border_default);
+    let v = &mut ui.style_mut().visuals.widgets;
+    v.inactive.bg_stroke = stroke;
+    v.hovered.bg_stroke = stroke;
+    v.active.bg_stroke = stroke;
 }
 
 /// hover 淡入因子（rest 0 → hover/pressed 1，0.083s；动画期框架自驱动

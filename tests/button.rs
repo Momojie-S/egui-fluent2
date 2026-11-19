@@ -860,3 +860,343 @@ fn snapshot_caption_light_close_hover() {
         "button-caption-light-close-hover",
     );
 }
+
+// ---------------------------------------------------------------------------
+// standard_button（迭代㉖ PC-5 新立——官方标准钮档 DefaultButtonStyle 补齐；
+// 同档同源先例 drop_down_button）。断言（值前置，10-preset-cards.md
+// standard_button 节四态色档表逐字）：rest 底 control_fill_default +
+// 字 text_primary / hover 底 control_fill_hover + 字 text_primary /
+// pressed 底 control_fill_pressed + 字收敛 text_secondary（官方
+// TextFillSecondary）/ disabled 底 control_fill_disabled（直填不进插值链）
+// + 字 text_muted；描边 border_default；clicked()。
+//
+// 底色 = 像素采样（A7 先例通道——淡入收敛终态、中心列文字带外点）；
+// 前景 = rect 内期望色存在性扫描（笔画核心纯色像素——dark text_primary
+// #E8EAED 与 text_secondary #9AA0A6 区分 78 阶，抗锯齿不吞核心像素）；
+// disabled 前景被框架 0.5 弱化不进像素断言——槽值本体断言（A11 先例）+
+// 快照承担。
+// ---------------------------------------------------------------------------
+
+/// standard_button harness（淡入收敛配置家族口径）。
+fn standard_snap_harness(theme: egui::Theme, disabled: bool) -> egui_kittest::Harness<'static, ()> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_theme(theme)
+        .allow_missing_glyphs()
+        .with_context_setup(egui_fluent2::install_styles)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            move |ui, _| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    if disabled {
+                        // disabled 快照走 add_enabled_ui（icon/flat 家族先例）
+                        ui.add_enabled_ui(false, |ui| {
+                            egui_fluent2::standard_button(ui, "标准");
+                        });
+                    } else {
+                        egui_fluent2::standard_button(ui, "标准");
+                    }
+                });
+            },
+            (),
+        )
+}
+
+/// 行为 harness：clicked() 旗标（disabled 变体不挂 flag——A2 先例口径）。
+fn standard_click_harness() -> egui_kittest::Harness<'static, bool> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, clicked| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let resp = egui_fluent2::standard_button(ui, "标准");
+                    if resp.clicked() {
+                        *clicked = true;
+                    }
+                });
+            },
+            false,
+        )
+}
+
+fn standard_disabled_click_harness() -> egui_kittest::Harness<'static, bool> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, clicked| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.add_enabled_ui(false, |ui| {
+                        let resp = egui_fluent2::standard_button(ui, "标准");
+                        if resp.clicked() {
+                            *clicked = true;
+                        }
+                    });
+                });
+            },
+            false,
+        )
+}
+
+/// 宽度探针 harness（A12 同手法——Button 档字体实量文本宽）。
+fn standard_width_probe_harness() -> egui_kittest::Harness<'static, f32> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 120.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, text_w| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.scope(|ui| {
+                        ui.style_mut().spacing.item_spacing = egui::Vec2::ZERO;
+                        let galley = ui.painter().layout_no_wrap(
+                            "标准".to_owned(),
+                            FontId::proportional(14.0),
+                            egui::Color32::WHITE,
+                        );
+                        *text_w = galley.size().x;
+                        egui_fluent2::standard_button(ui, "标准");
+                    });
+                });
+            },
+            0.0,
+        )
+}
+
+/// 高 = BUTTON_HEIGHT 32（几何复用现役——零新几何常量）。
+#[test]
+fn sb_height_is_32() {
+    let harness = standard_snap_harness(egui::Theme::Dark, false);
+    let rect = harness.get_by_label("标准").rect();
+    assert_eq!(rect.height(), 32.0, "standard 高 = BUTTON_HEIGHT 32");
+}
+
+/// 宽 = 文本宽 + BUTTON_PADDING 2×11（纯文本钮——与 drop_down_button 的
+/// 差距就是 CHEVRON_GAP+CHEVRON_SIZE 两项；1px 描边内沿画不扩外沿）。
+#[test]
+fn sb_width_is_text_plus_padding() {
+    let mut harness = standard_width_probe_harness();
+    harness.run();
+    let text_w = *harness.state();
+    let rect = harness.get_by_label("标准").rect();
+    assert_eq!(
+        rect.width(),
+        text_w + 22.0,
+        "standard 宽 = 文本宽 + BUTTON_PADDING.x×2"
+    );
+}
+
+/// clicked() 触发（Tab/Space/Enter 白得 egui::Button——行为断言走鼠标点击）。
+#[test]
+fn sb_click_fires() {
+    let mut harness = standard_click_harness();
+    harness.get_by_label("标准").click();
+    harness.run();
+    assert!(*harness.state(), "standard clicked() 应触发");
+}
+
+/// disabled 点击不触发（add_enabled_ui 家族口径）。
+#[test]
+fn sb_disabled_click_does_not_trigger() {
+    let mut harness = standard_disabled_click_harness();
+    harness.get_by_label("标准").click();
+    harness.run();
+    assert!(!harness.state(), "disabled standard 点击不得触发");
+}
+
+/// rect 内期望 RGB 存在性扫描（前景色断言通道）。
+fn rect_contains_rgb(img: &image::RgbaImage, rect: egui::Rect, rgb: [u8; 3]) -> bool {
+    let x0 = rect.min.x.round().max(0.0) as u32;
+    let x1 = rect.max.x.round() as u32;
+    let y0 = rect.min.y.round().max(0.0) as u32;
+    let y1 = rect.max.y.round() as u32;
+    for y in y0..=y1.min(img.height().saturating_sub(1)) {
+        for x in x0..=x1.min(img.width().saturating_sub(1)) {
+            let px = img.get_pixel(x, y);
+            if [px[0], px[1], px[2]] == rgb {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// rest 态（收敛 factor 0）：底 = control_fill_default、字 = text_primary。
+#[test]
+fn sb_rest_fill_is_control_fill_default_text_primary() {
+    let mut harness = standard_snap_harness(egui::Theme::Dark, false);
+    let rect = harness.get_by_label("标准").rect();
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run();
+    let img = harness.render().unwrap();
+    // 底色采样：中心列、文字带外（顶缘内 3px——描边内沿 1px、圆角带外）
+    let px = img.get_pixel(rect.center().x.round() as u32, (rect.min.y + 3.0) as u32);
+    assert_eq!(
+        [px[0], px[1], px[2]],
+        [0x2A, 0x2C, 0x2F],
+        "rest 底 = DARK.control_fill_default"
+    );
+    assert_eq!(
+        egui_fluent2::DARK.control_fill_default,
+        egui::Color32::from_rgb(0x2A, 0x2C, 0x2F),
+        "槽值本体复核（值前置逐字——tests/palette.rs 已钉，此处防断言源漂移）"
+    );
+    // 前景存在性：text_primary #E8EAED 在、text_secondary #9AA0A6 不在
+    assert!(
+        rect_contains_rgb(&img, rect, [0xE8, 0xEA, 0xED]),
+        "rest 字 = text_primary（存在性）"
+    );
+    assert!(
+        !rect_contains_rgb(&img, rect, [0x9A, 0xA0, 0xA6]),
+        "rest 字不应是 text_secondary"
+    );
+}
+
+/// hover 态（淡入收敛 factor 1）：底 = control_fill_hover、字 = text_primary。
+#[test]
+fn sb_hover_fill_is_control_fill_hover_text_primary() {
+    let mut harness = standard_snap_harness(egui::Theme::Dark, false);
+    harness.get_by_label("标准").hover();
+    let rect = harness.get_by_label("标准").rect();
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run(); // with_step_dt 足步收敛 hover 淡入终态
+    let img = harness.render().unwrap();
+    let px = img.get_pixel(rect.center().x.round() as u32, (rect.min.y + 3.0) as u32);
+    assert_eq!(
+        [px[0], px[1], px[2]],
+        [0x30, 0x31, 0x34],
+        "hover 底 = DARK.control_fill_hover（淡入收敛终态）"
+    );
+    assert!(
+        rect_contains_rgb(&img, rect, [0xE8, 0xEA, 0xED]),
+        "hover 字 = text_primary（不退档）"
+    );
+}
+
+/// pressed 态：底 = control_fill_pressed、字收敛 text_secondary（官方
+/// TextFillSecondary——同档先例 drop_down_button 三元判定逐字）。
+#[test]
+fn sb_pressed_fill_is_control_fill_pressed_text_secondary() {
+    let mut harness = standard_snap_harness(egui::Theme::Dark, false);
+    let center = harness.get_by_label("标准").rect().center();
+    harness.hover_at(center);
+    harness.drag_at(center); // 按下不释放：无对应 drop_at
+    let rect = harness.get_by_label("标准").rect();
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run();
+    let img = harness.render().unwrap();
+    let px = img.get_pixel(rect.center().x.round() as u32, (rect.min.y + 3.0) as u32);
+    assert_eq!(
+        [px[0], px[1], px[2]],
+        [0x24, 0x26, 0x29],
+        "pressed 底 = DARK.control_fill_pressed"
+    );
+    assert!(
+        rect_contains_rgb(&img, rect, [0x9A, 0xA0, 0xA6]),
+        "pressed 字收敛 text_secondary"
+    );
+    assert!(
+        !rect_contains_rgb(&img, rect, [0xE8, 0xEA, 0xED]),
+        "pressed 字不应残留 text_primary"
+    );
+}
+
+/// disabled 档：底直填 control_fill_disabled 不进插值链（实装
+/// `ui.add_enabled(false, frame.fill(p.control_fill_disabled))`——A11
+/// filled 先例同款钉槽值本体）；字 text_muted（框架 disabled_alpha 弱化，
+/// 快照承担视觉）。值前置：dark #27292C / light #FDFDFD（与 pressed 同值
+/// 收敛——10-preset-cards 出处表）。
+#[test]
+fn sb_disabled_fill_is_control_fill_disabled() {
+    assert_eq!(
+        egui_fluent2::DARK.control_fill_disabled,
+        egui::Color32::from_rgb(0x27, 0x29, 0x2C),
+    );
+    assert_eq!(
+        egui_fluent2::LIGHT.control_fill_disabled,
+        egui::Color32::from_rgb(0xFD, 0xFD, 0xFD),
+    );
+    assert_eq!(
+        egui_fluent2::DARK.text_muted,
+        egui::Color32::from_rgb(0x5F, 0x63, 0x68),
+        "disabled 字槽 text_muted（实装引用名钉定——弱化合成归快照）"
+    );
+}
+
+/// 描边 1px border_default（Default 档定义特征——DD-7 同档钉值手法）：
+/// rest 态顶缘带扫描存在 border_default 像素（中心列 ±2px 带——描边带与
+/// 像素网格有半像素级偏移，定点采样不稳；窗口内 border_default 唯一来源
+/// 是按钮描边——panel_bg #1D1F22 / 底 #2A2C2F 均异色，存在性即等价）。
+#[test]
+fn sb_stroke_is_border_default() {
+    let mut harness = standard_snap_harness(egui::Theme::Dark, false);
+    let rect = harness.get_by_label("标准").rect();
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run();
+    let img = harness.render().unwrap();
+    // 顶缘中心列 ±2px 带扫描（圆角带外）
+    let cx = rect.center().x.round() as i64;
+    let mut found = false;
+    for dy in -2i64..=2 {
+        let y = (rect.min.y.round() as i64 + dy).max(0) as u32;
+        let px = img.get_pixel(cx as u32, y);
+        if [px[0], px[1], px[2]] == [0x2C, 0x2F, 0x33] {
+            found = true;
+        }
+    }
+    assert!(
+        found,
+        "rest 顶缘带应存在 border_default 描边像素（#2C2F33）"
+    );
+}
+
+/// 快照矩阵：dark rest / hover / pressed / disabled 四张（button 家族快照
+/// 惯例含 disabled 张——r3-M3-M1 补全四态；同档先例 drop_down_button
+/// 5 张减 open 加 disabled 对齐）。
+#[test]
+fn snapshot_standard_dark_rest() {
+    let mut harness = standard_snap_harness(egui::Theme::Dark, false);
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run();
+    harness.snapshot("button-standard-dark-rest");
+}
+
+#[test]
+fn snapshot_standard_dark_hover() {
+    let mut harness = standard_snap_harness(egui::Theme::Dark, false);
+    harness.get_by_label("标准").hover();
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run();
+    harness.snapshot("button-standard-dark-hover");
+}
+
+#[test]
+fn snapshot_standard_dark_pressed() {
+    let mut harness = standard_snap_harness(egui::Theme::Dark, false);
+    let center = harness.get_by_label("标准").rect().center();
+    harness.hover_at(center);
+    harness.drag_at(center);
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run();
+    harness.snapshot("button-standard-dark-pressed");
+}
+
+#[test]
+fn snapshot_standard_dark_disabled() {
+    let mut harness = standard_snap_harness(egui::Theme::Dark, true);
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run();
+    harness.snapshot("button-standard-dark-disabled");
+}

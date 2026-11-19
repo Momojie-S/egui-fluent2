@@ -1,20 +1,21 @@
-# filled_button / icon_button / flat_text_button / caption_button_at / drop_down_button
+# filled_button / standard_button / icon_button / flat_text_button / caption_button_at / drop_down_button
 
 ## 用途
 
-按钮家族五件：`filled_button` 主操作（新建/保存/确认；fill 裸传
-任意底色，danger 填充钮是本库语义扩展）；`icon_button` 行内图标
-操作（工具条、行尾操作，tooltip 必填）；`flat_text_button` 轻量
-次级操作（行内文字命令、对话框次按钮）；`caption_button_at`
-eframe 自绘标题栏的最小化/最大化/关闭钮（绝对坐标命中）；
-`drop_down_button` 下拉按钮（文本 + chevron + 点开菜单）。
+按钮家族六件：`filled_button` 主操作（新建/保存/确认；fill 裸传
+任意底色，danger 填充钮是本库语义扩展）；`standard_button` 标准钮
+（官方默认钮形态——次级通用操作，push 设置卡内件首个消费方）；
+`icon_button` 行内图标操作（工具条、行尾操作，tooltip 必填）；
+`flat_text_button` 轻量次级操作（行内文字命令、对话框次按钮）；
+`caption_button_at` eframe 自绘标题栏的最小化/最大化/关闭钮（绝对
+坐标命中）；`drop_down_button` 下拉按钮（文本 + chevron + 点开菜单）。
 
-官方对应面（档位表四档）：filled = AccentButtonStyle；flat / icon =
-SubtleButtonStyle（官方无 IconButton 专属件——icon 是 Subtle +
-图标内容的组合用法）；caption = WindowCaptionButton；
-**DefaultButtonStyle 档 = `drop_down_button`**（半透明底 + 1px 描边
-+ chevron 下拉——官方 DropDownButton 正源即 Default 档，规格独立成
-页见 [drop-down-button.md](drop-down-button.md)）。
+官方对应面（档位表四档全齐）：filled = AccentButtonStyle；
+**standard = DefaultButtonStyle**（半透明 control_fill 底 + 1px 描边
+——官方标准钮即非 AccentButton 的默认钮，迭代㉖补齐；drop_down_button
+是同档加 flyout 变体）；flat / icon = SubtleButtonStyle（官方无
+IconButton 专属件——icon 是 Subtle + 图标内容的组合用法）；caption =
+WindowCaptionButton。
 
 ## 规格
 
@@ -34,6 +35,16 @@ SubtleButtonStyle（官方无 IconButton 专属件——icon 是 Subtle +
 - filled：高 `BUTTON_HEIGHT`(32)、圆角 `CORNER_CONTROL`、padding
   `BUTTON_PADDING`(11,5)；文字 `accent_fg`（恒白——本库 accent
   较深白字对比度优）；disabled 文字 `text_muted`
+- standard（标准钮档四态色档表——同档同源 drop_down_button 逐字对齐）：
+  底 rest `control_fill_default` / hover `control_fill_hover` /
+  pressed `control_fill_pressed` / disabled `control_fill_disabled`
+  （直填不进插值链）；文字 rest/hover `text_primary`、pressed 收敛
+  `text_secondary`（官方 TextFillSecondary）、disabled `text_muted`
+  （+ 框架 disabled_alpha 弱化，add_enabled(false) 口径）；描边
+  `border_default` 1px 三态钉值（disabled 落 Inactive 态钉值——egui
+  无 Disabled 档）；高 `BUTTON_HEIGHT`(32)、padding `BUTTON_PADDING`、
+  圆角 `CORNER_CONTROL`（几何复用现役零新常量）；hover 淡入 0.083s
+  （disabled 不进插值链）
 - icon：`ICON_BUTTON_SIZE`(26×26) 方形、内容居中；字形 `text_primary`；
   disabled 字形 `text_muted`；tip 悬停 tooltip 且兼作 a11y label
   （`WidgetInfo::labeled` 覆盖 egui 默认字形串 label）
@@ -50,20 +61,24 @@ SubtleButtonStyle（官方无 IconButton 专属件——icon 是 Subtle +
   `mix_colors(danger_press, Color32::BLACK,
   CAPTION_PRESSED_MIX)`；不进键盘 tab 序（`Sense::CLICK` 手绘，
   鼠标操作面）；无 disabled 档
-- 键盘（filled/icon/flat/drop_down）：egui::Button 内建 Tab / Space / Enter；
-  聚焦画 `paint_focus_ring`（Outside）
+- 键盘（filled/standard/icon/flat/drop_down）：egui::Button 内建 Tab /
+  Space / Enter；聚焦画 `paint_focus_ring`（Outside）
 - 无 pressed 位移（Fluent 2 官方 Button 无按下位移）
 - **色档总表（四档）**：accent 实底（filled，hover/pressed 走 opacity
   阶梯、disabled 官方灰）；Subtle 中性淡底（flat/icon——rest 全透明、
   hover `hover_bg`、pressed `pressed_bg`）；OS 域 caption（无 disabled）；
-  **Default 档四态进 Palette `control_fill_*` 四槽**（drop_down_button
-  专属——rest/hover/pressed/disabled 半透明刷收敛实色 + 1px 描边三态
-  钉值，家族唯一带描边成员；详见 drop-down-button.md 色档表）
+  **Default 档四态进 Palette `control_fill_*` 四槽**（standard_button 与
+  drop_down_button——rest/hover/pressed/disabled 半透明刷收敛实色 + 1px
+  描边三态钉值，家族带描边成员；详见本页 standard 节与
+  drop-down-button.md 色档表——同档同源两成员，色档表共用防漂移）
 
 ## 使用的 token 与常量
 
-token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
-`pressed_bg`、`danger_press`、`accent_disabled_bg`（palette）。常量：
+token：`accent_fg`、`text_primary`、`text_secondary`、`text_muted`、
+`hover_bg`、`pressed_bg`、`danger_press`、`accent_disabled_bg`、
+`control_fill_default` / `control_fill_hover` / `control_fill_pressed` /
+`control_fill_disabled`、`border_default`（palette——后五槽经
+standard_button 消费）。常量：
 `ACCENT_HOVER_OPACITY` / `ACCENT_PRESSED_OPACITY`（indicator.rs 单源）、
 `CORNER_CONTROL`、`BUTTON_PADDING`（spec.rs）、`BUTTON_HEIGHT`、
 `BUTTON_HOVER_ANIM_SECS`、`ICON_BUTTON_SIZE`、`FLAT_BUTTON_PADDING`、
@@ -147,16 +162,26 @@ token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
   （IsTabStop False）；nav 汉堡钮/chevron 口径同源。a11y label 通道
   空（读屏不念钮名）——设计未定义 label 参数（20-api 保面裁定），
   语义命名归独立 API 迭代
-- **DefaultButtonStyle 档 = drop_down_button**：官方普通钮（半透明底
-  +描边）由下拉按钮补全（官方 DropDownButton 正源即 Default 档）——
-  描边手法是「scope 三态钉值」非家族 fill-only 的 `suppress_carrier_
-  stroke` 压制（两手法勿混淆，见 drop-down-button.md 坑注）；本页其余
-  四钮维持 fill-only（官方 Subtle rest 描边全透明、hover 现描边的
-  偏离随旧条留档不变）
+- **DefaultButtonStyle 档两成员（standard_button + drop_down_button）**：
+  官方普通钮（半透明底+描边）由标准钮补全（迭代㉖——此前由
+  drop_down_button 独自承担该档），两成员同档同源（色档表/描边钉值/
+  动效逐字对齐，防各自演化漂移）；描边手法是「scope 三态钉值」
+  （`pin_carrier_stroke`——住 button.rs 家族共享）非家族 fill-only 的
+  `suppress_carrier_stroke` 压制（两手法勿混淆，见 drop-down-button.md
+  坑注）；本页其余四钮维持 fill-only（官方 Subtle rest 描边全透明、
+  hover 现描边的偏离随旧条留档不变）
+- **standard 三条随件坑注**：① 与 filled_button 的分野——filled =
+  accent 底 accent_fg 字、hover/pressed 走 accent opacity 阶梯；
+  standard = control_fill 系底、hover/pressed 走 control_fill 专槽，
+  两档不可互替（push 卡主色档归 primary_push = filled，标准档勿传
+  accent 凑数）；② light 档三态差异 ≤2 阶是官方半透明刷在白底上的
+  固有限度（hover #FCFCFC / pressed 与 disabled #FDFDFD 同值收敛，
+  light rest #FFFFFF 形态由 1px 描边承担——drop_down_button 同款），
+  勿按 bug 修；③ 同档同源先例声明见上条
 
 ## 验收标准
 
-- **断言**（13 面）：filled 高 32 / disabled 点击不触发；icon 命中 26×26 方形 +
+- **断言**（13 面 + standard 9 面——四态 4 / 描边 1 / clicked 1 / disabled 不触发 1 / 高 1 / 宽 1）：filled 高 32 / disabled 点击不触发；icon 命中 26×26 方形 +
   a11y label == tip 文本；flat 无 32 下限（同文本 flat 高 < BUTTON_HEIGHT——轻量
   档差）；caption 命中区 == 传入 rect 逐值相等 + close hover 红底像素断言
   （#C42B1C）；三钮键盘 Space/Enter 激活；聚焦 `has_focus()` 挂点（Outside 环）；
@@ -164,17 +189,25 @@ token：`accent_fg`、`text_primary`、`text_muted`、`hover_bg`、
   （accent_disabled_bg #404244/#C8C8C8）、filled hover/pressed opacity
   阶梯值断言（权威表截断值）与 caption pressed mix 公式（含 close 特化
   #AC2518）纯断言锁数学（实现覆盖由快照 + 读图承担——对账
-  分工在档）；filled 宽 = 文本宽 + 2×11（item_spacing 归零构造）；全套绿门槛
-- **快照**：30 张（filled 8：dark rest/hover/pressed/disabled/focus + light 三态；
+  分工在档）；filled 宽 = 文本宽 + 2×11（item_spacing 归零构造）；
+  standard 四态色档表逐态断言（rest 底 control_fill_default+字
+  text_primary / hover control_fill_hover+text_primary / pressed
+  control_fill_pressed+字收敛 text_secondary / disabled 槽值本体
+  control_fill_disabled+text_muted——底色像素采样 + 前景存在性扫描）+
+  描边 border_default + clicked() + disabled 点击不触发 + 高 32 + 宽 =
+  文本+2×11；全套绿门槛
+- **快照**：34 张（filled 8：dark rest/hover/pressed/disabled/focus + light 三态；
+  standard 4：dark rest/hover/pressed/disabled——家族惯例含 disabled 张；
   icon 8：dark 五态 + light rest/hover/disabled；flat 6：dark 四态 + light 两态；
   caption 8：dark min/close × rest/hover/pressed + light 两张 hover）裸跑绿；
   家规：RENDER_LOCK 串行、`set_render_cursor(false)`、`with_step_dt(1/60)` 淡入
   收敛、icon/caption 字形替换形
-- **agent 读图**（7 条）：四钮 hover 与 rest 区分得开；filled pressed 比 hover 深；
+- **agent 读图**（8 条）：四钮 hover 与 rest 区分得开；standard 与 filled
+  同框可辨（两档色系分野——control_fill 灰系+描边 vs accent 实底）；filled pressed 比 hover 深；
   聚焦 Outside 环在 accent 底上可见；disabled 三钮弱化可辨且 icon/flat 底无残留；
   caption close hover 红底白字形「像 Win11 标题栏关闭钮」；深浅双主题 filled 白字
   对比度；caption pressed 比 hover 再进一档（Subtle 递进型——caption 是 Subtle 系）且非 close/close 两档可辨
-- **人验收**（3 条）：demo 四钮区深浅快切过目；hover 淡入 0.083s 手感（实机）；
+- **人验收**（3 条）：demo 按钮区深浅快切过目（含 standard 新档各态）；hover 淡入 0.083s 手感（实机）；
   消费方迁库实机对照——留消费方批次
 - **迁库预期差异基线**（非回归，消费方对照用）：danger 填充钮 hover 随
   官方 opacity 阶梯向深收敛（原 v0.1.0 dark 反向偏离已随迭代㉑换轨

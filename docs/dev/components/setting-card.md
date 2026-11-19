@@ -9,6 +9,10 @@
 双形态一函数：`clickable=false` 静态展示（无悬停反馈），`clickable=true`
 可点击（悬停/按下/焦点档 + Enter/Space 提交）。
 
+常见内件组合（开关/滑杆+值标签/按钮/主色按钮/超链接/下拉）有预装档
+组装函数——见 [preset-setting-cards.md](preset-setting-cards.md)（卡面
+全继承本卡现役面）。
+
 ## 规格
 
 - 本体：最小 **148×68**（`SETTINGS_CARD_MIN_WIDTH/MIN_HEIGHT`）、宽度

@@ -42,9 +42,9 @@
 //!   字段表无 expand/collapse 状态位（combo_box ComboBox role 同源核销），
 //!   开层语义不进读屏，坑注留档
 
-use egui::{Response, Role, Stroke, Ui, Vec2, WidgetInfo, WidgetText};
+use egui::{Response, Role, Ui, Vec2, WidgetInfo, WidgetText};
 
-use super::button::{BUTTON_HEIGHT, hover_fade_factor, prev_pointer_state};
+use super::button::{BUTTON_HEIGHT, hover_fade_factor, pin_carrier_stroke, prev_pointer_state};
 use super::paint_focus_ring;
 use crate::icons::{icon, icon_text};
 use crate::palette::{mix_colors, palette};
@@ -57,18 +57,6 @@ use crate::spec::{BUTTON_PADDING, CORNER_CONTROL};
 const CHEVRON_SIZE: f32 = 12.0;
 /// 文本与 chevron 的左隙 8（官方 ChevronIcon Margin 8,0,0,0 直译）
 const CHEVRON_GAP: f32 = 8.0;
-
-/// 载体描边钉值（DD-7 家族首个带描边成员）：scope 内把主题三态
-/// `bg_stroke` 显式钉 1px `border_default`——inactive/hovered/active 统一，
-/// 框架补偿式按此宽预扣内距（布局不受扰）；disabled 落 Inactive 同被覆盖。
-/// suppress 全员压制手法（filled/icon/flat）在本件不适用——见模块坑注
-fn pin_carrier_stroke(ui: &mut Ui, p: &crate::palette::Palette) {
-    let stroke = Stroke::new(1.0, p.border_default);
-    let v = &mut ui.style_mut().visuals.widgets;
-    v.inactive.bg_stroke = stroke;
-    v.hovered.bg_stroke = stroke;
-    v.active.bg_stroke = stroke;
-}
 
 /// Fluent DropDownButton：文本 + 右侧 chevron 的下拉按钮（DefaultButtonStyle
 /// 档）。点击返回 `Response`，**开层编排调用方拼**（菜单内容/开态全调用方

@@ -55,10 +55,18 @@
 //!   注释已注明
 
 use egui::{
-    Align, Color32, CornerRadius, Id, Layout, Margin, Rect, Response, Role, Sense, Shape, Stroke,
-    StrokeKind, TextStyle, TextWrapMode, Ui, UiBuilder, Vec2, WidgetInfo, WidgetText, pos2, vec2,
+    Align, Color32, CornerRadius, Direction, Id, Layout, Margin, Rect, Response, Role, Sense,
+    Shape, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui, UiBuilder, Vec2, WidgetInfo,
+    WidgetText, pos2, vec2,
 };
+use std::ops::RangeInclusive;
 
+use super::button::{filled_button, standard_button};
+use super::combo_box::combo_box;
+use super::hyperlink_button::hyperlink_button;
+use super::slider::slider_stepped;
+use super::toggle_switch::toggle_switch;
+use super::typography::label_body;
 use crate::icons;
 use crate::palette::{mix_colors, palette};
 use crate::spec::{ANIM_FADE_SECS, CORNER_CONTROL};
@@ -682,4 +690,224 @@ pub(crate) fn tristate_fill(
     } else {
         mix_colors(hover, pressed_fill, (t - 1.0).clamp(0.0, 1.0))
     }
+}
+
+// ---------------------------------------------------------------------------
+// 预装档设置卡六组装函数（迭代㉖——qfw 五件便捷封装层对位：官方无独立
+// 「预装卡」控件，五件 = 官方 SettingsCard 静态形态 + Content 槽装现役
+// 控件的组装糖；规格真源 docs/dev/components/preset-setting-cards.md）
+// ---------------------------------------------------------------------------
+
+/// 值标签与滑块的间隙 6px（qfw RangeSettingCard 布局间距直译——本迭代
+/// 唯一新增常量，住 setting_card.rs 旁合规）
+pub const RANGE_VALUE_LABEL_SPACING: f32 = 6.0;
+
+/// 组装内核（六件共用——PC-1 家族内聚）：静态卡
+/// `settings_card(clickable=false)` + content 闭包脚手架；内件 Response
+/// 经 Option 上浮——「闭包内 Response 不上浮」的现役面在组装层收口为
+/// 唯一合法上浮通道（返回内件 Response，PC-2）。
+fn preset_card(
+    ui: &mut Ui,
+    header: impl Into<WidgetText>,
+    description: Option<impl Into<WidgetText>>,
+    header_icon: Option<char>,
+    content: impl FnOnce(&mut Ui) -> Response,
+) -> Response {
+    let mut inner: Option<Response> = None;
+    // HRTB 传播 workaround：content 先擦除为 Box<dyn FnOnce>（tests/
+    // setting_card.rs ContentFn 先例同型）——「impl FnOnce 捕获进闭包再
+    // 传泛型参数」的嵌套传播 rustc 推不动（implementation of FnOnce is
+    // not general enough），擦除为具体 Box 后外层闭包 HRTB 成立
+    let content: Box<dyn FnOnce(&mut Ui) -> Response + '_> = Box::new(content);
+    let body = settings_card(
+        ui,
+        false,
+        header,
+        description,
+        header_icon,
+        Some(|ui: &mut Ui| {
+            inner = Some(content(ui));
+        }),
+    );
+    // content 闭包横排/换向两分支必执行（settings_card 现役面）——
+    // unwrap_or 本体兜底纯防御
+    inner.unwrap_or(body)
+}
+
+/// 开关预装卡（qfw SwitchSettingCard 对位）：静态设置卡 + 右槽纯开关
+/// [`toggle_switch`]。
+///
+/// **无伴随文本**（PC-3——官方卡内 ToggleSwitch 是紧凑无文本形态、模板
+/// MinWidth 0；qfw SwitchButton 的 On/Off 随态文本不采——「WinUI 3 官方 >
+/// qfw 实现」既定口径，差异坑注申报）。`checked` 调用方持（立即式写回）；
+/// 返回内件 Response（`changed()`/`clicked()` 双通道——toggle 现役
+/// mark_changed 在档 + 调用方每帧读 `*checked`）。
+pub fn switch_setting_card(
+    ui: &mut Ui,
+    header: impl Into<WidgetText>,
+    description: Option<impl Into<WidgetText>>,
+    header_icon: Option<char>,
+    checked: &mut bool,
+) -> Response {
+    preset_card(ui, header, description, header_icon, |ui| {
+        toggle_switch(ui, checked)
+    })
+}
+
+/// 滑杆预装卡（qfw RangeSettingCard 对位）：静态设置卡 + 右槽值标签 +
+/// 步进滑杆 [`slider_stepped`]。
+///
+/// - **值标签内置**（PC-4a）：egui Label 载体（Body 14、默认 text_primary
+///   ——kittest 文本通道可断言），显示 `{}`（f32 Display 最短表示：整数
+///   步进自动无小数点、小数步进不失真——`format!("{}", 1.0f32) == "1"`）；
+///   **无格式通道**（扩展位留档——需单位/百分比后缀时调用方暂用
+///   [`settings_card`] 手工组装）
+/// - **排布钉死**（PC-4a）：右槽内 left_to_right = 值标签（固有宽、垂直
+///   居中）→ 间距 [`RANGE_VALUE_LABEL_SPACING`] → 滑块吃满剩余宽（标签
+///   在滑块左侧——qfw 直译）；item_spacing 归零精确承担 6（规格间距组
+///   精确承担先例）；垂直对齐随宿主分支（横排右槽 Center 居中、换向行 2
+///   Min 顶对齐）
+/// - **滑块宽浮动**（PC-4c）：吃满右槽剩余宽——qfw setMinimumWidth 268 /
+///   官方 SettingsCardContentMinWidth 120 均下限语义非定值（两套数值坑注
+///   申报），本库右槽宽随文本列实宽浮动是 settings_card 现役布局
+/// - **f32 底座**（PC-4b）：逐参镜像 [`slider_stepped`] 现役签名——
+///   `step <= 0` panic 语义随现役；int 版不做（f32 底座不双轨）
+///
+/// 返回内件 Response（`changed()`——拖动/点击/键盘变更置位）。
+pub fn range_setting_card(
+    ui: &mut Ui,
+    header: impl Into<WidgetText>,
+    description: Option<impl Into<WidgetText>>,
+    header_icon: Option<char>,
+    value: &mut f32,
+    range: RangeInclusive<f32>,
+    step: f32,
+) -> Response {
+    preset_card(ui, header, description, header_icon, |ui| {
+        ui.with_layout(
+            Layout::left_to_right(
+                // 横排右槽宿主 = right_to_left(Center) → 居中；换向行 2
+                // 宿主 = left_to_right(Min) → 顶对齐（行 2 region 纵向
+                // 无界，Center 会下漂——随宿主分支取对齐）
+                if ui.layout().main_dir() == Direction::LeftToRight {
+                    Align::Min
+                } else {
+                    Align::Center
+                },
+            ),
+            |ui| {
+                ui.spacing_mut().item_spacing = Vec2::ZERO;
+                label_body(ui, format!("{value}"));
+                ui.add_space(RANGE_VALUE_LABEL_SPACING);
+                slider_stepped(ui, value, range, step)
+            },
+        )
+        .inner
+    })
+}
+
+/// 按钮预装卡（qfw PushSettingCard 对位）：静态设置卡 + 右槽标准钮
+/// [`standard_button`]。
+///
+/// 内件 = **standard_button**（PC-5 🔁 重裁——官方标准钮档 DefaultButtonStyle
+/// 本迭代新立补齐，本卡是首个消费方；qfw QPushButton 默认档对位——qfw
+/// qss 具体形态未捕获，以本库标准钮档为准申报）。返回内件 Response
+/// （`clicked()`——唯一信号通道）。
+pub fn push_setting_card(
+    ui: &mut Ui,
+    header: impl Into<WidgetText>,
+    description: Option<impl Into<WidgetText>>,
+    header_icon: Option<char>,
+    text: impl Into<WidgetText>,
+) -> Response {
+    preset_card(ui, header, description, header_icon, |ui| {
+        standard_button(ui, text)
+    })
+}
+
+/// 主色按钮预装卡（qfw PrimaryPushSettingCard 对位——objectName
+/// primaryButton 直译）：静态设置卡 + 右槽实底钮
+/// [`filled_button`](ui, text, accent, true)。
+///
+/// filled 文字 accent_fg 现役规则恰是 accent 底正确配（设计预授权核对
+/// 结论——本库 accent 钉 #0078D4 较深、白字对比度优，家族分裂坑注在档
+/// button.rs）。返回内件 Response（`clicked()`——唯一信号通道）。
+pub fn primary_push_setting_card(
+    ui: &mut Ui,
+    header: impl Into<WidgetText>,
+    description: Option<impl Into<WidgetText>>,
+    header_icon: Option<char>,
+    text: impl Into<WidgetText>,
+) -> Response {
+    let p = palette(ui.ctx().theme());
+    preset_card(ui, header, description, header_icon, |ui| {
+        filled_button(ui, text, p.accent, true)
+    })
+}
+
+/// 超链接预装卡（qfw HyperlinkCard 对位）：静态设置卡 + 右槽超链接钮
+/// [`hyperlink_button`]。
+///
+/// **不收 url**（PC-6——HL-2 既定：库无 URI 宿主语义，收 url 无消费
+/// 通道；`clicked()` 归调用方，打开 URL 动作调用方自接；qfw「点击自开
+/// QUrl」差异坑注申报）。命名统一 `*_setting_card` 后缀（qfw 类名
+/// HyperlinkCard 对照申报）。返回内件 Response（`clicked()`）。
+pub fn hyperlink_setting_card(
+    ui: &mut Ui,
+    header: impl Into<WidgetText>,
+    description: Option<impl Into<WidgetText>>,
+    header_icon: Option<char>,
+    text: impl Into<WidgetText>,
+) -> Response {
+    preset_card(ui, header, description, header_icon, |ui| {
+        hyperlink_button(ui, text)
+    })
+}
+
+/// 下拉选择预装卡（qfw ComboBoxSettingCard 对位）：静态设置卡 + 右槽
+/// [`combo_box`]。
+///
+/// `selected` 调用方持 `&mut Option<T>`（立即式范式——选中变更同步经
+/// 调用方每帧读 `*selected`，research G9 天然成立）；`placeholder` 显式参
+/// （未选中态显示文本）；`alternatives` 是 `(值, 显示文本)` 值-文本对
+/// （qfw optionToText + userData 藏值同构直译）。
+///
+/// doc 两点现役限制（镜像 [`combo_box`] 现役 doc）：`alternatives` 传
+/// **可重迭代源**（数组/切片——按值迭代器如 `vec.into_iter()` 首帧耗尽，
+/// 弹层开着第二帧起内容为空）；泛型推断受限时需 turbofish
+/// `combo_box_setting_card::<T>`。
+///
+/// **返回本体 Response**（G8：[`combo_box`] 返回 `()` 无内件 Response
+/// 可浮——本体是静态卡、恒无交互语义 `clicked()` 恒 false；组装函数
+/// 返回类型统一 `egui::Response`、语义分档申报）。combo 弹层行为全随
+/// 现役零改动（两段式撑宽——坑注：**弹层宽 ≠ 卡宽 ≠ 本体宽**，弹层宽
+/// 对位右槽 combo 本体、随现役撑宽规则，防误期）。
+pub fn combo_box_setting_card<T: PartialEq + Clone>(
+    ui: &mut Ui,
+    header: impl Into<WidgetText>,
+    description: Option<impl Into<WidgetText>>,
+    header_icon: Option<char>,
+    selected: &mut Option<T>,
+    placeholder: impl Into<WidgetText>,
+    alternatives: impl IntoIterator<Item = (T, impl Into<WidgetText>)>,
+) -> Response {
+    // combo_box 返回 ()——不经 preset_card 内核（无内件 Response 可浮），
+    // 直接返回本体 Response；泛型实参先收敛为具体类型（placeholder→
+    // WidgetText、alternatives→Vec 逐项 into）再捕获——HRTB 嵌套传播
+    // 同 preset_card 内核 workaround
+    let placeholder: WidgetText = placeholder.into();
+    let items: Vec<(T, WidgetText)> = alternatives
+        .into_iter()
+        .map(|(value, label)| (value, label.into()))
+        .collect();
+    settings_card(
+        ui,
+        false,
+        header,
+        description,
+        header_icon,
+        Some(|ui: &mut Ui| {
+            combo_box(ui, selected, placeholder, items);
+        }),
+    )
 }

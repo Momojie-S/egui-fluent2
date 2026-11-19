@@ -40,6 +40,7 @@ pub use auto_suggest_box::{
 pub use button::{
     BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, CAPTION_PRESSED_MIX, FLAT_BUTTON_PADDING,
     ICON_BUTTON_SIZE, caption_button_at, filled_button, flat_text_button, icon_button,
+    standard_button,
 };
 pub use card::{card, simple_card};
 pub use check_box::check_box;
@@ -94,11 +95,13 @@ pub use progress::{progress_bar, progress_ring};
 pub use radio_button::{radio_selected, radio_value};
 pub use separator::{separator, separator_vertical};
 pub use setting_card::{
-    SETTINGS_CARD_ACTION_ICON_MARGIN, SETTINGS_CARD_ACTION_ICON_MAX_SIZE,
-    SETTINGS_CARD_CONTENT_MIN_WIDTH, SETTINGS_CARD_HEADER_ICON_MARGIN,
-    SETTINGS_CARD_HEADER_ICON_MAX_SIZE, SETTINGS_CARD_MIN_HEIGHT, SETTINGS_CARD_MIN_WIDTH,
-    SETTINGS_CARD_PADDING, SETTINGS_CARD_TEXT_RIGHT_GAP, SETTINGS_CARD_WRAP_NO_ICON_THRESHOLD,
-    SETTINGS_CARD_WRAP_SPACING, SETTINGS_CARD_WRAP_THRESHOLD, settings_card,
+    RANGE_VALUE_LABEL_SPACING, SETTINGS_CARD_ACTION_ICON_MARGIN,
+    SETTINGS_CARD_ACTION_ICON_MAX_SIZE, SETTINGS_CARD_CONTENT_MIN_WIDTH,
+    SETTINGS_CARD_HEADER_ICON_MARGIN, SETTINGS_CARD_HEADER_ICON_MAX_SIZE, SETTINGS_CARD_MIN_HEIGHT,
+    SETTINGS_CARD_MIN_WIDTH, SETTINGS_CARD_PADDING, SETTINGS_CARD_TEXT_RIGHT_GAP,
+    SETTINGS_CARD_WRAP_NO_ICON_THRESHOLD, SETTINGS_CARD_WRAP_SPACING, SETTINGS_CARD_WRAP_THRESHOLD,
+    combo_box_setting_card, hyperlink_setting_card, primary_push_setting_card, push_setting_card,
+    range_setting_card, settings_card, switch_setting_card,
 };
 pub use setting_expander::{
     SETTINGS_EXPANDER_ANIM_SECS_EXPAND, SETTINGS_EXPANDER_CHEVRON_ICON_SIZE,
