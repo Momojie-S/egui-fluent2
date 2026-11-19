@@ -5,6 +5,7 @@
 //! 重建时随组件落地规格测试与坑注。一组件一文件；公共原语（焦点环）与
 //! 控件共享层（选中指示器状态档）各独占一文件。
 
+mod auto_suggest_box;
 mod button;
 mod check_box;
 mod combo_box;
@@ -21,11 +22,16 @@ mod radio_button;
 mod setting_card;
 mod setting_expander;
 mod slider;
+mod split_button;
 mod tab_view;
 mod text_edit;
 mod toggle_switch;
 mod tooltip;
 
+pub use auto_suggest_box::{
+    AutoSuggestResponse, QuerySubmit, SUGGEST_LIST_GAP, SUGGEST_LIST_MAX_HEIGHT, Suggestion,
+    TextChangeReason, auto_suggest_box,
+};
 pub use button::{
     BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, CAPTION_PRESSED_MIX, FLAT_BUTTON_PADDING,
     ICON_BUTTON_SIZE, caption_button_at, filled_button, flat_text_button, icon_button,
@@ -91,6 +97,12 @@ pub use setting_expander::{
     SETTINGS_EXPANDER_KEY_SPLINE_EXPAND, settings_expander, settings_expander_item,
 };
 pub use slider::{slider, slider_stepped};
+pub use split_button::{
+    SECONDARY_CHEVRON_RIGHT_MARGIN, SPLIT_BUTTON_CHEVRON_SIZE, SPLIT_BUTTON_CORNER_PRIMARY,
+    SPLIT_BUTTON_CORNER_SECONDARY, SPLIT_BUTTON_DIVIDER_WIDTH, SPLIT_BUTTON_PADDING,
+    SPLIT_BUTTON_PRIMARY_MIN_WIDTH, SPLIT_BUTTON_SECONDARY_WIDTH, SplitButtonResponse,
+    split_button,
+};
 pub use tab_view::{
     TAB_ADD_HEIGHT, TAB_ADD_PADDING_BOTTOM, TAB_ADD_PADDING_LEFT, TAB_ADD_WIDTH,
     TAB_BOTTOM_LINE_INSET, TAB_BUTTON_FONT_SIZE, TAB_CLOSE_HEIGHT, TAB_CLOSE_MARGIN_LEFT,

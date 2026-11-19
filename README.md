@@ -46,9 +46,11 @@ let p = palette(ctx.theme());
 | 函数 | 说明 |
 |---|---|
 | `filled_button` / `icon_button` / `flat_text_button` / `caption_button_at` / `drop_down_button` | 按钮家族五件：主操作实底钮（色档公式吃传入 fill）、26×26 图标钮（tooltip 兼 a11y label）、扁平文字钮、标题栏钮（绝对坐标、close 红底反白）、下拉按钮（DefaultButtonStyle 档：半透明底 + 1px 描边 + chevron，点击开菜单调用方编排）（Fluent 状态档） |
+| `split_button`（+ `SplitButtonResponse`） | 拆分按钮：主半执行 + 次半开层的双命中区按钮（35/35/1 三段、主次 hover·pressed 独立换档、flyoutOpen 两半同 pressed 档）、Alt+Down 键盘开层独立信号、弹层调用方编排锚 primary（Fluent 规格） |
 | `check_box` | 两态复选框：整行命中、键盘可切、矢量对勾（Fluent 状态档） |
 | `radio_selected` / `radio_value` | 单选钮：bool 与枚举两入口，互斥语义（Fluent 状态档） |
 | `text_edit` / `text_edit_with_hint` / `multiline_text_edit` | 文本框：单行（32px 高、聚焦下划线、清除按钮）与多行（高度自适应+封顶滚动、高度动画、Enter 换行）两形态（Fluent 状态档） |
+| `auto_suggest_box`（+ `Suggestion` / `TextChangeReason` / `AutoSuggestResponse` / `QuerySubmit`） | 自动建议框：文本框 + 建议列表弹层、键入过滤（防抖归调用方）、Down/Up 导航写文本、Escape/Tab 还原键入缓冲、Enter/点击提交（owned 信号）、Reason 三值库内判（Fluent 规格） |
 | `slider` / `slider_stepped` | 滑块：4px 轨 + 双层 thumb、点轨跳转、键盘含 Home/End（Fluent 状态档） |
 | `number_box`（+ `NumberBox` builder） | 数字输入框：`Option<f64>` 无值语义（清空/步进无效/清除即 None）、范围 clamp + 环绕开关、↑↓/PageUp/PageDown 步进、Inline 双钮长按重复、清除钮（Fluent 规格） |
 | `progress_bar` / `progress_ring` | 进度指示：3px 条 + 1px 背轨、32px 环、确定性/不确定动画（Fluent 规格） |

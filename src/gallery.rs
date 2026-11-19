@@ -102,6 +102,10 @@ pub struct GalleryState {
     pub text_plain: String,
     /// slider_stepped 演示行当前值（步进吸附演示载体）
     pub slider_stepped_value: f32,
+    /// SplitButton 演示层开关（迭代㉒——调用方持态，SB-1/SB-10 编排契约）
+    pub split_open: bool,
+    /// AutoSuggestBox 演示文本（迭代㉒——调用方持权威文本，ASB-1）
+    pub asb_text: String,
 }
 
 impl Default for GalleryState {
@@ -146,6 +150,8 @@ impl Default for GalleryState {
             radio_bool: false,
             text_plain: String::new(),
             slider_stepped_value: 50.0,
+            split_open: false,
+            asb_text: String::new(),
         }
     }
 }
@@ -375,6 +381,45 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         ui.label(format!(
             "EditMenu 最近动作：{action:?}（执行权归调用方示例）"
         ));
+    }
+    // SplitButton 行（迭代㉒）：主半执行 / 次半开层（SB-1 编排口径——弹层
+    // 调用方拼，flyout **锚 primary** 契约 SB-10；Alt+Down 键盘开层与次半
+    // 点击并行独立 SB-11）。人验收载体：主次两半分离（hover/pressed 各自
+    // 独立换档）、分隔线、chevron、flyoutOpen 两半同 pressed 档、弹层贴底
+    let sb = crate::split_button(ui, "保存");
+    if sb.primary.clicked() {
+        // 主半 Click 信号（SB-6 单路径——示例：行为调用方自掌）
+    }
+    if sb.secondary.clicked() || sb.open_requested {
+        state.split_open = true;
+    }
+    let _ = crate::flyout(ui, &sb.primary, &mut state.split_open, |ui| {
+        // 锚 primary（SB-10 契约——左缘 = 整钮左缘、底缘共享）
+        crate::menu_item(ui, "另存为");
+        crate::menu_item(ui, "导出为 PDF");
+    });
+    // AutoSuggestBox 行（迭代㉒）：键入过滤 / Down-Up 导航 / Escape-Tab 还原
+    // / Enter-点击提交。人验收载体：弹层 2px 上间隙、列表贴本体裁宽、导航
+    // 写文本节奏（150ms 防抖归调用方——demo 直通演示）
+    let asb_suggestions = [
+        crate::Suggestion {
+            label: "红色".to_owned(),
+            value: "红色".to_owned(),
+        },
+        crate::Suggestion {
+            label: "绿色".to_owned(),
+            value: "绿色".to_owned(),
+        },
+        crate::Suggestion {
+            label: "蓝色".to_owned(),
+            value: "蓝色".to_owned(),
+        },
+    ];
+    let asb = crate::auto_suggest_box(ui, &mut state.asb_text, asb_suggestions.into_iter());
+    if let Some(submit) = asb.submitted {
+        // 提交信号示例：以 submitted 为动作信号（r2-M7 指引——chosen 为选择
+        // 信号，勿双执行）
+        ui.label(format!("查询：{}", submit.query));
     }
     // SettingCard 行：四构造（决策 16——静态卡/可点击卡/无 desc 卡/可点击无
     // Content 卡）+ 卡片组间距 4（官方样例 StackPanel Spacing 直译——数值归
