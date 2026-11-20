@@ -55,6 +55,11 @@ egui-fluent2/
 
 一切实现，以官方规范为准。
 
+**非官方形态的处理方法论**（官方未定义、但使用方有要求时）：
+
+- 实现为**可选项，默认不启用**（opt-in）——不进默认行为路径，不影响官方形态消费者的行为面
+- UE / UI 一律尽量贴近官方规范；**与规范相差较大的需求，予以拒绝**（拒绝理由留档于 change 目录与组件页坑注）
+
 UI（视觉）：
 
 1. [Geometry in Windows 11](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/geometry) — 圆角规范：页内控件 / 顶层容器分层
