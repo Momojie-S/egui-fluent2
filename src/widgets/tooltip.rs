@@ -105,8 +105,14 @@
 //! - **富内容闭包不做**：`Tooltip.popup` 字段 pub——整体替换或 builder
 //!   方法链（align/align_alternatives/frame/width）调用方可自覆写组合
 //!   富内容——本库只提供纯文本两函数
-//! - **disabled 态不显**：官方 IsEnabled=false 时弹层 Opacity 0 隐藏、
-//!   egui on_disabled_hover_text 是禁用控件提示——语义不同型不做
+//! - **disabled 默认不弹；opt-in 变体见 [`tooltip_on_disabled`]**
+//!   （迭代㉙改写）：官方 ToolTips Guidelines 无 disabled 条目、WinUI 实机
+//!   默认不弹（2026-11-19-tooltip 档案裁定「首期不做」）——默认路径维持
+//!   不弹；使用方点名触发、按非官方形态方法论（2026-11-20 登记）以可选项
+//!   提供、默认不启用。变体判定链与上游 `Tooltip::for_disabled` 同源
+//!   （`open(!enabled && should_show_tooltip)`，disabled 分支内部 =
+//!   `ctx.rect_contains_pointer`——控件不吃输入但指针在 rect 内可判），
+//!   delay/grace 链在分支之后照常生效、时序同现役档
 //! - **官方两代模板差异**：老链 OuterBorderEdge/无圆角/Padding
 //!   8,5,8,7/实色底 vs v2 InnerBorderEdge/圆角 4/Padding 9,6,9,8/
 //!   亚克力——本库锚 v2；官方两套背景键并存（ToolTipBackground 兼容键
@@ -158,7 +164,8 @@ const FADE_BIRTH_SALT: &str = "fluent_tooltip_fade_birth";
 /// 下方）。
 ///
 /// `resp` 为锚控件 Response；`text` 纯文本自动换行。每帧调用（跟随
-/// 控件渲染路径）；disabled 态不显。时序：首显 0.8s（install_styles
+/// 控件渲染路径）；disabled 默认不弹（opt-in 变体见
+/// [`tooltip_on_disabled`]）。时序：首显 0.8s（install_styles
 /// 钉 `tooltip_delay`）、grace 0.2s 窗口内换锚立即显、键盘聚焦即时显
 /// 且失焦自动关。
 ///
@@ -173,30 +180,61 @@ const FADE_BIRTH_SALT: &str = "fluent_tooltip_fade_birth";
 /// frame / width / open）可自组合；`egui::Tooltip::for_enabled(&resp)`
 /// 是纯悬停语义的现成入口（判定链白得，无键盘聚焦分支）。
 pub fn tooltip(resp: &Response, text: impl Into<String>) {
-    tooltip_directional(resp, text, RectAlign::TOP, TOP_ALTERNATIVES);
+    tooltip_directional(resp, text, RectAlign::TOP, TOP_ALTERNATIVES, false);
 }
 
 /// 下方档变体：弹层在锚件下方居中（放不上翻上方）。时序、owner 记账
 /// 边界与富内容自组合指引同 [`tooltip`]（模块坑注为全量契约）。
 pub fn tooltip_bottom(resp: &Response, text: impl Into<String>) {
-    tooltip_directional(resp, text, RectAlign::BOTTOM, BOTTOM_ALTERNATIVES);
+    tooltip_directional(resp, text, RectAlign::BOTTOM, BOTTOM_ALTERNATIVES, false);
 }
 
-/// 两方向共用路径（P1 a″ 组合开条件 + P4 分支 C 淡入载体）。
+/// [`tooltip`] 的 disabled opt-in 变体（**非官方形态**——官方 ToolTips
+/// Guidelines 无 disabled 条目、WinUI 默认不弹；使用方点名触发、按
+/// 非官方形态方法论以可选项提供、默认不启用——坑注申报）：disabled 控件
+/// 悬停弹、enabled 控件行为与 [`tooltip`] 完全一致（同一条 open 组合链，
+/// 仅 disabled 分支分叉）。判定链与 egui 上游 `Tooltip::for_disabled`
+/// 同源（`!enabled && should_show_tooltip`——disabled 分支内部 =
+/// `ctx.rect_contains_pointer`）；时序吃 `tooltip_delay`/grace 同现役档。
+pub fn tooltip_on_disabled(resp: &Response, text: impl Into<String>) {
+    tooltip_directional(resp, text, RectAlign::TOP, TOP_ALTERNATIVES, true);
+}
+
+/// [`tooltip_bottom`] 的 disabled opt-in 变体（非官方形态坑注同
+/// [`tooltip_on_disabled`]）：disabled 控件悬停弹（弹层在锚件下方，
+/// 方位档同 [`tooltip_bottom`]）、enabled 控件行为与 [`tooltip_bottom`]
+/// 完全一致。
+pub fn tooltip_bottom_on_disabled(resp: &Response, text: impl Into<String>) {
+    tooltip_directional(resp, text, RectAlign::BOTTOM, BOTTOM_ALTERNATIVES, true);
+}
+
+/// 两方向共用路径（P1 a″ 组合开条件 + P4 分支 C 淡入载体）；
+/// `on_disabled` = disabled 分叉开关（现役两函数传 false——默认路径
+/// 零扰动；opt-in 变体传 true）。
 fn tooltip_directional(
     resp: &Response,
     text: impl Into<String>,
     align: RectAlign,
     alternatives: &'static [RectAlign],
+    on_disabled: bool,
 ) {
     let text = text.into();
     let ctx = resp.ctx.clone();
 
-    // 组合开条件（P1 a″ 定稿）：egui 判定链 || focus 分支（让位他属
-    // tooltip——纯 `|| has_focus` 实测持续双开，见模块坑注交互边 (a)）
+    // 组合开条件（P1 a″ 定稿 + 迭代㉙ disabled 分叉）：enabled 分支 = 现役链
+    // 逐字（egui 判定链 || focus 分支——让位他属 tooltip，见模块坑注交互边
+    // (a)）；disabled 分支 = 上游 Tooltip::for_disabled 判定语义对齐
+    // （containers/tooltip.rs L63-68：`for_disabled` =
+    // `open(!response.enabled() && should_show_tooltip(response, true))`，
+    // disabled 分支内部 = `ctx.rect_contains_pointer(layer_id, rect)`——
+    // 控件不吃输入但指针在 rect 内可判；delay/grace/only-when-still 链在
+    // 分支之后照常生效、变体白得）
     let other_open = other_tooltip_open(&ctx, resp.id);
-    let open = resp.enabled()
-        && (Tooltip::should_show_tooltip(resp, true) || (resp.has_focus() && !other_open));
+    let open = if resp.enabled() {
+        Tooltip::should_show_tooltip(resp, true) || (resp.has_focus() && !other_open)
+    } else {
+        on_disabled && Tooltip::should_show_tooltip(resp, true)
+    };
 
     // 淡入 alpha（仅开态推进；关闭帧恒 1 不触动画记账）
     let alpha = if open { fade_alpha(&ctx, resp) } else { 1.0 };
