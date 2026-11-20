@@ -5,7 +5,10 @@
 flyout：任意内容弹层（轻量非模态，light dismiss——点外部/Escape 关）；
 menu_flyout：菜单弹层（点任意处关，项点执行即关）。ComboBox 等下游组件
 踩 flyout 容器。ContentDialog 已独立封装（egui modal 层直建、不走本容器，
-见 content-dialog.md）。menu_item 家族支持图标位 / 勾选标记 / 快捷键 /
+见 content-dialog.md）。CommandBar 双形态消费本页基建：`command_bar`
+溢出菜单 = menu_flyout 直出、`command_bar_view` 自构造 Popup 复用
+popup_frame——规格见 [command-bar.md](command-bar.md)。menu_item 家族
+支持图标位 / 勾选标记 / 快捷键 /
 子菜单四能力（[`MenuItem`] builder 全参数化组合）。**编辑动作预设
 `edit_menu_flyout`**（menu_item 家族动作预设封装，非新控件）规格独立
 成页见 [edit-menu.md](edit-menu.md)。

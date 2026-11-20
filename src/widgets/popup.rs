@@ -111,7 +111,9 @@ const MENU_ACCELERATOR_MARGIN: Margin = Margin {
 /// 分隔线高（官方 MenuFlyoutSeparatorHeight；全宽通边见模块坑注）
 const MENU_SEPARATOR_HEIGHT: f32 = 1.0;
 /// 弹层与锚件间距（官方无数值出处，取 egui menu 先例 0 紧贴）
-const POPUP_GAP: f32 = 0.0;
+/// `pub(crate)`：command_bar_view 浮层容器构造共用（r3-M21——同一条构造
+/// 路径的两半同批提权，家族共享先例：button.rs pub(crate) 家族共享）
+pub(crate) const POPUP_GAP: f32 = 0.0;
 /// 勾选槽占位带宽（官方 CheckPlaceholder "28,0,0,0"：12px E73E 字形 + 右 16px
 /// 隙；勾选列恒占位、Checked 只切 Opacity 0→1 几何不动——官方 Opacity 门控直译）
 const MENU_CHECK_PLACEHOLDER: f32 = 28.0;
@@ -1333,8 +1335,10 @@ pub fn edit_menu_flyout(
 
 /// 弹层 Frame 预设（两容器同构）：`layer_bg` 底 + 1px `border_default` 边 +
 /// `CORNER_WINDOW` 容器圆角 + 官方 padding 栅格；无阴影（`Frame::new` 阴影
-/// 为 NONE，install_styles 已全局清零 popup_shadow）
-fn popup_frame(p: &Palette, inner_margin: Margin) -> Frame {
+/// 为 NONE，install_styles 已全局清零 popup_shadow）。
+/// `pub(crate)`：command_bar_view 浮层容器构造共用（r3-M21——与 [`POPUP_GAP`]
+/// 同批提权，不取 view 本地副本防同值双份漂移）
+pub(crate) fn popup_frame(p: &Palette, inner_margin: Margin) -> Frame {
     Frame {
         inner_margin,
         fill: p.layer_bg,

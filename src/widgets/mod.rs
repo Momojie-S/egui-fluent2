@@ -10,6 +10,7 @@ mod button;
 mod card;
 mod check_box;
 mod combo_box;
+mod command_bar;
 mod content_dialog;
 mod drop_down_button;
 mod focus_ring;
@@ -53,6 +54,14 @@ pub use combo_box::{
     COMBO_POPUP_MIN_WIDTH,
 };
 pub use combo_box::{combo_box, combo_item};
+pub use command_bar::{
+    COMPACT_HEIGHT, ClosedDisplayMode, CommandBarResponse, CommandBarUi, CommandButton,
+    CommandButtonId, EXPANDED_MIN_HEIGHT, ICON_SIZE, INNER_BORDER_COMPACT_MARGIN,
+    INNER_BORDER_MARGIN, LABEL_FONT_SIZE, LabelPosition, MORE_BUTTON_COLUMN_MIN_WIDTH,
+    MORE_BUTTON_GLYPH_SIZE, SEPARATOR_MAIN_MARGIN, SEPARATOR_WIDTH, VIEW_BUTTON_HEIGHT,
+    VIEW_BUTTON_WIDTH, VIEW_ICON_SIZE, VIEW_MARGIN, VIEW_MORE_BUTTON_WIDTH, command_bar,
+    command_bar_view, command_button,
+};
 pub use content_dialog::{
     CONTENT_DIALOG_BUTTON_SPACING, CONTENT_DIALOG_CLOSE_SCALE_SECS, CONTENT_DIALOG_FADE_SECS,
     CONTENT_DIALOG_MAX_HEIGHT, CONTENT_DIALOG_MAX_WIDTH, CONTENT_DIALOG_MIN_HEIGHT,

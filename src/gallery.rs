@@ -122,6 +122,14 @@ pub struct GalleryState {
     pub preset_range_value: f32,
     /// 预装档下拉卡选中值（迭代㉖——立即式每帧读载体）
     pub preset_combo_choice: Option<ComboChoice>,
+    /// CommandBar 内嵌档开合（迭代㉚——MoreButton 点击翻转载体，消费方持态）
+    pub command_bar_open: bool,
+    /// CommandBar 内嵌档最近动作显示（迭代㉚——令牌动作通道实机载体）
+    pub command_bar_last: Option<&'static str>,
+    /// CommandBarView 浮层开合（迭代㉚——入口钮点击翻转载体，消费方持态）
+    pub command_bar_view_open: bool,
+    /// CommandBarView 浮层最近动作显示（迭代㉚——令牌动作通道实机载体）
+    pub command_bar_view_last: Option<&'static str>,
 }
 
 impl Default for GalleryState {
@@ -175,6 +183,10 @@ impl Default for GalleryState {
             preset_switch_on: false,
             preset_range_value: 50.0,
             preset_combo_choice: None,
+            command_bar_open: false,
+            command_bar_last: None,
+            command_bar_view_open: false,
+            command_bar_view_last: None,
         }
     }
 }
@@ -241,6 +253,79 @@ fn tooltip_section(ui: &mut Ui) {
             crate::tooltip_bottom_on_disabled(&resp_bottom, "弹层显示在锚件下方");
         });
         ui.label("（0.8s 首显）");
+    });
+}
+
+/// CommandBar 内嵌档演示行（迭代㉚装配）。人验收载体（40-acceptance）：
+/// Compact 闭合 48（MoreButton 点按翻转显标签 48→64 的动画节奏与手感）/
+/// 溢出菜单开合（secondary 两项 + 主区右对齐形态）/ 令牌动作通道（最近
+/// 动作显示行回显）/ 深浅切换对照。
+fn command_bar_section(ui: &mut Ui, state: &mut GalleryState) {
+    ui.label("CommandBar（内嵌档）:");
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("最近动作：");
+        ui.label(state.command_bar_last.unwrap_or("—"));
+    });
+    let mut ids: Vec<crate::CommandButtonId> = Vec::new();
+    let resp = crate::command_bar(
+        ui,
+        &mut state.command_bar_open,
+        crate::LabelPosition::Bottom,
+        crate::ClosedDisplayMode::Compact,
+        |bar: &mut crate::CommandBarUi<'_>| {
+            ids.push(bar.button(crate::CommandButton::new(crate::icon::ADD, "新建")));
+            ids.push(bar.button(crate::CommandButton::new(crate::icon::EDIT, "编辑")));
+            ids.push(bar.button(crate::CommandButton::new(crate::icon::COPY, "复制")));
+            bar.separator();
+            bar.content(|ui: &mut Ui| {
+                ui.label("内容区");
+            });
+            ids.push(bar.secondary(crate::CommandButton::new(crate::icon::DELETE, "删除")));
+            ids.push(bar.secondary(crate::CommandButton::new(crate::icon::SETTINGS, "设置")));
+        },
+    );
+    // 令牌动作通道（CB-12）：主区态与溢出态同轨——最近动作显示行回显
+    let names = ["新建", "编辑", "复制", "删除", "设置"];
+    for (id, name) in ids.iter().zip(names) {
+        if resp.clicked(*id) {
+            state.command_bar_last = Some(name);
+        }
+    }
+}
+
+/// CommandBarView 浮层档演示行（迭代㉚装配）。人验收载体（40-acceptance）：
+/// 入口钮开合（light dismiss 写回持态手感）/ 恒紧凑档形态（36×34 图标 14
+/// 与内嵌档 Compact 的形态差异可辨）/ 溢出菜单双层编排（菜单选完浮层留、
+/// Escape 逐层）/ 令牌动作通道回显。
+fn command_bar_view_section(ui: &mut Ui, state: &mut GalleryState) {
+    ui.label("CommandBarView（浮层档）:");
+    ui.horizontal(|ui: &mut Ui| {
+        let anchor = ui.button("工具");
+        if anchor.clicked() {
+            state.command_bar_view_open = !state.command_bar_view_open;
+        }
+        ui.label("最近动作：");
+        ui.label(state.command_bar_view_last.unwrap_or("—"));
+        let mut ids: Vec<crate::CommandButtonId> = Vec::new();
+        let resp = crate::command_bar_view(
+            ui,
+            &anchor,
+            &mut state.command_bar_view_open,
+            |bar: &mut crate::CommandBarUi<'_>| {
+                ids.push(bar.button(crate::CommandButton::new(crate::icon::SEARCH, "搜索")));
+                ids.push(bar.button(crate::CommandButton::new(crate::icon::EDIT, "编辑")));
+                ids.push(bar.secondary(crate::CommandButton::new(crate::icon::DELETE, "删除")));
+                ids.push(bar.secondary(crate::CommandButton::new(crate::icon::SETTINGS, "设置")));
+            },
+        );
+        let names = ["搜索", "编辑", "删除", "设置"];
+        if let Some(resp) = resp {
+            for (id, name) in ids.iter().zip(names) {
+                if resp.clicked(*id) {
+                    state.command_bar_view_last = Some(name);
+                }
+            }
+        }
     });
 }
 
@@ -945,6 +1030,11 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
             0.0,
         );
     });
+    // CommandBar 两节（迭代㉚）：内嵌档（Compact 闭合 → MoreButton 翻转
+    // 显标签 → 溢出菜单）+ view 浮层档（入口钮锚定弹层）。详见
+    // command_bar_section / command_bar_view_section doc
+    command_bar_section(ui, state);
+    command_bar_view_section(ui, state);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项

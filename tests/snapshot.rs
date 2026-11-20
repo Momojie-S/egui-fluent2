@@ -21,7 +21,7 @@ fn gallery_layout_no_overflow() {
     let mut harness = egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         .with_accessibility_check(false)
-        .with_size(egui::vec2(640.0, 3800.0))
+        .with_size(egui::vec2(640.0, 4600.0))
         .with_context_setup(egui_fluent2::install_styles)
         .build_ui_state(
             |ui, state: &mut GalleryState| {
@@ -33,6 +33,15 @@ fn gallery_layout_no_overflow() {
                         "gallery 演示行污染宿主可用宽：{avail} ≠ 608 \
                          （min_rect 右界 {}）",
                         ui.min_rect().right()
+                    );
+                    // 窗底守卫（迭代㉙ M-3 零容忍的防回归位——nav 末项行
+                    // 矩形贴窗底）：内容底越界（4600 − CentralPanel margin
+                    // 16 = 4584）即红——gallery 加节超出窗高预算立即拦截，
+                    // 不待快照裁片事后核对
+                    assert!(
+                        ui.min_rect().bottom() <= 4600.0 - 16.0,
+                        "gallery 内容底越界窗底预算：{} > 4584（窗高 4600 需上调）",
+                        ui.min_rect().bottom()
                     );
                 });
             },
@@ -63,8 +72,11 @@ fn smoke_snapshot_matches_baseline() {
         // 上调 3800（含 nav fill-height 主体 ≈360 + 余量）；宽 640 =
         // nav pane 320 + content 区 288（InfoBar 选择器行的 radio_value
         // 已由整体级 r2-C1 改固定宽 cell 排布——原「整行占满可用宽」的
-        // 横排行为会把宿主可用宽推宽 70px，见 gallery.rs 该行坑注）
-        .with_size(egui::vec2(640.0, 3800.0))
+        // 横排行为会把宿主可用宽推宽 70px，见 gallery.rs 该行坑注）；
+        // 迭代㉚ CommandBar 两节（bar 内嵌含溢出 + view 浮层）预估增量
+        // ≈700px + 余量 → 4600（㉙ review-code r1 M-3——gallery 加节前
+        // 窗高先行上调，nav 末项行矩形已贴窗底零容忍）
+        .with_size(egui::vec2(640.0, 4600.0))
         .allow_missing_glyphs()
         // slider 无文本参数（name 由调用方外部标注），kittest 可访问性名检查
         // 对 input 类角色必触发——gallery 收编滑块后随组件加豁免（同

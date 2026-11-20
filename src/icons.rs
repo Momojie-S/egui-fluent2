@@ -92,6 +92,10 @@ pub mod icon {
     /// SelectAll 预设 E8B3 **禁加**——官方 TextCommandBarFlyout 特例显式抹
     /// 图标（IconSource(nullptr)），无消费位）
     pub const REDO: char = '\u{E7A6}';
+    /// More 三点省略号（消费位：CommandBar MoreButton 字形；官方
+    /// CommandBar 模板 res §839 `Glyph="&#xE712;"` 直译——Segoe Fluent
+    /// Icons 字形表 More 条目锚，迭代㉚）
+    pub const MORE: char = '\u{E712}';
     /// Attention 感叹号圆标（消费位：InfoBadge attention 图标档预设字形；
     /// 官方 AttentionIconInfoBadgeStyle 直译。码位超 E700–E9FF 声明段——
     /// segmdl2 cmap 实测在案，fonts.md 口径注）
