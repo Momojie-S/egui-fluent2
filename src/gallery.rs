@@ -208,7 +208,8 @@ fn number_box_section(ui: &mut Ui, state: &mut GalleryState) {
 /// tooltip 三档演示行（迭代⑱ 装配）。人验收载体（40-acceptance H1/H2）：
 /// 短文本 Top 档 / 长文本 320 换行 / Bottom 档翻面；0.8s 首显与 grace
 /// 快速重显手感；icon_button 行换肤核对（tip 走 Fluent 弹层档——聚焦
-/// 亦显，键盘 Tab 到钮上即弹）。
+/// 亦显，键盘 Tab 到钮上即弹）；disabled 行 opt-in 变体核对（迭代㉙——
+/// disabled 控件悬停弹，0.8s 首显手感与现役档同源）。
 fn tooltip_section(ui: &mut Ui) {
     ui.horizontal(|ui: &mut Ui| {
         ui.label("悬停我：");
@@ -227,6 +228,19 @@ fn tooltip_section(ui: &mut Ui) {
         ui.label("图标钮 tip（Fluent 弹层档）：");
         let _ = crate::icon_button(ui, crate::icon::REFRESH, 13.0, "刷新列表");
         ui.label("（悬停或 Tab 聚焦即显）");
+    });
+    // disabled 行（迭代㉙ opt-in 变体演示位——人验收载体）：disabled 钮
+    // 悬停 0.8s 弹（`tooltip_on_disabled` Top 档）+ `tooltip_bottom_on_disabled`
+    // bottom 档对照；现役 tooltip 三档演示行不动（默认路径零扰动对照）
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("disabled 悬停（opt-in 变体）：");
+        ui.add_enabled_ui(false, |ui| {
+            let resp = ui.button("禁用钮（上方档）");
+            crate::tooltip_on_disabled(&resp, "禁用控件的悬停提示");
+            let resp_bottom = ui.button("禁用钮（下方档）");
+            crate::tooltip_bottom_on_disabled(&resp_bottom, "弹层显示在锚件下方");
+        });
+        ui.label("（0.8s 首显）");
     });
 }
 
