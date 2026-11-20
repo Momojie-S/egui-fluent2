@@ -18,9 +18,9 @@ pub(crate) const CORNER_CONTROL: u8 = 4;
 pub(crate) const CORNER_WINDOW: u8 = 8;
 /// Fluent ButtonPadding 11,5,11,6 的 Vec2 收敛（非对称上下差 1px 取 5——
 /// egui 对称通道容不下，坑注）。公开面（lib.rs 单条 re-export，FONT_SIZE_SUBTITLE
-/// 先例）；per-widget 消费用子 Ui 作用域覆盖主题 `spacing.button_padding`
-/// （egui Button 无 padding API——内距真源是主题样式）。全局 Style 槽位
-/// (12,6) 不动（content_dialog 的 egui::Button 仍吃全局值）。
+/// 先例）；家族钮消费 = 自拼帧 inner_margin 直填（迭代㉛——原「子 Ui 作用域
+/// 覆盖主题值」通道随 egui::Button 载体退役，家族不吃全局 Style 槽位）。
+/// 全局 Style 槽位 (12,6) 不动（content_dialog 的 egui::Button 仍吃全局值）。
 pub const BUTTON_PADDING: Vec2 = Vec2::new(11.0, 5.0);
 pub(crate) const ITEM_SPACING_X: f32 = 8.0;
 pub(crate) const ITEM_SPACING_Y: f32 = 8.0;

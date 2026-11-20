@@ -41,15 +41,16 @@ WindowCaptionButton。
   （直填不进插值链）；文字 rest/hover `text_primary`、pressed 收敛
   `text_secondary`（官方 TextFillSecondary）、disabled `text_muted`
   （+ 框架 disabled_alpha 弱化，add_enabled(false) 口径）；描边
-  `border_default` 1px 三态钉值（disabled 落 Inactive 态钉值——egui
+  `border_default` 1px 三态一色直填（disabled 同值——egui
   无 Disabled 档）；高 `BUTTON_HEIGHT`(32)、padding `BUTTON_PADDING`、
   圆角 `CORNER_CONTROL`（几何复用现役零新常量）；hover 淡入 0.083s
   （disabled 不进插值链）
-- icon：`ICON_BUTTON_SIZE`(26×26) 方形、内容居中；字形 `text_primary`；
+- icon：`ICON_BUTTON_SIZE`(26×26) 方形、内容居中（家族显式钉
+  `CENTER_CENTER`——组件自包含原则见坑注）；字形 `text_primary`；
   disabled 字形 `text_muted`；tip 悬停 tooltip 且兼作 a11y label
-  （`WidgetInfo::labeled` 覆盖 egui 默认字形串 label）
-- flat：padding `FLAT_BUTTON_PADDING`(6,4)；高常态 28（egui Button
-  主题 interact_size.y 下限）、内容更高时随内容（无 32 下限——与
+  （`WidgetInfo::labeled` 自设——字形码位串不进读屏）
+- flat：padding `FLAT_BUTTON_PADDING`(6,4)；高常态 28（自拼 min_size
+  下限——同通道取主题 interact_size.y）、内容更高时随内容（无 32 下限——与
   filled 的档差就是「轻量」，28 = 家族交互件标准高 INTERACT_HEIGHT）；
   文字 `text_primary`；disabled 文字 `text_muted`
 - caption：尺寸 = 调用方 rect（demo 收敛官方 40×28）、**无圆角**
@@ -61,15 +62,16 @@ WindowCaptionButton。
   `mix_colors(danger_press, Color32::BLACK,
   CAPTION_PRESSED_MIX)`；不进键盘 tab 序（`Sense::CLICK` 手绘，
   鼠标操作面）；无 disabled 档
-- 键盘（filled/standard/icon/flat/drop_down）：egui::Button 内建 Tab /
-  Space / Enter；聚焦画 `paint_focus_ring`（Outside）
+- 键盘（filled/standard/icon/flat/drop_down）：`.sense(Sense::click())`
+  （含 FOCUSABLE）显式保活——Tab 聚焦 + Space / Enter 激活由 egui
+  集中处理（聚焦合成点击）；聚焦画 `paint_focus_ring`（Outside）
 - 无 pressed 位移（Fluent 2 官方 Button 无按下位移）
 - **色档总表（四档）**：accent 实底（filled，hover/pressed 走 opacity
   阶梯、disabled 官方灰）；Subtle 中性淡底（flat/icon——rest 全透明、
   hover `hover_bg`、pressed `pressed_bg`）；OS 域 caption（无 disabled）；
   **Default 档四态进 Palette `control_fill_*` 四槽**（standard_button 与
   drop_down_button——rest/hover/pressed/disabled 半透明刷收敛实色 + 1px
-  描边三态钉值，家族带描边成员；详见本页 standard 节与
+  描边三态一色，家族带描边成员；详见本页 standard 节与
   drop-down-button.md 色档表——同档同源两成员，色档表共用防漂移）
 
 ## 使用的 token 与常量
@@ -103,9 +105,11 @@ standard_button 消费）。常量：
   Padding 11,5,11,6 + 14px 字阶，自然高恰在 32 附近；32 是本库钉值
 - **BUTTON_PADDING 非对称收敛**：官方 ButtonPadding 11,5,11,6，
   egui `Vec2` 对称通道容不下 5/6 上下差，收敛 (11,5) 下差取 5；
-  egui `button_padding` 是 `Vec2`（Style 间距槽），per-widget 内距
-  经子 Ui 作用域 `style_mut().spacing.button_padding` 覆盖（egui
-  Button 无 padding API——内距真源是主题样式）
+  内距通道 = 自拼 Frame 的 `inner_margin` 直填 BUTTON_PADDING（家族
+  钮不吃全局 Style 槽位——content_dialog 的 egui::Button 载体仍吃
+  全局值 (12,6)）；带 1px 描边件（standard/drop_down）inner_margin
+  按描边补偿公式减 1px——内容嵌入深（inner_margin + 描边宽 = 总内距）
+  恒 BUTTON_PADDING，描边画内沿不扩几何
 - **filled enabled 参全库唯一（控件函数口径）**：迁库 drop-in 保面
   （消费方调用点零改）——NavigationItem.enabled 是数据字段 +
   builder 方法，非函数参，不在唯一性断言内；家族新控件口径是外层
@@ -116,32 +120,37 @@ standard_button 消费）。常量：
   40-acceptance §五 #8
 - **icon 26×26 / flat (6,4) 无官方锚**：v0.1.0 自定值保留；官方无
   IconButton 专属件，flat padding 官方无对应小钮档
-- **Button 主题下限顶破自定义尺寸**：egui Button 的 atom 布局下限 =
-  主题 `interact_size.y`（本库 28——style.rs:81），builder min_size
-  与之逐向取大（`Vec2::at_least` = 逐向 max）——icon 26×26 须经子
-  Ui scope 覆盖 `interact_size.y = 26` 压过（否则命中区 26×28，断言
+- **主题下限顶破自定义尺寸**：钮布局下限 = 主题 `interact_size.y`
+  （本库 28——style.rs:81），自拼 min_size 同通道取数与之逐向取大
+  （逐向 max）——icon 26×26 须经子 Ui scope 覆盖 `interact_size.y = 26`
+  压过（自拼 min_size 同通道读 26——否则命中区 26×28，断言
   假红）；flat 接受该下限（常态 28 高 = 家族交互件标准高
   INTERACT_HEIGHT，轻量档差 < 32 仍成立）；filled 高 32 > 28 天然
   不受此限。迁库基线（40-acceptance §五）：v0.1.0 flat 高随内容
   （≈27）→ 常态 28，≈1px 级微变非回归
-- **载体描边压制**：现象——egui Button 载体白得主题 frame 状态描边
-  （`widgets.{inactive,hovered,active}.bg_stroke`，本库
-  border_default/border_focus 1px，style.rs:58-71），rest/hover/pressed
-  各态浮一圈未申报的描边圈、disabled 同残留——「rest 全透明」
-  （icon/flat）不可达成。根因——本家族状态档只有 fill 档无描边档；
-  egui 0.37 `WidgetState` 枚举无 Disabled 档（Noninteractive/Inactive/
-  Hovered/Active，widget_style/mod.rs:191-196），disabled 经
-  `Ui::disable()`（painter fade + enabled 翻转、sense 保持 interactive）
-  后 `widget_state()` 落 Inactive。解法——子 Ui scope 内把三态
-  `bg_stroke` 归零（info_bar 压 bg_stroke 先例同向），三态归零即全
-  覆盖（disabled 快照全色普查零描边环色实证）；**勿改用 builder
-  `.stroke(Stroke::NONE)`**——主题 frame 的布局补偿式
-  `apply_stroke_and_expansion_without_layout_shift` 已按 1px 描边宽
-  预扣内距，builder 后换 0 不退补偿，响应矩形缩 2px（A12 文本+2×11
-  假红；实测 builder 归零=34 / scope 归零=36 / 原样=36）。官方偏离
-  随条留档：官方 Subtle rest 描边全透明、**hover 现描边**（Btn.xaml），
-  本库按状态档总表 fill-only 实现（suppress 连 hover 态描边一并归
-  零）——设计既定取舍，防未来「对齐官方」时误当回归
+- **自拼帧描边直填**（原「载体描边压制」条随载体更换退役改写）：
+  自拼 Frame 无 egui 主题 frame 通道——fill-only 件（filled/icon/
+  flat）状态描边天然不产生（家族状态档只有 fill 档无描边档），
+  disabled 亦无描边残留面（描边通道整体不存在）。带描边件
+  （standard/drop_down——Default 档定义特征）stroke 1px
+  `border_default` 直填，inner_margin 按 egui 帧补偿公式减描边宽
+  （expansion 全态恒 0）——总内距恒 BUTTON_PADDING、描边画内沿
+  不扩几何。官方偏离随条留档：官方 Subtle rest 描边全透明、
+  **hover 现描边**（Btn.xaml），本库按状态档总表 fill-only 实现
+  ——设计既定取舍，防未来「对齐官方」时误当回归
+- **组件自包含原则**：内容对齐是组件规格，不随宿主布局环境漂移——
+  egui atoms 缺省继承外层 Ui 布局的 align2（egui container_atom.rs:183
+  `unwrap_or_else(|| ui.layout().align2())`），right_to_left/顶对齐等
+  特殊布局环境内容贴顶/漂移、水平位随环境走（icon 定宽件缺省环境即
+  水平左贴边 10.5px）；家族钮显式钉 `Align2::CENTER_CENTER`（迭代㉛
+  ——caption 手绘显式居中先例同型）后任何布局环境渲染一致（六件
+  家族钮全数钉值；content_dialog 的 egui::Button 载体自持横排布局
+  免患留档）
+- **icon「内容居中」补兑现（⑧ 批盲区）**：⑧ 批 icon_button 留档
+  「内容居中」意图当时无对齐裁定（对齐交给载体缺省行为——实现盲区
+  非决策），缺省 align2 继承 (LEFT, CENTER) 使 26 定宽字形左贴边
+  10.5px、「内容居中」从未兑现；迭代㉛钉 CENTER_CENTER 显式补兑现
+  （显式化顺带修现患——icon 定宽件任何环境字形居中）
 - **caption pressed 保 mix 无官方锚**：caption 归 OS 域
   （WindowCaptionButton）无官方变体画刷锚，hover_base 是调用方装配色/
   close 红、over 窗面不定底——官方 opacity 阶梯（不定底上不可收敛）
@@ -164,11 +173,11 @@ standard_button 消费）。常量：
   语义命名归独立 API 迭代
 - **DefaultButtonStyle 档两成员（standard_button + drop_down_button）**：
   官方普通钮（半透明底+描边）由标准钮补全（迭代㉖——此前由
-  drop_down_button 独自承担该档），两成员同档同源（色档表/描边钉值/
-  动效逐字对齐，防各自演化漂移）；描边手法是「scope 三态钉值」
-  （`pin_carrier_stroke`——住 button.rs 家族共享）非家族 fill-only 的
-  `suppress_carrier_stroke` 压制（两手法勿混淆，见 drop-down-button.md
-  坑注）；本页其余四钮维持 fill-only（官方 Subtle rest 描边全透明、
+  drop_down_button 独自承担该档），两成员同档同源（色档表/描边/
+  动效逐字对齐，防各自演化漂移）；描边手法家族统一为自拼帧直填——
+  两成员 stroke 1px `border_default` 三态一色（原「scope 钉值 vs
+  suppress 压制」两手法辨析随 scope 通道退役收口，见「自拼帧描边
+  直填」条）；本页其余四钮维持 fill-only（官方 Subtle rest 描边全透明、
   hover 现描边的偏离随旧条留档不变）
 - **standard 三条随件坑注**：① 与 filled_button 的分野——filled =
   accent 底 accent_fg 字、hover/pressed 走 accent opacity 阶梯；

@@ -15,12 +15,14 @@
   收敛截断）：非加深 accent、非「下划线 hover」——灰化不误判为禁用是
   读图核对点
 - 下划线**恒显**（官方 `HyperlinkUnderlineVisible` 默认 True 直译，hover
-  不动下划线）；载体 = egui `WidgetText::underline()`（epaint 文本布局位，
-  HL-1 实测定案——见坑注）
-- 内距 (0,6)（`HYPERLINK_PADDING`——官方 `HyperlinkButtonPadding`
-  0,6,0,7 上下差取小收敛）；字号 Body 14；高度吃 egui 主题 28 下限
-  （家族交互节奏对齐——flat_text_button 同口径）
-- 键盘：Tab 聚焦 + Enter/Space 激活（egui::Button 白得）；聚焦画家族
+  不动下划线）；载体 = egui `WidgetText::underline()`（epaint 文本布局位
+  ——不受钮载体更换影响，HL-1 实测定案——见坑注）
+- 内距 (0,6)（`HYPERLINK_PADDING` 直填自拼帧 inner_margin——官方
+  `HyperlinkButtonPadding` 0,6,0,7 上下差取小收敛；无描边件零补偿）；
+  字号 Body 14；高度吃家族自拼 min_size 的主题 28 下限（同通道取
+  interact_size.y——家族交互节奏对齐，flat_text_button 同口径）
+- 键盘：Tab 聚焦 + Enter/Space 激活（`.sense(Sense::click())` 含
+  FOCUSABLE 显式保活——键盘激活 egui 集中处理）；聚焦画家族
   focus ring（官方系统焦点矩形对位）
 - a11y：`Role::Link` + label=文本（官方 AutomationControlType_Hyperlink
   直译）
@@ -54,9 +56,10 @@ token：`accent`、`hyperlink_hover`、`hyperlink_pressed`、`text_muted`、
   色档表「text_muted + 框架弱化」一致（r2-N2 机制表述更正——原「段色
   烘焙进 galley 不吃 alpha」与 egui 0.37 实况相反；flat_text_button 家族
   同况）
-- **载体描边压制**：egui Button 主题 frame 自带三态 `bg_stroke`（官方
-  Subtle rest 全透明、hover 现描边——家族 fill-only 口径归零压制，button
-  家族先例同款）
+- **描边天然不产生**（原「载体描边压制」条随载体更换退役改写）：自拼帧
+  无 egui 主题 frame 通道——底全透明 + 无描边即官方模板
+  Background/BorderThickness 0 直译，零偏离（button.rs 家族
+  「自拼帧描边直填」坑注同源）
 - **前景切换无淡入**：hover/pressed 前景 1 帧延迟直接换色（真实 id 预读
   家族手法）——底色淡入动画不适用（无底可淡）
 

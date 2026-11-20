@@ -10,9 +10,11 @@
 //! 非加深 accent）：本库落 `hyperlink_hover` / `hyperlink_pressed` 两槽
 //! （HL-3）。
 //!
-//! 载体：button.rs `flat_text_button` 变体手法（透明底 + 色档文字 + focus
-//! ring——HL-4）；下划线**恒显**（官方 HyperlinkUnderlineVisible 默认 True
-//! 直译，hover 不动下划线）。
+//! 载体：button.rs `flat_text_button` 变体手法（透明底自拼 Frame、色档
+//! 文字、focus ring——HL-4；迭代㉛随家族换 `WidgetAtom` 直构 + 显式
+//! align2(CENTER_CENTER)，内容对齐组件规格——button.rs 模块载体句同款）；
+//! 下划线**恒显**（官方 HyperlinkUnderlineVisible 默认 True 直译，hover
+//! 不动下划线）。
 //!
 //! 坑注（与组件页同源）：
 //!
@@ -38,9 +40,11 @@
 //!   「段色烘焙不吃 alpha」与 egui 0.37 实况相反；flat_text_button 家族
 //!   同况）
 
-use egui::{Color32, Response, Role, Ui, Vec2, WidgetInfo, WidgetText};
+use egui::{
+    Color32, CornerRadius, Frame, Response, Role, Stroke, Ui, Vec2, WidgetInfo, WidgetText,
+};
 
-use super::button::{prev_pointer_state, suppress_carrier_stroke};
+use super::button::{button_atom, button_inner_margin, button_min_size, prev_pointer_state};
 use super::paint_focus_ring;
 use crate::palette::palette;
 use crate::spec::CORNER_CONTROL;
@@ -53,48 +57,54 @@ pub const HYPERLINK_PADDING: Vec2 = Vec2::new(0.0, 6.0);
 /// `clicked()` 归调用方（url 打开语义不进库——HL-2）。
 ///
 /// a11y：`Role::Link` + label=文本（官方 AutomationControlType_Hyperlink
-/// 直译）；键盘 Tab 聚焦 + Enter 激活（egui::Button 白得）；聚焦画家族
-/// focus ring（官方系统焦点矩形对位）。
+/// 直译）；键盘 Tab 聚焦 + Enter 激活（`.sense(Sense::click())` 保活——
+/// 键盘激活 egui 集中处理，不随载体丢失）；聚焦画家族 focus ring（官方
+/// 系统焦点矩形对位）。
 pub fn hyperlink_button(ui: &mut Ui, text: impl Into<WidgetText>) -> Response {
     let p = palette(ui.ctx().theme());
     let enabled = ui.is_enabled();
     let mut text = text.into();
     // a11y label 取原始文本（着色前的纯文本面）
     let label = text.text().to_owned();
-    ui.scope(|ui| {
-        // 内距 per-widget 生效：子 Ui 作用域覆盖主题 button_padding
-        //（egui Button 无 padding API——button 家族先例）
-        ui.style_mut().spacing.button_padding = HYPERLINK_PADDING;
-        suppress_carrier_stroke(ui);
-        let id = ui.next_auto_id();
-        // hover/pressed 取上一帧 response（真实 id 预读——家族 1 帧延迟，
-        // 前景切换无淡入动画、1 帧后到位）
-        let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
-        // 四态只换前景（官方模板直译；判定序 disabled → pressed → hover → rest）
-        let fg = if !enabled {
-            p.text_muted
-        } else if pressed {
-            p.hyperlink_pressed
-        } else if hovered {
-            p.hyperlink_hover
-        } else {
-            p.accent
-        };
-        // 下划线恒显（HyperlinkUnderlineVisible 默认 True 直译——hover 不动）
-        text = text.color(fg).underline();
-        // 底全透明（官方 Background = 透明刷直译）；描边由 suppress 归零
-        let resp = ui.add_enabled(
-            enabled,
-            egui::Button::new(text)
-                .fill(Color32::TRANSPARENT)
-                .corner_radius(CORNER_CONTROL),
-        );
-        // a11y：Role::Link + label=文本（覆盖 egui Button 默认 Role::Button）
-        resp.widget_info(|| WidgetInfo::labeled(Role::Link, enabled, &label));
-        if resp.has_focus() {
-            paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
-        }
-        resp
-    })
-    .inner
+    let id = ui.next_auto_id();
+    // hover/pressed 取上一帧 response（真实 id 预读——家族 1 帧延迟，
+    // 前景切换无淡入动画、1 帧后到位）
+    let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
+    // 四态只换前景（官方模板直译；判定序 disabled → pressed → hover → rest）
+    let fg = if !enabled {
+        p.text_muted
+    } else if pressed {
+        p.hyperlink_pressed
+    } else if hovered {
+        p.hyperlink_hover
+    } else {
+        p.accent
+    };
+    // 下划线恒显（HyperlinkUnderlineVisible 默认 True 直译——hover 不动；
+    // 载体是 WidgetText::underline() 即 epaint 文本布局位，不随载体更换
+    // 影响——HL-1）
+    text = text.color(fg).underline();
+    // 底全透明（官方 Background = 透明刷直译）；描边天然不产生（自拼帧无
+    // 主题 frame——button.rs「自拼帧描边直填」坑注同源；原 suppress 通道
+    // 随载体退役）；内距直填 HYPERLINK_PADDING（min_size 下限 = 主题
+    // interact_size.y 28，与家族同法）
+    let frame = Frame {
+        fill: Color32::TRANSPARENT,
+        inner_margin: button_inner_margin(HYPERLINK_PADDING, Stroke::NONE),
+        corner_radius: CornerRadius::same(CORNER_CONTROL),
+        ..Frame::default()
+    };
+    let resp = ui.add_enabled(
+        enabled,
+        button_atom(ui, text)
+            .frame(frame)
+            .min_size(button_min_size(Vec2::ZERO, ui)),
+    );
+    // a11y：Role::Link + label=文本（widget_info 自设——egui::Button 时代
+    // 先白得 Role::Button 再覆盖，现直接单次自设，终态一致）
+    resp.widget_info(|| WidgetInfo::labeled(Role::Link, enabled, &label));
+    if resp.has_focus() {
+        paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
+    }
+    resp
 }

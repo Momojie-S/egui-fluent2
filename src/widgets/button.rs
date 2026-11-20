@@ -11,13 +11,24 @@
 //! flat / icon = SubtleButtonStyle（官方无 IconButton 专属件——icon 是
 //! Subtle + 图标内容的组合用法）；caption = WindowCaptionButton。
 //!
-//! 载体（迭代⑯手法）：`egui::Button` + **fill 每帧按状态算好再传**——绕开
-//! egui Button 显式 `.fill()` 覆盖全局状态档坑（hover/pressed 无反馈）的
-//! 消解式；hover 淡入 `animate_value_with_time` 0.083s（与 toggle 精确值
-//! 对齐）。焦点环 Outside（家族口径）；判定顺序 disabled → pressed →
-//! hover → rest（家族总则）；无 pressed 位移（Fluent 2 官方 Button 无按
-//! 下位移）。键盘 Tab / Space / Enter 激活与 a11y label（文本钮）由
-//! egui::Button 白得。
+//! 载体（迭代㉛手法）：[`egui::WidgetAtom`] 直构 + 显式
+//! `.align2(CENTER_CENTER)`（家族前缀 [`button_atom`]）+ **fill 每帧按
+//! 状态算好直填自拼 Frame**；hover 淡入 `animate_value_with_time` 0.083s
+//! （与 toggle 精确值对齐）。焦点环 Outside（家族口径）；判定顺序
+//! disabled → pressed → hover → rest（家族总则）；无 pressed 位移
+//! （Fluent 2 官方 Button 无按下位移）。键盘 Tab / Space / Enter 激活由
+//! `.sense(Sense::click())`（含 FOCUSABLE）显式保活 + a11y label 由
+//! widget_info 自设——键盘激活 egui 集中处理、不随载体丢失；label 与
+//! 状态档 frame 原由 egui::Button 载体白得，换 WidgetAtom 后库代码自担。
+//!
+//! **组件自包含原则（迭代㉛ BA-2）**：内容对齐是组件规格，不随宿主布局
+//! 环境漂移——egui atoms 缺省继承外层 Ui 布局（egui container_atom.rs:183
+//! `unwrap_or_else(|| ui.layout().align2())`），right_to_left/顶对齐等
+//! 特殊环境内容贴顶/漂移、水平位随环境走（icon 定宽件在缺省环境即水平
+//! 左贴边 10.5px）；显式钉死后任何布局环境渲染一致。本批七处
+//! egui::Button 载体逐一判定显式化（六件入改；content_dialog 自持横排
+//! 免患留档；caption 手绘显式居中先例原样）——入库后主项目「button 壳」
+//! （空盒+盒内居中两段式适配）可退役。
 //!
 //! 坑注（与组件页同源）：
 //!
@@ -34,32 +45,40 @@
 //!   mix(accent, WHITE, 0.10) 逐值相同（零漂）；caption pressed 保 mix
 //!   （OS 域无官方锚——见 `CAPTION_PRESSED_MIX`）
 //! - **BUTTON_PADDING 非对称收敛**：官方 ButtonPadding 11,5,11,6，egui
-//!   `Vec2` 对称通道容不下 5/6 上下差，收敛 (11,5) 下差取 5；egui
-//!   Button 无 padding API——内距真源是主题 `spacing.button_padding`，
-//!   per-widget 内距经子 Ui 作用域覆盖（全局 Style 槽位 (12,6) 不动——
-//!   content_dialog 的 egui::Button 仍吃全局值）
-//! - **Button 主题下限顶破自定义尺寸**：egui Button 的 atom 布局下限 =
-//!   主题 `interact_size.y`（本库 28——style.rs:81），builder min_size
-//!   与之逐向取大（`Vec2::at_least` = 逐向 max）——icon 26×26 须经子
-//!   Ui scope 覆盖 `interact_size.y = 26` 压过（否则命中区 26×28，尺寸
-//!   断言假红）；flat 接受该下限（常态 28 高 = 家族交互件标准高
-//!   INTERACT_HEIGHT，轻量档差 < 32 仍成立）；filled 高 32 > 28 天然
-//!   不受此限
-//! - **载体描边压制**：egui Button 主题 frame 自带 `widgets.*.bg_stroke`
-//!   （border_default 1px 状态描边——实测 rest/disabled 浮一圈未申报的
-//!   残条）；家族状态档总表只有 fill 档无描边档（官方 Subtle rest 是含
-//!   描边在内的全透明、**hover 现描边**——本库按状态档总表 fill-only
-//!   实现，suppress 连 hover 态描边一并归零，官方偏离随条留档防未来
-//!   「对齐官方」时误当回归；Accent elevation 描边是 egui 单色 stroke
-//!   无法表达的纵向渐变——toggle knob On 描边「省略」先例同款），三钮
-//!   在子 Ui scope 内把 inactive/hovered/active 三态 bg_stroke 归零
-//!   压制（info_bar 压 bg_stroke 先例同向；WidgetState 无 Disabled 档
-//!   ——disabled 归 Inactive 态 + painter opacity 弱化，三态归零即
-//!   全覆盖）。**勿改用 builder `.stroke(Stroke::NONE)`**：主题 frame
-//!   的 `apply_stroke_and_expansion_without_layout_shift` 已按 1px
-//!   描边宽预扣内距做布局补偿，builder 后换 0 不退补偿——实测响应
-//!   矩形缩 2px（A12 文本+2×11 假红）；scope 层归零让补偿式读到 0，
-//!   几何不受扰
+//!   `Vec2` 对称通道容不下 5/6 上下差，收敛 (11,5) 下差取 5；自拼 Frame
+//!   后内距 = inner_margin 直填 BUTTON_PADDING（带描边件 −1px 描边补偿
+//!   ——见「自拼帧描边直填」条）；全局 Style 槽位 (12,6) 不动——
+//!   content_dialog 的 egui::Button 仍吃全局值（BA-3 免患留档件）
+//! - **自拼 min_size 的主题下限**：egui Button 主题通道 min_size =
+//!   (0, interact_size.y)（egui default_style.rs:101 仅 Y 轴）经 builder
+//!   值逐向取大——自拼版同通道取数 `spacing.interact_size.y`（本库 28
+//!   ——style.rs:81）逐向 max（[`button_min_size`]）；icon 26×26 须经子
+//!   Ui scope 覆盖 `interact_size.y = 26` 压过（同通道读 26——否则命中区
+//!   26×28，尺寸断言假红）；flat 接受该下限（常态 28 高 = 家族交互件
+//!   标准高 INTERACT_HEIGHT，轻量档差 < 32 仍成立）；filled 高 32 > 28
+//!   天然不受此限
+//! - **自拼帧描边直填**（原「载体描边压制」条随 egui::Button 载体退役
+//!   改写）：自拼帧无 egui 主题 frame 通道——fill-only 件（filled/icon/
+//!   flat/hyperlink）状态描边天然不产生（家族状态档总表只有 fill 档无
+//!   描边档：官方 Subtle rest 是含描边在内的全透明、**hover 现描边**——
+//!   本库按状态档总表 fill-only 实现，官方偏离随条留档防未来「对齐官方」
+//!   时误当回归；Accent elevation 描边是 egui 单色 stroke 无法表达的纵向
+//!   渐变——toggle knob On 描边「省略」先例同款）；1px 描边件（standard/
+//!   drop_down——Default 档定义特征）stroke 1px border_default 直填，
+//!   内距按 egui frame.rs:313 公式 `inner_margin += expansion + 旧 stroke
+//!   宽 − 新 stroke 宽` 补偿——expansion 全态缺省恒 0（本库未覆盖）、
+//!   自拼帧基准 Frame::NONE 旧宽 0，塌缩为 −1px（[`button_inner_margin`]）
+//!   ：总内距（inner+stroke，egui frame.rs total_margin——inner_rect =
+//!   钮 rect − 总内距、内容嵌入深 = 两者之和）仍 = BUTTON_PADDING，内容
+//!   沿 11px 嵌入零漂移（A12/sb_width 宽 = 文本+2×11 绿断言锚）。「勿改
+//!   用 builder `.stroke(Stroke::NONE)`」陷阱句随主题 frame 通道退役失去
+//!   指涉，删除
+//! - **内容居中补兑现（⑧ 批盲区补记）**：⑧ 批 10-ui.md icon_button 节
+//!   「内容居中」意图在 egui 缺省环境实际未兑现——缺省 align2 继承
+//!   (LEFT,CENTER)，icon 定宽 26 的字形左贴边 10.5px（环境继承盲区
+//!   实证）；本批钉 CENTER_CENTER 显式补兑现（icon 定宽件顺带修现患——
+//!   快照 icon 8 张有意漂移重生成归档 BA-4 集合）。「显式化顺带修现患」
+//!   是壳退役叙事的一部分
 //! - **caption close 的 hover_fill 被顶替**：is_close=true 时 hover 库定
 //!   `danger_press`，传入 `hover_fill` 不生效——v0.1.0 语义是 close 吃
 //!   传入值（demo 恰传 danger_press 属视觉巧合）；行为变化已申报
@@ -78,8 +97,8 @@
 //!   （IsTabStop False）；nav 汉堡钮/chevron 口径同源
 
 use egui::{
-    Color32, Context, Id, Rect, Response, Role, Sense, Stroke, TextStyle, TextWrapMode, Ui, Vec2,
-    WidgetInfo, WidgetText,
+    Align2, Color32, Context, CornerRadius, Frame, Id, IntoAtoms, Margin, Rect, Response, Role,
+    Sense, Stroke, TextStyle, TextWrapMode, Ui, Vec2, WidgetAtom, WidgetInfo, WidgetText,
 };
 
 use super::indicator::{ACCENT_HOVER_OPACITY, ACCENT_PRESSED_OPACITY, with_alpha};
@@ -129,51 +148,63 @@ pub fn filled_button(
     fill: Color32,
     enabled: bool,
 ) -> Response {
-    let mut text = text.into();
-    ui.scope(|ui| {
-        // 内距 per-widget 生效：子 Ui 作用域覆盖主题 button_padding
-        //（egui Button 无 padding API——见模块坑注）
-        ui.style_mut().spacing.button_padding = BUTTON_PADDING;
-        suppress_carrier_stroke(ui);
-        let p = palette(ui.ctx().theme());
-        // 文字槽（官方偏离坑注：本库 accent 较深，白字对比度优）
-        text = text.color(if enabled { p.accent_fg } else { p.text_muted });
-        let frame = egui::Button::new(text)
-            .min_size(Vec2::new(0.0, BUTTON_HEIGHT))
-            .corner_radius(CORNER_CONTROL);
-        let resp = if enabled {
-            // 底色每帧按状态算好再传；hover/pressed 取上一帧 response
-            //（真实 id 预读——content_dialog 迭代⑯手法）——1 帧延迟由淡入
-            // 过渡抹平
-            let id = ui.next_auto_id();
-            let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
-            // 官方 opacity 阶梯泛化（迭代㉑决策 #5——单轨泛化，fill 吃任意
-            // 色、danger/自定义同享官方结构）：底统一传 panel_bg、t 是 fill
-            // 权重 0.9/0.8（fill@0.9/0.8 over panel_bg）；pressed → hover → rest
-            let target = if pressed {
-                mix_colors(p.panel_bg, fill, ACCENT_PRESSED_OPACITY)
-            } else if hovered {
-                mix_colors(p.panel_bg, fill, ACCENT_HOVER_OPACITY)
-            } else {
-                fill
-            };
-            // rest → 目标档淡入插值（disabled 不进插值链——content_dialog 先例）
-            let factor = hover_fade_factor(ui.ctx(), id, hovered || pressed);
-            ui.add(frame.fill(mix_colors(fill, target, factor)))
+    let p = palette(ui.ctx().theme());
+    let text = text.into();
+    // a11y label 取原始文本（着色前的纯文本面——hyperlink/drop_down 先例）
+    let label = text.text().to_owned();
+    // 文字槽（官方偏离坑注：本库 accent 较深，白字对比度优）
+    let text = text.color(if enabled { p.accent_fg } else { p.text_muted });
+    // hover/pressed 取上一帧 response（真实 id 预读——content_dialog 迭代⑯
+    // 手法）——1 帧延迟由淡入过渡抹平
+    let id = ui.next_auto_id();
+    let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
+    // 底色每帧按状态算好再传。官方 opacity 阶梯泛化（迭代㉑决策 #5——单轨
+    // 泛化，fill 吃任意色、danger/自定义同享官方结构）：底统一传 panel_bg、
+    // t 是 fill 权重 0.9/0.8（fill@0.9/0.8 over panel_bg）；pressed → hover
+    // → rest
+    let fill_out = if enabled {
+        let target = if pressed {
+            mix_colors(p.panel_bg, fill, ACCENT_PRESSED_OPACITY)
+        } else if hovered {
+            mix_colors(p.panel_bg, fill, ACCENT_HOVER_OPACITY)
         } else {
-            // disabled 档直落：底 = 官方静态灰 accent_disabled_bg 直填
-            //（迭代㉑换轨——disabled 语义非 accent 专属，danger/自定义 fill
-            // 同归灰；fill 原色不再参与）；add_enabled(false) 断交互 + 框架
-            // disabled 语义透传（弱化由框架乘 disabled_alpha——单重弱化，
-            // 两层口径见 indicator DISABLED_ALPHA 坑注）
-            ui.add_enabled(false, frame.fill(p.accent_disabled_bg))
+            fill
         };
-        if resp.has_focus() {
-            paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
-        }
-        resp
-    })
-    .inner
+        // rest → 目标档淡入插值（disabled 不进插值链——content_dialog 先例）
+        let factor = hover_fade_factor(ui.ctx(), id, hovered || pressed);
+        mix_colors(fill, target, factor)
+    } else {
+        // disabled 档直落：底 = 官方静态灰 accent_disabled_bg 直填
+        //（迭代㉑换轨——disabled 语义非 accent 专属，danger/自定义 fill
+        // 同归灰；fill 原色不再参与）；add_enabled(false) 断交互 + 框架
+        // disabled 语义透传（弱化由框架乘 disabled_alpha——单重弱化，
+        // 两层口径见 indicator DISABLED_ALPHA 坑注）
+        p.accent_disabled_bg
+    };
+    // 自拼帧（fill-only——无描边，模块坑注「自拼帧描边直填」）；内距
+    // inner_margin 直填 BUTTON_PADDING（坑注——原子 Ui scope 覆盖通道随
+    // 载体退役）
+    let frame = Frame {
+        fill: fill_out,
+        inner_margin: button_inner_margin(BUTTON_PADDING, Stroke::NONE),
+        corner_radius: CornerRadius::same(CORNER_CONTROL),
+        ..Frame::default()
+    };
+    let atom = button_atom(ui, text)
+        .frame(frame)
+        .min_size(button_min_size(Vec2::new(0.0, BUTTON_HEIGHT), ui));
+    let resp = if enabled {
+        ui.add(atom)
+    } else {
+        ui.add_enabled(false, atom)
+    };
+    // a11y：Role::Button + label=文本（widget_info 自设——egui::Button 时代
+    // 由载体白得，换 WidgetAtom 后库代码自担）
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), &label));
+    if resp.has_focus() {
+        paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
+    }
+    resp
 }
 
 /// 标准钮（DefaultButtonStyle 直译——官方标准钮 = 非 AccentButton 的默认
@@ -188,10 +219,9 @@ pub fn filled_button(
 /// 字收敛 `text_secondary`（官方 TextFillSecondary——家族文字三态收敛
 /// 先例）、disabled 直填 `control_fill_disabled` 不进插值链 + 字
 /// `text_muted`（+ 框架 disabled_alpha 弱化，add_enabled(false) 口径）；
-/// 描边 `border_default`、disabled 描边走 Inactive 态钉值（egui 无
-/// Disabled 档——[`pin_carrier_stroke`] 三态钉值覆盖）。动效 rest →
-/// 目标档淡入 0.083s（disabled 不进链）；几何复用 BUTTON_HEIGHT /
-/// BUTTON_PADDING / CORNER_CONTROL 现役（零新几何常量）。
+/// 描边 `border_default` 直填三态一色（disabled 同值——egui 无 Disabled
+/// 档）。动效 rest → 目标档淡入 0.083s（disabled 不进链）；几何复用
+/// BUTTON_HEIGHT / BUTTON_PADDING / CORNER_CONTROL 现役（零新几何常量）。
 ///
 /// 坑注（与组件页同源）：① 与 filled_button 的分野——filled = accent 底
 /// accent_fg 字、hover/pressed 走 accent opacity 阶梯；standard =
@@ -204,52 +234,60 @@ pub fn filled_button(
 pub fn standard_button(ui: &mut Ui, text: impl Into<WidgetText>) -> Response {
     let p = palette(ui.ctx().theme());
     let enabled = ui.is_enabled();
-    let text: WidgetText = text.into();
-    ui.scope(|ui| {
-        // 内距 per-widget 生效：子 Ui 作用域覆盖主题 button_padding（egui
-        // Button 无 padding API——家族坑注同法）；描边钉值（Default 档
-        // 定义特征——suppress 压制手法在本档不适用）
-        ui.style_mut().spacing.button_padding = BUTTON_PADDING;
-        pin_carrier_stroke(ui, p);
-        let id = ui.next_auto_id();
-        let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
-        // 色档四态（PC-5 表——drop_down_button 色档段逐字对齐；判定序
-        // pressed → hover → rest）：底 rest/hover/pressed 走 Palette
-        // control_fill 系，前景 rest/hover text_primary、pressed 收敛
-        // text_secondary（官方 TextFillSecondary）
-        let (target_bg, fg_color) = if pressed {
-            (p.control_fill_pressed, p.text_secondary)
-        } else if hovered {
-            (p.control_fill_hover, p.text_primary)
-        } else {
-            (p.control_fill_default, p.text_primary)
-        };
-        // rest → 目标档淡入插值 0.083s（disabled 不进插值链）
-        let factor = hover_fade_factor(ui.ctx(), id, hovered || pressed);
-        let bg = mix_colors(p.control_fill_default, target_bg, factor);
-        let text_widget = if enabled {
-            text.color(fg_color)
-        } else {
-            text.color(p.text_muted)
-        };
-        let frame = egui::Button::new(text_widget)
-            .min_size(Vec2::new(0.0, BUTTON_HEIGHT))
-            .corner_radius(CORNER_CONTROL);
-        let resp = if enabled {
-            ui.add(frame.fill(bg))
-        } else {
-            // disabled 档直落：底 = control_fill_disabled 直填不进插值链
-            //（drop_down_button 同款）+ add_enabled(false) 断交互 + 框架
-            // disabled_alpha 弱化；描边走 Inactive 态钉值（egui 无
-            // Disabled 档——pin_carrier_stroke 三态钉值覆盖）
-            ui.add_enabled(false, frame.fill(p.control_fill_disabled))
-        };
-        if resp.has_focus() {
-            paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
-        }
-        resp
-    })
-    .inner
+    let text = text.into();
+    // a11y label 取原始文本（着色前的纯文本面——filled/drop_down 先例）
+    let label = text.text().to_owned();
+    let id = ui.next_auto_id();
+    let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
+    // 色档四态（PC-5 表——drop_down_button 色档段逐字对齐；判定序
+    // pressed → hover → rest）：底 rest/hover/pressed 走 Palette
+    // control_fill 系，前景 rest/hover text_primary、pressed 收敛
+    // text_secondary（官方 TextFillSecondary）
+    let (target_bg, fg_color) = if pressed {
+        (p.control_fill_pressed, p.text_secondary)
+    } else if hovered {
+        (p.control_fill_hover, p.text_primary)
+    } else {
+        (p.control_fill_default, p.text_primary)
+    };
+    // rest → 目标档淡入插值 0.083s（disabled 不进插值链）
+    let factor = hover_fade_factor(ui.ctx(), id, hovered || pressed);
+    let bg = if enabled {
+        mix_colors(p.control_fill_default, target_bg, factor)
+    } else {
+        // disabled 档直落：底 = control_fill_disabled 直填不进插值链
+        //（drop_down_button 同款）+ add_enabled(false) 断交互 + 框架
+        // disabled_alpha 弱化；描边三态一色无 disabled 独立档（egui 无
+        // Disabled 档——同值直填，原 Inactive 钉值语义随载体退役）
+        p.control_fill_disabled
+    };
+    let fg_color = if enabled { fg_color } else { p.text_muted };
+    // Default 档定义特征：1px border_default 描边直填（三态一色——原
+    // pin_carrier_stroke scope 钉值随载体退役）；内距按描边补偿公式 −1px
+    //（button_inner_margin——总内距仍 BUTTON_PADDING，内容沿 11px 嵌入
+    // 零漂移）
+    let stroke = Stroke::new(1.0, p.border_default);
+    let frame = Frame {
+        fill: bg,
+        stroke,
+        inner_margin: button_inner_margin(BUTTON_PADDING, stroke),
+        corner_radius: CornerRadius::same(CORNER_CONTROL),
+        ..Frame::default()
+    };
+    let atom = button_atom(ui, text.color(fg_color))
+        .frame(frame)
+        .min_size(button_min_size(Vec2::new(0.0, BUTTON_HEIGHT), ui));
+    let resp = if enabled {
+        ui.add(atom)
+    } else {
+        ui.add_enabled(false, atom)
+    };
+    // a11y：Role::Button + label=文本（widget_info 自设——载体句坑注）
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, &label));
+    if resp.has_focus() {
+        paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
+    }
+    resp
 }
 
 /// 图标钮（SubtleButtonStyle + 图标内容组合用法）：行内图标操作
@@ -270,30 +308,36 @@ pub fn icon_button(ui: &mut Ui, glyph: char, size: f32, tip: &str) -> Response {
         })
         .into();
     ui.scope(|ui| {
-        // scope 双覆盖（fix-r3 证据链）：button_padding 归零（字形 + 默认
-        // 内距会顶破 26×26，min_size 只保下限）；interact_size.y = 26 压过
-        // 主题下限 28（不覆盖则命中区 26×28——见模块坑注）
-        let s = ui.style_mut();
-        s.spacing.button_padding = Vec2::ZERO;
-        s.spacing.interact_size.y = ICON_BUTTON_SIZE;
-        suppress_carrier_stroke(ui);
+        // scope 覆盖 interact_size.y = 26 压过主题下限 28（fix-r3 证据链，
+        // 手法保留——button_min_size 同通道读 26：不覆盖则命中区 26×28，
+        // 尺寸断言假红，见模块坑注「自拼 min_size 的主题下限」）；
+        // button_padding 归零不再需要——内距改自拼帧 inner_margin 直填
+        ui.style_mut().spacing.interact_size.y = ICON_BUTTON_SIZE;
         let id = ui.next_auto_id();
         let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
         // Subtle 淡底档：淡入 = alpha 因子（mix_colors 只吃不透明色，
         // 透明 rest 走 with_alpha 0→1——收敛即 hover_bg/pressed_bg 原色）
         let target_bg = if pressed { p.pressed_bg } else { p.hover_bg };
         let factor = hover_fade_factor(ui.ctx(), id, hovered || pressed);
+        // 自拼帧：内距 (0,0)（padding 归零语义随载体退役直填）+ fill-only
+        // 无描边（模块坑注「自拼帧描边直填」）
+        let frame = Frame {
+            fill: with_alpha(target_bg, factor),
+            inner_margin: button_inner_margin(Vec2::ZERO, Stroke::NONE),
+            corner_radius: CornerRadius::same(CORNER_CONTROL),
+            ..Frame::default()
+        };
         let resp = ui.add_enabled(
             enabled,
-            egui::Button::new(text)
-                .fill(with_alpha(target_bg, factor))
-                .min_size(Vec2::splat(ICON_BUTTON_SIZE))
-                .corner_radius(CORNER_CONTROL),
+            button_atom(ui, text.clone())
+                .frame(frame)
+                .min_size(button_min_size(Vec2::splat(ICON_BUTTON_SIZE), ui)),
         );
         // tip 走 Fluent 弹层档（tooltip()——WinUI ToolTip 档；行为变化申报：
         // 原 on_hover_text 的 egui 内建弹层不再出现；tip 兼 a11y label 链不变）
         crate::tooltip(&resp, tip);
-        // tip 即 label：覆盖 egui 默认字形码位串 label（info_bar 关闭钮先例）
+        // tip 即 label：覆盖默认字形码位串 label（info_bar 关闭钮先例；
+        // egui::Button 时代载体给 Role::Button 码位串 label，现直接自设）
         resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), tip));
         if resp.has_focus() {
             paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
@@ -306,41 +350,47 @@ pub fn icon_button(ui: &mut Ui, glyph: char, size: f32, tip: &str) -> Response {
 /// 扁平文字钮（SubtleButtonStyle 直译）：轻量次级操作（行内文字命令、
 /// 对话框次按钮）。
 ///
-/// padding (6,4)（v0.1.0 自定无官方锚，坑注）；无 min_size——常态 28 高
-/// （egui Button 主题 interact_size.y 下限，与家族交互件标准高对齐）、
-/// 内容更高时随内容，无 32 下限（与 filled 的档差就是「轻量」）；rest
-/// 全透明，hover/pressed 走 Subtle 中性淡底档；文字 `text_primary`
+/// padding (6,4)（v0.1.0 自定无官方锚，坑注）；无钉高——常态 28 高（自拼
+/// min_size 下限 = (0, 主题 interact_size.y 28)（[`button_min_size`] 同通道
+/// 取数），内容更高时随内容，无 32 下限（与 filled 的档差就是「轻量」）；
+/// rest 全透明，hover/pressed 走 Subtle 中性淡底档；文字 `text_primary`
 /// （disabled `text_muted`）。
 pub fn flat_text_button(ui: &mut Ui, text: impl Into<WidgetText>) -> Response {
     let p = palette(ui.ctx().theme());
     let enabled = ui.is_enabled();
-    let mut text = text.into();
-    text = text.color(if enabled {
+    let text = text.into();
+    // a11y label 取原始文本（着色前的纯文本面）
+    let label = text.text().to_owned();
+    let text = text.color(if enabled {
         p.text_primary
     } else {
         p.text_muted
     });
-    ui.scope(|ui| {
-        // 只覆盖内距，不覆盖 interact_size——接受主题 28 下限（决策 #1：
-        // 家族交互节奏对齐；scope 归零会让 flat 跌破家族标准交互高）
-        ui.style_mut().spacing.button_padding = FLAT_BUTTON_PADDING;
-        suppress_carrier_stroke(ui);
-        let id = ui.next_auto_id();
-        let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
-        let target_bg = if pressed { p.pressed_bg } else { p.hover_bg };
-        let factor = hover_fade_factor(ui.ctx(), id, hovered || pressed);
-        let resp = ui.add_enabled(
-            enabled,
-            egui::Button::new(text)
-                .fill(with_alpha(target_bg, factor))
-                .corner_radius(CORNER_CONTROL),
-        );
-        if resp.has_focus() {
-            paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
-        }
-        resp
-    })
-    .inner
+    let id = ui.next_auto_id();
+    let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
+    let target_bg = if pressed { p.pressed_bg } else { p.hover_bg };
+    let factor = hover_fade_factor(ui.ctx(), id, hovered || pressed);
+    // 自拼帧（fill-only 无描边——模块坑注「自拼帧描边直填」）；只取下限
+    // (0, interact_size.y 28) 不设钉高——接受主题 28 下限（决策 #1：家族
+    // 交互节奏对齐；下限归零会让 flat 跌破家族标准交互高）
+    let frame = Frame {
+        fill: with_alpha(target_bg, factor),
+        inner_margin: button_inner_margin(FLAT_BUTTON_PADDING, Stroke::NONE),
+        corner_radius: CornerRadius::same(CORNER_CONTROL),
+        ..Frame::default()
+    };
+    let resp = ui.add_enabled(
+        enabled,
+        button_atom(ui, text)
+            .frame(frame)
+            .min_size(button_min_size(Vec2::ZERO, ui)),
+    );
+    // a11y：Role::Button + label=文本（widget_info 自设——载体句坑注）
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, &label));
+    if resp.has_focus() {
+        paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
+    }
+    resp
 }
 
 /// 标题栏钮（WindowCaptionButton 直译）：eframe 自绘标题栏的最小化/
@@ -428,31 +478,64 @@ pub(crate) fn prev_pointer_state(ctx: &Context, id: Id) -> (bool, bool) {
     )
 }
 
-/// 载体描边压制（模块坑注）：scope 内把 egui 主题按钮三态 `bg_stroke`
-/// 归零——家族状态档只有 fill 档；须在 scope 层做（主题补偿式按作用域
-/// 内描边宽预扣内距，builder 后换 0 不退补偿、几何缩 2px）。pub(crate)：
-/// 家族共享（hyperlink_button 同为透明底家族件）
-pub(crate) fn suppress_carrier_stroke(ui: &mut Ui) {
-    let v = &mut ui.style_mut().visuals.widgets;
-    v.inactive.bg_stroke = Stroke::NONE;
-    v.hovered.bg_stroke = Stroke::NONE;
-    v.active.bg_stroke = Stroke::NONE;
+/// 家族载体公共前缀（迭代㉛——`egui::Button` 换 [`egui::WidgetAtom`] 直构，
+/// 原载体坑注/退役清单见模块坑注）：
+///
+/// - **`.align2(CENTER_CENTER)`（BA-2）**：内容对齐显式钉死为组件规格——
+///   egui atoms 缺省继承外层 Ui 布局（egui container_atom.rs:183
+///   `unwrap_or_else(|| ui.layout().align2())`），right_to_left/顶对齐等
+///   特殊环境内容贴顶/漂移、水平位随环境走（icon 定宽件缺省环境左贴边
+///   10.5px）；显式居中 = 官方 Button 规格（图标+标签在钮内居中），任何
+///   布局环境渲染一致（主项目「button 壳」退役的治本点）。
+/// - **`.sense(Sense::click())`**：含 FOCUSABLE——键盘 Tab 聚焦 + Space/
+///   Enter 激活由 egui 集中处理（context 层对 focusable click 控件注入
+///   点击事件），不随载体更换丢失（A8a/A8b/A8c 断言照旧把关）。
+/// - **字体取主题 Body 档解析值（BA-1 ①）**：egui 主题 ButtonStyle 的
+///   字体通道 = `TextStyle::Body` resolve（含 override_font_id 链——egui
+///   default_style.rs:89）；现役字阶表 Body = Button = proportional 14
+///   等效（style.rs:97-98），按主题值取、不硬编码 `TextStyle` 档——防
+///   未来 Body/Button 分叉时手拼钮静默不走字阶表。
+pub(crate) fn button_atom<'a>(ui: &Ui, atoms: impl IntoAtoms<'a>) -> WidgetAtom<'a> {
+    let font = ui
+        .style()
+        .override_font_id
+        .clone()
+        .unwrap_or_else(|| TextStyle::Body.resolve(ui.style()));
+    WidgetAtom::new(atoms)
+        .sense(Sense::click())
+        .fallback_font(font)
+        .align2(Align2::CENTER_CENTER)
 }
 
-/// 载体描边钉值（Default 档定义特征——半透明底 + 1px 描边；DD-7 家族
-/// 首个带描边成员交付，迭代㉖随 [`standard_button`] 落地自
-/// drop_down_button.rs 提升家族共享——prev_pointer_state /
-/// hover_fade_factor 反向引用先例同型）：scope 内把主题三态 `bg_stroke`
-/// 显式钉 1px `border_default`——inactive/hovered/active 统一，框架补偿
-/// 式按此宽预扣内距（布局不受扰）；disabled 落 Inactive 同被覆盖（egui
-/// 0.37 WidgetState 无 Disabled 档）。suppress 全员压制手法（filled/icon/
-/// flat）在带描边件上不适用——勿混淆两手法。
-pub(crate) fn pin_carrier_stroke(ui: &mut Ui, p: &crate::palette::Palette) {
-    let stroke = Stroke::new(1.0, p.border_default);
-    let v = &mut ui.style_mut().visuals.widgets;
-    v.inactive.bg_stroke = stroke;
-    v.hovered.bg_stroke = stroke;
-    v.active.bg_stroke = stroke;
+/// 自拼帧内距（描边补偿——BA-1 ③）：egui 帧总内距 = inner_margin +
+/// stroke 宽（egui frame.rs total_margin——inner_rect = 钮 rect − 总内距，
+/// 内容嵌入深 = 两者之和）；主题通道按 egui frame.rs:313 公式
+/// `inner_margin += expansion + 旧 stroke 宽 − 新 stroke 宽` 补偿使总内距
+/// 不随描边漂。自拼帧复刻该式——expansion 全态缺省恒 0（本库未覆盖）、
+/// 基准 Frame::NONE 旧 stroke 宽 0，塌缩为 `−= 新 stroke 宽`：1px 描边件
+/// （standard/drop_down）inner_margin = BUTTON_PADDING − 1px = (10,4)、
+/// 总内距仍 = BUTTON_PADDING（内容沿 11px 嵌入零漂移——A12/sb_width
+/// 宽 = 文本+2×11 绿断言锚）；无描边件补偿 0、原值直填。pub(crate)：
+/// 家族共享（drop_down/hyperlink 同法）
+pub(crate) fn button_inner_margin(padding: Vec2, stroke: Stroke) -> Margin {
+    let m = Margin::from(padding);
+    let w = stroke.width as i8;
+    Margin {
+        left: m.left - w,
+        right: m.right - w,
+        top: m.top - w,
+        bottom: m.bottom - w,
+    }
+}
+
+/// 自拼 min_size 下限（BA-1 ②）：同通道取数 `spacing.interact_size.y`
+/// （本库 28——style.rs:81）逐向 max——egui Button 主题通道 min_size =
+/// (0, interact_size.y)（egui default_style.rs:101 仅 Y 轴）经 builder 值
+/// at_least 合成，自拼直复刻该合成式；icon 经子 Ui scope 覆盖
+/// interact_size.y = 26 时本函数同通道读 26（scope 覆盖手法保留）。
+/// pub(crate)：家族共享（drop_down/hyperlink 同法）
+pub(crate) fn button_min_size(min: Vec2, ui: &Ui) -> Vec2 {
+    min.max(Vec2::new(0.0, ui.style().spacing.interact_size.y))
 }
 
 /// hover 淡入因子（rest 0 → hover/pressed 1，0.083s；动画期框架自驱动
