@@ -50,9 +50,9 @@ let p = palette(ctx.theme());
 | `split_button`（+ `SplitButtonResponse`） | 拆分按钮：主半执行 + 次半开层的双命中区按钮（35/35/1 三段、主次 hover·pressed 独立换档、flyoutOpen 两半同 pressed 档）、Alt+Down 键盘开层独立信号、弹层调用方编排锚 primary（Fluent 规格） |
 | `check_box` | 两态复选框：整行命中、键盘可切、矢量对勾（Fluent 状态档） |
 | `radio_selected` / `radio_value` | 单选钮：bool 与枚举两入口，互斥语义（Fluent 状态档） |
-| `text_edit` / `text_edit_with_hint` / `multiline_text_edit` | 文本框：单行（32px 高、聚焦下划线、清除按钮）与多行（高度自适应+封顶滚动、高度动画、Enter 换行）两形态（Fluent 状态档） |
-| `password_edit` | 密码框（text_edit 家族）：egui 原生圆点掩码 + 聚焦显隐钮（按住临时显明文、释放写回 `reveal_visible=false` 契约——调用方持权威态）、空文本聚焦也有钮（PasswordBox 直译） |
-| `search_line_edit`（+ `SearchLineEditResponse`） | 搜索框（text_edit 家族，TextBox + QueryIcon 直译）：右缘双钮并列（清除居左现役全套 + 搜索钮恒显 34px）、点搜索钮提交（非空发 `search`、空文本发 `cleared` 且不清文本、同帧互斥）、回车不触发（调用方可自接 lost_focus+Enter 一行）；需要建议弹层用 `auto_suggest_box` |
+| `text_edit` / `text_edit_with_hint` / `text_edit_with_width` / `multiline_text_edit` / `multiline_text_edit_with_width` | 文本框：单行（32px 高、聚焦下划线、清除按钮）与多行（默认撑满可用宽、高度自适应+封顶滚动、高度动画、Enter 换行）两形态 + `_with_width` 宽度变体（主函数全参 + width 尾追，desired_width 单点覆盖）（Fluent 状态档） |
+| `password_edit` / `password_edit_with_width` | 密码框（text_edit 家族）：egui 原生圆点掩码 + 聚焦显隐钮（按住临时显明文、释放写回 `reveal_visible=false` 契约——调用方持权威态）、空文本聚焦也有钮（PasswordBox 直译）；`_with_width` 宽度变体同家族口径 |
+| `search_line_edit` / `search_line_edit_with_width`（+ `SearchLineEditResponse`） | 搜索框（text_edit 家族，TextBox + QueryIcon 直译）：右缘双钮并列（清除居左现役全套 + 搜索钮恒显 34px）、点搜索钮提交（非空发 `search`、空文本发 `cleared` 且不清文本、同帧互斥）、回车不触发（调用方可自接 lost_focus+Enter 一行）；`_with_width` 宽度变体（width = 框总宽，双钮 zone 从右缘推导零耦合）；需要建议弹层用 `auto_suggest_box` |
 | `hyperlink_button` | 超链接钮：accent 文字恒下划线、hover/pressed 两级灰化（官方反直觉语义——灰化非禁用）、四态只换前景、`Role::Link`、url 打开归调用方消费 `clicked()`（HyperlinkButton 直译） |
 | `info_badge_dot` / `info_badge_value` / `info_badge_icon` / `info_badge_at`（+ `BadgeLevel` / `BadgeSpec` / `BadgePosition`） | 徽标族：圆点/数字/图标三形态五档色（attention=accent、informational 中性灰、success/caution/critical 语义盘色）、胶囊保形（宽<高拉正方）、六方位骑缝贴附（目标角/边半嵌、同容器直画）、零 a11y 节点（InfoBadge 直译） |
 | `auto_suggest_box`（+ `Suggestion` / `TextChangeReason` / `AutoSuggestResponse` / `QuerySubmit`） | 自动建议框：文本框 + 建议列表弹层、键入过滤（防抖归调用方）、Down/Up 导航写文本、Escape/Tab 还原键入缓冲、Enter/点击提交（owned 信号）、Reason 三值库内判（Fluent 规格） |
@@ -61,7 +61,7 @@ let p = palette(ctx.theme());
 | `progress_bar` / `progress_ring` | 进度指示：3px 条 + 1px 背轨、32px 环、确定性/不确定动画（Fluent 规格） |
 | `flyout` / `menu_flyout`（+ `MenuItem` builder / `menu_item` 族） | 弹层基建：flyout 容器与菜单弹层、light dismiss、Fluent 预设；菜单项四能力（图标位 / 勾选标记 / 快捷键 / 子菜单 400ms 编排）builder 全参数化组合、占位对齐与容器宽自适应 |
 | `edit_menu_flyout`（+ `EditAction` / `EditMenuState`） | 编辑动作菜单预设：剪切/复制/粘贴/撤销/重做/全选右键菜单、条件矩阵库内判（只读/选区/文本/撤销栈）、动作信号面返回、执行权归调用方、光标点锚（Fluent EditMenu 语义直译） |
-| `tooltip` / `tooltip_bottom` | 悬停/键盘聚焦提示：Fluent 弹层档（4 圆角 + 320 最大宽 + 0.083s 淡入）、上下两方向档自动翻面、时序/单例白得 egui 链、无障碍显式保全、无 Esc 关闭（Fluent 规格） |
+| `tooltip` / `tooltip_bottom` / `tooltip_on_disabled` / `tooltip_bottom_on_disabled` | 悬停/键盘聚焦提示：Fluent 弹层档（4 圆角 + 320 最大宽 + 0.083s 淡入）、上下两方向档自动翻面、时序/单例白得 egui 链、无障碍显式保全、无 Esc 关闭（Fluent 规格）；`_on_disabled` 变体为 disabled 控件 opt-in 悬停提示（非官方形态——默认不启用，enabled 时行为同现役） |
 | `combo_box`（+ `combo_item`） | 下拉选择：32px 按钮 + 菜单弹层、淡底选中档 + accent pill、键盘导航（Fluent 规格） |
 | `info_bar`（+ `InfoBarSeverity`） | 信息条：四档严重级别横幅、彩色图标盘 + 反色字形、可选动作钮、关闭钮（Fluent 规格） |
 | `info_bar_toast`（+ `info_bar_toast_layer` / `ToastPosition`） | 信息条 toast 形态：命令式入队 + 根 ui 挂层两段式、屏幕六方位浮层、多例同角堆叠（边距 24/间距 16）、duration 自动消失（<=0 常驻）、入场滑移淡入/退场淡出，四档 severity 视觉复用 info_bar（qfw InfoBarManager 规范） |
@@ -80,9 +80,16 @@ let p = palette(ctx.theme());
 | `install_fonts` / `FontFallback` / `BOLD_FAMILY` | Segoe/MDL2 运行时加载 + 打包兜底（含 ui-bold 命名字族名） |
 | `icon::*` / `icon_text` / `icon_label` | MDL2 码位常量与图标文本 |
 | `BUTTON_PADDING` / `FONT_SIZE_SUBTITLE` / `FONT_SIZE_TITLE` / `FONT_SIZE_BODY_LARGE` / `FONT_SIZE_TITLE_LARGE` / `FONT_SIZE_DISPLAY` | 共享规格常量公开档：按钮内距 11,5（官方 ButtonPadding 收敛）/ 字阶九档封装常量（Subtitle 20 / Title 28 / Body Large 18 / Title Large 40 / Display 68） |
+| `ACCENT_HOVER_OPACITY` / `ACCENT_PRESSED_OPACITY` | 交互档透明度常量（官方 AccentFillColorSecondary/Tertiary 画刷 Opacity 0.9/0.8 直译——toggle/slider/button 五家混色公式单源） |
 
 ## 破坏性变更申报
 
+- **v0.x 破坏性（迭代㉙）**：`multiline_text_edit` 默认宽 280 → 撑满可用宽
+  （egui builder 无 multiline 分支、缺省同单行一样吃 `text_edit_width`=280
+  ——多行编辑器撑满是场景预期，本库有意偏离载体缺省）。签名不变零迁移；
+  需要定宽的调用方改用 `multiline_text_edit_with_width`。申报同时见
+  docs/dev/components/text-edit.md 规格（仓库无 CHANGELOG 文件，申报落
+  本行——库惯例）
 - **v0.x 破坏性（迭代㉔）**：`FONT_SIZE_TITLE` 值 20→28（官方 Title 档正名
   重立）；原 20 档改引 `FONT_SIZE_SUBTITLE`（历史误译正名——20 实为官方
   Subtitle 档）。迁移：`FONT_SIZE_TITLE` → `FONT_SIZE_SUBTITLE`（消费 20 的

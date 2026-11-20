@@ -63,6 +63,7 @@ pub use content_dialog::{
 pub use drop_down_button::drop_down_button;
 pub use focus_ring::paint_focus_ring;
 pub use hyperlink_button::{HYPERLINK_PADDING, hyperlink_button};
+pub use indicator::{ACCENT_HOVER_OPACITY, ACCENT_PRESSED_OPACITY};
 pub use info_badge::{
     BADGE_DOT, BADGE_ICON_HEIGHT, BADGE_ICON_MARGIN, BADGE_ICON_PADDING, BADGE_ICON_WIDTH,
     BADGE_MAX_HEIGHT, BADGE_MIN, BADGE_VALUE_FONT, BADGE_VALUE_MARGIN, BadgeLevel, BadgePosition,
@@ -134,8 +135,9 @@ pub use tab_view::{
     TabItem, TabWidthMode, tab_view,
 };
 pub use text_edit::{
-    SearchLineEditResponse, multiline_text_edit, password_edit, search_line_edit, text_edit,
-    text_edit_with_hint,
+    SearchLineEditResponse, multiline_text_edit, multiline_text_edit_with_width, password_edit,
+    password_edit_with_width, search_line_edit, search_line_edit_with_width, text_edit,
+    text_edit_with_hint, text_edit_with_width,
 };
 pub use toggle_switch::{
     TOGGLE_SWITCH_ANIM_SECS, TOGGLE_SWITCH_CORNER_RADIUS, TOGGLE_SWITCH_HEIGHT,
@@ -143,7 +145,10 @@ pub use toggle_switch::{
     TOGGLE_SWITCH_KNOB_SIZE, TOGGLE_SWITCH_KNOB_SIZE_HOVER, TOGGLE_SWITCH_TEXT_GAP,
     TOGGLE_SWITCH_TRAVEL, TOGGLE_SWITCH_WIDTH, toggle_switch, toggle_switch_labeled,
 };
-pub use tooltip::{TOOLTIP_FADE_SECS, TOOLTIP_MAX_WIDTH, TOOLTIP_PADDING, tooltip, tooltip_bottom};
+pub use tooltip::{
+    TOOLTIP_FADE_SECS, TOOLTIP_MAX_WIDTH, TOOLTIP_PADDING, tooltip, tooltip_bottom,
+    tooltip_bottom_on_disabled, tooltip_on_disabled,
+};
 pub use typography::{
     label_body, label_body_large, label_body_large_strong, label_body_strong, label_caption,
     label_display, label_subtitle, label_title, label_title_large,

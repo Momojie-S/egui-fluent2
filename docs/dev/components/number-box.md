@@ -138,6 +138,13 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
 - **None 态双钮弱化无框架 alpha 通道**：`Ui::disable` 的 painter
   整体弱化只作用于框级禁用；None 态是 per-widget 不可用，egui 无
   per-widget alpha 通道——手绘前景 text_muted 承担弱化语义
+- **文本垂直居中**（迭代㉙）：TextEdit 构造显式 `.align(LEFT_CENTER)`
+  ——与 text-edit.md「单行垂直居中载体差异」坑注同源（官方无居中档、
+  本库直取观感；非标准高下分叉——官方加高仍贴顶、本库居中）。单构造
+  同服务 Hidden/Inline 双档，一处加双档白得
+- **宽度通道未入**（迭代㉙现状说明）：number_box 吃全局
+  `text_edit_width`(280) 现状维持——消费方未点名（change 非目标留档），
+  真有点名需求时再立项
 
 ## 验收标准
 
@@ -150,7 +157,8 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
   缓冲不改 value（丢焦帧豁免）；清除钮（点击置 None 焦点留框 + 可见判定
   value-based 正证——全选删除未失焦仍可见）；builder 面逐字段生效（range/
   small_change/large_change/wrap/placement 同款序列核）；长按重复步进 ≥2 发
-  （with_step_dt 钉时间轴）
+  （with_step_dt 钉时间轴）；**垂直居中**（迭代㉙③——无独立断言，调参/观感
+  类：快照 18 张重生成逐张核对仅文字垂直位移动 + agent 读图上下余隙均衡）
 - **快照**：18 张（Hidden 9：dark rest/hover/focus/disabled/None-空/清除可见 +
   light rest/hover/disabled；Inline 9：dark rest/up-pressed/down-pressed/focus/
   disabled + light rest/up-hover/down-hover/disabled）裸跑绿

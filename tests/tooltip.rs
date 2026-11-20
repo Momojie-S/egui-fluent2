@@ -11,7 +11,10 @@ use egui::{Button, CentralPanel, Context, Key, Rect, Role, vec2};
 use egui_kittest::kittest::Queryable;
 
 // ---- A6（TOOLTIP_FADE_SECS = 0.083，家族精确档）——常量 import 即断言面 ----
-use egui_fluent2::{TOOLTIP_FADE_SECS, icon_button, tooltip, tooltip_bottom};
+use egui_fluent2::{
+    TOOLTIP_FADE_SECS, icon_button, tooltip, tooltip_bottom, tooltip_bottom_on_disabled,
+    tooltip_on_disabled,
+};
 
 /// 几何捕获（A2/A3/A4）：锚件 rect + 弹层 Area rect。
 ///
@@ -348,6 +351,135 @@ fn a9_keyboard_focus_show_and_unfocus_hide() {
     assert!(
         h.query_by_role(Role::Tooltip).is_none(),
         "失焦下一帧弹层应不在场"
+    );
+}
+
+// ---- 快照回归（6 张——10-ui 权威矩阵；家规：RENDER_LOCK 串行、
+// set_render_cursor(false)、内置字体 allow_missing_glyphs（无 CJK 字形
+// 拍替换形）、delay=0 scope 直拍、run() 收敛淡入终态（with_step_dt
+// 1/60 推进、不钉 time——淡入需要时间流动且逐帧推进确定））----
+
+// ===========================================================================
+// ② tooltip disabled opt-in 变体（迭代㉙——消费方反馈批；断言面：
+// 10-feedback.md 测试面②行逐条。disabled 控件构造照 ui.add_enabled_ui(false, …)
+// 先例——tests/text_edit.rs search disabled helper 同款；zero_delay scope
+// 手法同 A 组）
+// ===========================================================================
+
+/// ② 组合 harness：enabled/disabled 锚钮 × 现役/变体 × Top/Bottom。
+/// tooltip 注入与几何捕获在 enabled scope 闭包内（Response 不出 scope）。
+fn build_combo(
+    anchor_enabled: bool,
+    on_disabled: bool,
+    bottom: bool,
+) -> egui_kittest::Harness<'static, RefCell<Option<Geom>>> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(vec2(320.0, 240.0))
+        .with_max_steps(64)
+        .with_step_dt(1.0 / 60.0)
+        .with_theme(egui::Theme::Dark)
+        .with_context_setup(|ctx| {
+            egui_fluent2::install_styles(ctx);
+            ctx.all_styles_mut(|s| s.interaction.tooltip_delay = 0.0);
+        })
+        .build_ui_state(
+            move |ui, state: &mut RefCell<Option<Geom>>| {
+                CentralPanel::default().show(ui, |ui| {
+                    ui.vertical(|ui| {
+                        ui.add_space(140.0);
+                        ui.horizontal(|ui| {
+                            ui.add_space(120.0);
+                            let mut resp = None;
+                            ui.add_enabled_ui(anchor_enabled, |ui| {
+                                resp = Some(ui.add(Button::new("Anchor D")));
+                            });
+                            let resp = resp.expect("enabled scope 必执行");
+                            match (on_disabled, bottom) {
+                                (true, false) => tooltip_on_disabled(&resp, "Disabled tip"),
+                                (true, true) => tooltip_bottom_on_disabled(&resp, "Disabled tip"),
+                                (false, false) => tooltip(&resp, "Disabled tip"),
+                                (false, true) => tooltip_bottom(&resp, "Disabled tip"),
+                            }
+                            let popup = ui
+                                .ctx()
+                                .memory(|m| m.area_rect(egui::Tooltip::tooltip_id(resp.id, 0)));
+                            *state.borrow_mut() = Some(Geom {
+                                anchor: resp.rect,
+                                popup,
+                            });
+                        });
+                    });
+                });
+            },
+            RefCell::new(None),
+        )
+}
+
+/// ② disabled 控件 + `tooltip_on_disabled` → hover 后 tooltip 节点出现
+/// （label 文本可寻）。
+#[test]
+fn b1_disabled_shows_with_on_disabled_variant() {
+    let mut h = build_combo(false, true, false);
+    h.hover_at(anchor_center(&h));
+    h.run();
+    h.get_by_label("Disabled tip");
+    assert!(
+        h.query_by_role(Role::Tooltip).is_some(),
+        "disabled 锚件悬停后应弹（opt-in 变体专属分叉）"
+    );
+}
+
+/// ② disabled 控件 + 现役 `tooltip()` → 不弹（**现状回归锁定**——默认
+/// 路径零扰动的负对照）。
+#[test]
+fn b2_disabled_stays_hidden_with_plain_tooltip() {
+    let mut h = build_combo(false, false, false);
+    h.hover_at(anchor_center(&h));
+    h.run();
+    assert!(
+        h.query_by_role(Role::Tooltip).is_none(),
+        "现役 tooltip 对 disabled 锚件不弹（默认路径零扰动）"
+    );
+    assert!(h.query_by_label("Disabled tip").is_none());
+}
+
+/// ② enabled 控件 + 两变体 → 行为同现役（弹；Bottom 变体连方位档一并
+/// 同现役对照）。
+#[test]
+fn b3_enabled_anchor_variants_behave_like_plain() {
+    // Top 变体：enabled 锚悬停弹
+    let mut h = build_combo(true, true, false);
+    h.hover_at(anchor_center(&h));
+    h.run();
+    h.get_by_label("Disabled tip");
+    assert!(h.query_by_role(Role::Tooltip).is_some());
+    // Bottom 变体：enabled 锚悬停弹 + 弹层在锚件下方（同现役 tooltip_bottom）
+    let mut hb = build_combo(true, true, true);
+    hb.hover_at(anchor_center(&hb));
+    hb.run();
+    hb.get_by_label("Disabled tip");
+    let g = hb.state().borrow().expect("UI 首帧后应有几何捕获");
+    let popup = g.popup.expect("enabled 锚 Bottom 变体应弹");
+    assert!(
+        popup.top() >= g.anchor.bottom(),
+        "enabled 锚 Bottom 变体方位应同现役（弹层顶 ≥ 锚底）"
+    );
+}
+
+/// ② `tooltip_bottom_on_disabled` 方位档同现役 `tooltip_bottom`：disabled
+/// 锚下弹层在锚件下方（分叉只改 open 门禁、不改定位）。
+#[test]
+fn b4_disabled_bottom_variant_places_below_anchor() {
+    let mut h = build_combo(false, true, true);
+    h.hover_at(anchor_center(&h));
+    h.run();
+    h.get_by_label("Disabled tip");
+    let g = h.state().borrow().expect("UI 首帧后应有几何捕获");
+    let popup = g.popup.expect("disabled 锚 Bottom 变体应弹");
+    assert!(
+        popup.top() >= g.anchor.bottom(),
+        "disabled 锚 Bottom 变体弹层顶应 ≥ 锚底（方位档同现役）"
     );
 }
 

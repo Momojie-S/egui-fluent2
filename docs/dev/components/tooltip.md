@@ -1,11 +1,13 @@
-# tooltip / tooltip_bottom
+# tooltip / tooltip_bottom / tooltip_on_disabled /
+tooltip_bottom_on_disabled
 
 ## 用途
 
 悬停提示（WinUI 3 ToolTip 直译——弹层家族成员）：附着于控件的
 Response，悬停或键盘聚焦时显示 Fluent 档弹层——工具条图标钮读法、
 表单字段说明、状态缩写释义。`tooltip` 默认上方档，`tooltip_bottom`
-下方档。
+下方档；`tooltip_on_disabled` / `tooltip_bottom_on_disabled` 为
+disabled 控件的 opt-in 变体（非官方形态——见规格与坑注）。
 
 ## 规格
 
@@ -32,6 +34,22 @@ Response，悬停或键盘聚焦时显示 Fluent 档弹层——工具条图标�
   不覆盖 Tooltip kind；官方 Esc 亦不关——两边一致）
 - 无障碍：文本进 accesskit description+label（裸图标钮读法链不因
   切换断）；弹层不进 Tab 序、不吃指针
+
+### disabled 变体（tooltip_on_disabled / tooltip_bottom_on_disabled）
+
+- 现役 `tooltip` / `tooltip_bottom` 对 disabled 控件**默认不弹**
+  （open 条件 `enabled` 门禁短路）；需 disabled 提示的场景用 opt-in
+  变体——签名同现役（`resp: &Response, text: impl Into<String>`），
+  方位档一一对应
+- 行为：控件 disabled 时指针悬停弹（时序吃 `tooltip_delay`/grace 同
+  现役档——上游判定链在 enabled/disabled 分支之后照常生效、变体白得）；
+  控件 enabled 时行为与现役 `tooltip` / `tooltip_bottom` 完全一致
+  （同一条 open 组合链，仅 disabled 分支分叉）
+- 判定链（egui 上游 `Tooltip::for_disabled` 同源）：
+  `open(!response.enabled() && should_show_tooltip(response, true))`，
+  disabled 分支内部 = `ctx.rect_contains_pointer(layer_id, rect)`——
+  控件不吃输入但指针在 rect 内可判
+- 默认路径零扰动：现役两函数签名与行为零改动（disabled 照旧不弹）
 
 ## 使用的 token 与常量
 
@@ -122,8 +140,14 @@ token：`layer_bg`、`border_default`、`text_primary`。常量：
 - **富内容闭包不做**：`Tooltip.popup` 字段 pub——整体替换或 builder
   方法链（align/align_alternatives/frame/width）调用方可自覆写组合
   富内容——本库只提供纯文本两函数
-- **disabled 态不显**：官方 IsEnabled=false 时弹层 Opacity 0 隐藏、
-  egui on_disabled_hover_text 是禁用控件提示——语义不同型不做
+- **disabled 默认不弹；opt-in 变体见 `tooltip_on_disabled`**
+  （迭代㉙改写）：官方 ToolTips Guidelines 无 disabled 条目、WinUI
+  实机默认不弹（2026-11-19-tooltip 档案裁定「首期不做」）——默认路径
+  维持不弹；使用方点名触发、按非官方形态处理方法论（2026-11-20 登记）
+  以可选项提供、默认不启用。变体判定链与上游 `Tooltip::for_disabled`
+  同源（disabled 分支 = `ctx.rect_contains_pointer`），delay/grace 链
+  分支之后照常生效、时序同现役档；**本件为非官方形态 opt-in 申报**：
+  官方无正源、WinUI 默认不弹、qfw 无直接对应物
 - **官方两代模板差异**：老链 OuterBorderEdge/无圆角/Padding
   8,5,8,7/实色底 vs v2 InnerBorderEdge/圆角 4/Padding 9,6,9,8/
   亚克力——本库锚 v2；官方两套背景键并存（ToolTipBackground 兼容键
@@ -158,3 +182,17 @@ token：`layer_bg`、`border_default`、`text_primary`。常量：
   两档、键盘聚焦显/失焦关 + 悬停→Tab 交接帧观感）；icon_button 换肤对照；
   消费方表单字段接入实机——留消费方批次
 - 权威全文：change `40-acceptance.md`（.temp 过程档案，清理后以本节为准）
+
+disabled 变体（迭代㉙）：
+
+- **断言**（tests/tooltip.rs B 组四条）：disabled 控件 +
+  `tooltip_on_disabled` → hover 后弹层节点出现（label 文本可寻）；
+  disabled 控件 + 现役 `tooltip()` → 不弹（**现状回归锁定**——默认路径
+  零扰动负对照）；enabled 控件 + 两变体 → 行为同现役（弹）；`tooltip_bottom_on_disabled`
+  方位档同现役 `tooltip_bottom`（disabled 锚下弹层顶 ≥ 锚底）；全套
+  绿门槛 + tooltip 快照波及面 = 空（现役演示位与样式零改动）
+- **agent 读图**：disabled tooltip 弹出形态样式与现役 tooltip 同面
+  （layer_bg 底 + 4 圆角 + 同 padding——对照 tooltip-open-dark 基准）
+- **人验收**：gallery tooltip_section disabled 行——禁用钮悬停 0.8s 弹、
+  enabled 档行为不变（交互手感）
+- 权威转写源：迭代㉙ `10-feedback.md` 测试面表

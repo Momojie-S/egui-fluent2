@@ -93,6 +93,14 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
 - **不设防项**（差异申报）：IME 禁用 / InputScope（Password/NumericPin 限）
   / 右键菜单剪贴板语义均无 per-widget 通道（官方有）；**Alt+F8 无障碍显隐**
   不做（库无全局快捷键基建，调用方自接——官方 KeyDown Menu+F8 语义留档）
+- **文本垂直居中**（迭代㉙）：与 text_edit 单行底座同款
+  `.align(LEFT_CENTER)`——载体差异坑注同源见
+  [text-edit.md](text-edit.md)（官方无居中档、本库直取观感；非标准高下
+  分叉——官方加高仍贴顶、本库居中）
+- **宽度变体 `password_edit_with_width`**（迭代㉙）：主函数全参 +
+  width 尾追，语义 = 主函数 + `desired_width(width)` 单点覆盖；width
+  = egui 直传无下限钳制（家族口径同源见 text-edit.md 宽度通道坑注；
+  min_size (0,32) 不顶开直传值，reveal 44 让位下窄框文本区收缩）
 
 ## 验收标准
 
@@ -109,6 +117,15 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
 - **agent 读图**：掩码圆点形态、显隐钮辨识（替换形同口径）、明文档与
   掩码档可辨、深浅对比
 - **人验收**：按住显隐手感（截图截不出的部分）
+
+迭代㉙增补（tests/text_edit_width.rs——①③ 归本页测试面）：
+
+- **断言**：`password_edit_with_width(ui, text, hint, &mut
+  reveal_visible, 150.0)` 返回 rect 宽 == 150.0（单行族同口径——单行
+  返回 rect = 框外沿 == 直传值，无 +2）；③ 垂直居中无独立断言（调参/
+  观感类——password 快照 3 张重生成随单行族核对）
+- **agent 读图**：掩码/明文/按住三档文字居中观感（随 text-edit 族
+  读图把关）
 
 权威全文：badge-hyperlink-password change `20-hyperlink-password.md`
 （.temp 过程档案，清理后以本节为准）。

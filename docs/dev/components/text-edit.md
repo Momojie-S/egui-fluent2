@@ -1,30 +1,40 @@
-# text_edit / text_edit_with_hint / multiline_text_edit
+# text_edit / text_edit_with_hint / text_edit_with_width /
+multiline_text_edit / multiline_text_edit_with_width
 
 ## 用途
 
 文本框（WinUI 3 TextBox 直译——官方 TextBox 是单行/多行一体的控件，
-单模板视觉链零差异）。三函数：
+单模板视觉链零差异）。五函数：
 
 - `text_edit` / `text_edit_with_hint`——**单行**：表单字段、行内
-  编辑。占位文本在缓冲空时显示；聚焦出现底边 accent 下划线；输入
-  非空且聚焦时右缘出现清除按钮。Enter 丢焦点（egui 内建，提交判定
-  用 `lost_focus()`）
+  编辑。占位文本在缓冲空时显示（hint 变体同主函数垂直居中对齐）；
+  聚焦出现底边 accent 下划线；输入非空且聚焦时右缘出现清除按钮。
+  Enter 丢焦点（egui 内建，提交判定用 `lost_focus()`）
+- `text_edit_with_width`——单行宽度变体：主函数全参 + `width` 尾追
+  （家族变体函数直排惯例），语义 = 主函数 + `desired_width(width)`
+  单点覆盖；`width` = egui `desired_width` 直传、无下限钳制
 - `multiline_text_edit`——**多行**：段落/正文/备注编辑（hosts 条目
-  正文编辑器等常驻编辑区场景）。Enter 换行不丢焦、高度随内容自适应
-  + `max_height` 封顶滚动、无清除钮（官方多行恒无）、高度变化
+  正文编辑器等常驻编辑区场景）。默认撑满可用宽（迭代㉙——载体有意
+  偏离，见规格与坑注）。Enter 换行不丢焦、高度随内容自适应 +
+  `max_height` 封顶滚动、无清除钮（官方多行恒无）、高度变化
   100ms 插值动画（官方多行专有直译）
+- `multiline_text_edit_with_width`——多行宽度变体（主函数全参 +
+  `width` 尾追）：不撑满、按传入宽定宽
 
 家族成员同住 src/widgets/text_edit.rs、另立组件页：`password_edit`
 （密码——圆点掩码 + 显隐钮，[password-edit.md](password-edit.md)）与
 `search_line_edit`（搜索——右缘双钮并列 + 搜索提交信号面，
 [search-line-edit.md](search-line-edit.md)）；两者框体系全复用本页单行
-现役档。
+现役档（宽度变体同口径）。
 
 ## 规格
 
 - 高 32px、圆角 `CORNER_CONTROL`、内边距 x=10/y=5（清除按钮可见时右缘让位
-  10+30=40，文本区收缩）、边框全态 1px `border_default`；宽度默认 egui
-  `text_edit_width`(280)
+  10+30=40，文本区收缩）、边框全态 1px `border_default`；文字**垂直居中**
+  （`Align2::LEFT_CENTER`——官方无居中机制档，本库直取观感对齐官方 32 高
+  的居中观感，载体差异见坑注）；宽度默认 egui `text_edit_width`(280)、
+  `text_edit_with_width` 以 `desired_width(width)` 单点覆盖（直传无下限
+  钳制——退化/零宽随 egui 载体语义）
 - 状态档（判定顺序 disabled → 聚焦 → rest/hover）：rest/hover 同形（底
   `input_bg` 恒定、hover 无视觉变化）；聚焦
   底边 accent `FOCUS_UNDERLINE_HEIGHT`(2px) 自绘下划线（官方聚焦厚度
@@ -47,7 +57,14 @@
 
 - 视觉链与单行逐项同（官方单模板实证）：`input_bg` 底 + 1px
   `border_default` + `CORNER_CONTROL` 圆角 + 聚焦 accent 2px 底边
-  下划线 + hint + disabled `text_muted`
+  下划线 + hint + disabled `text_muted`；文字顶左对齐（多行无垂直
+  居中档——官方多行同模板无档）
+- **默认宽 = 撑满可用宽**（迭代㉙ 视觉破坏性变更——签名不变）：内部
+  显式 `desired_width(ui.available_width())`。归因 = **载体有意偏离**：
+  egui 0.37 builder 无 multiline 分支，`TextEdit::multiline` 缺省同单行
+  一样吃 `text_edit_width`(280)——「撑满」非 egui 缺省语义，是本库依据
+  场景预期（多行编辑器撑满）+ XAML 布局缺省 HorizontalAlignment.Stretch
+  同向作出的偏离；`multiline_text_edit_with_width` 按传入宽定宽
 - **结构：框 = 视口外沿**——Frame 包外层纵向滚动区 + 内层 TextEdit
   无框（内层带框会在封顶态把边框画进内容自然高底、随内容滚走被
   裁）；margin
@@ -134,6 +151,24 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
 - **家族 API 风格并存**：单行 hint 可选（text_edit / with_hint 两
   函数）、多行 hint 必填（单函数全参——max_height 参数面使两函数
   变体组合爆炸）——同家族两风格并存留档
+- **宽度通道（迭代㉙）**：`_with_width` 变体 = 主函数 + `desired_width`
+  单点覆盖，`width` 直传 egui、**无下限钳制**（退化/零宽随载体语义，
+  不做防御）；返回 rect 口径分叉——单行框画在 builder 内（无外挂
+  Frame），desired_width 分配即框外沿 == 直传值（无 +2）；多行返回
+  rect = Frame 外沿含 stroke 每侧 1px（desired_width 只定视口宽），
+  变体传值 ≤ 内容可用宽（不出滚动条态 = available − 2）不触发
+  at_most 钳制故 +2，默认撑满 desired(available) 触发钳制、外沿加回
+  恰 == available（同一函数两分支两值——tests/text_edit_width.rs 口径）
+- **多行默认撑满为载体有意偏离 + 破坏性申报**：egui 缺省同吃
+  `text_edit_width`(280)（builder 无 multiline 分支），撑满是本库
+  场景预期决策非缺省语义——默认宽 280 → 撑满为视觉破坏性变更，
+  README 申报位（迭代㉙）
+- **单行垂直居中载体差异（迭代㉙）**：官方无「单行 = 垂直居中」机制
+  档（模板零 VerticalContentAlignment 绑定、官方文档明文缺省 Top——
+  32 高标准框的居中观感来自 padding(10,5,6,6) + 行盒 leading 巧合），
+  本库 `Align2::LEFT_CENTER` 直取观感、不追机制；**非标准高下行为
+  分叉**：官方加高仍贴顶、本库加高文本居中——标准 32 高观感一致；
+  hint / 光标 / 选区随 align 自动跟随（egui 官方路径零副作用）
 
 ## 验收标准
 
@@ -163,4 +198,29 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
 - **人验收**：hosts 编辑器场景实机——键入流（高度跟随 + 100ms 动画节奏）、
   封顶滚动体验、与单行并排观感一致性拍板
 
-权威全文：两 change 的 `40-acceptance.md`（.temp 过程档案，清理后以本节为准）。
+宽度通道与居中（迭代㉙，tests/text_edit_width.rs——①④③ 归本页测试面）：
+
+- **断言**：`text_edit_with_width(ui, text, 160.0)` 返回 rect 宽 == 160.0
+  （单行返回 rect = 框外沿——框画在 builder 内、desired_width 分配即框
+  外沿 == 直传值，无 +2）；`password_edit_with_width(..., 150.0)` 返回
+  rect 宽 == 150.0（单行族同口径）；`multiline_text_edit_with_width(...,
+  None, 200.0)` 返回 rect 宽 == **202.0**（+2：multiline 返回 rect =
+  Frame 外沿含 stroke 每侧 1px，desired_width 只定视口宽）；multiline
+  默认撑满（默认态返回 rect 宽 == 闭包内捕获的宿主 `ui.available_width()`
+  原样、无 +2——钳制分叉：desired(available) 触发 at_most 钳制、Frame
+  外沿恰抵；变体传 200 ≤ available − 2 不触发钳制故 +2——两分支两值勿
+  统一）；search 变体双钮 zone 随宽 160 框重算（搜索钮节点 rect 右缘 ==
+  框右缘 − 4 同构式——zone 公式从右缘推导、与框宽零耦合）；两常量值
+  断言 `ACCENT_HOVER_OPACITY == 0.9` / `ACCENT_PRESSED_OPACITY == 0.8`
+  （公开后 tests 直引 crate 根——re-export 可见性同证）；全套绿门槛
+- **快照**：单行件族（text-edit 12 + password 3 + search 3 + number-box
+  18 + auto-suggest 3）+ ml-edit 11 + smoke 重生成；逐张 diff 核对变化
+  原因（单行 = 仅文字垂直位移动、ml = 仅宽度撑满、smoke = 变宽 + 新增
+  tooltip 演示行）+ 裸跑两次 byte 级一致
+- **agent 读图**：单行件文字垂直居中观感（上下余隙均衡）；单行长文本
+  横向滚动形态（滚动中文字仍居中——视口高居中语义）；multiline 撑满
+  形态；深浅主题下居中文本基线观感
+- **人验收**：单行件居中观感拍板；multiline 撑满观感（demo 实机）
+
+权威全文：两 change 的 `40-acceptance.md`（.temp 过程档案，清理后以本节
+为准）；迭代㉙验收源稿 = 该 change `10-feedback.md` 测试面表。

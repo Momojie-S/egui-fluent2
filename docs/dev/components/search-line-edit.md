@@ -54,6 +54,13 @@ if r.cleared { /* 清空请求：清除钮点击 或 空文本搜索点击 */ }
   现役不变
 - **非聚焦首点搜索带点击 = 提交且照常授焦**（v3 翻案——见坑注⑥载体偏差）
 - **回车不触发搜索**（qfw 源码实效——坑注①）
+- **宽度变体 `search_line_edit_with_width`**（迭代㉙）：主函数全参 +
+  `width` 尾追，语义 = 主函数 + `desired_width(width)` 单点覆盖；
+  `width` = **框总宽**（egui `desired_width` 直传，无下限钳制）——双钮
+  让位 / zone 公式全部从右缘推导、与框宽零耦合（窄框下文本区相应收窄，
+  160 框双钮占 72 内缩文本区仍足、无 zone 反转——实现期复核结论）
+- **文本垂直居中**（迭代㉙）：单行底座同款 `.align(LEFT_CENTER)`——
+  载体差异坑注同源见 [text-edit.md](text-edit.md)
 
 ## 使用的 token 与常量
 
@@ -122,10 +129,18 @@ palette 槽、零新增 icons 码位——SEARCH E721 / CLEAR E894 在役复用�
   点击 → search/cleared 均不发、文本不动；hint 走 placeholder 通道（键入
   后消失）；让位直断 right==44/74（内部单元测试）+ 原函数 10/40 零改动
   对照；SEARCH 码位 == U+E721；全套绿门槛
+
+  迭代㉙增补（tests/text_edit_width.rs）：`search_line_edit_with_width(ui,
+  text, hint, 160.0)` 框外沿 == 160.0（单行族同口径）+ 搜索钮节点 rect
+  右缘 == 框右缘 − 4（zone 公式从右缘推导、与框宽零耦合——随宽 160 框
+  重算的同构式断言，搜索钮宽 34 规格不随框宽变）；③ 垂直居中无独立断言
+  （调参/观感类——search 快照 3 张重生成随单行族核对）
 - **快照**：3 张 dark——rest-空（hint 占位 + 仅搜索钮）/ 聚焦+文本（双钮
   并列 + accent 下划线）/ 搜索钮 hover（hover_bg 淡底）；smoke 重生成 +
   窗高核对（gallery 增演示行——尾部 NavigationView 完整到窗底，3800 够用
-  未上调）
+  未上调）。**余量注记（迭代㉙）**：3800 窗对 gallery 增量零容忍——nav
+  末项行矩形已贴窗底（越界 1.25px、静止态无可见影响）；后续加行前必先
+  上调 tests/snapshot.rs 两处窗高
 - **agent 读图**：双钮并列形态（清除左搜索右、零中缝间距观感）；搜索钮
   hover 档（hover_bg 底可辨）；hint 占位与文本态排布；与 auto_suggest_box
   同框形态可辨（gallery 分行演示）
