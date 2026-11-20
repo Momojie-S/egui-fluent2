@@ -64,6 +64,7 @@ let p = palette(ctx.theme());
 | `tooltip` / `tooltip_bottom` | 悬停/键盘聚焦提示：Fluent 弹层档（4 圆角 + 320 最大宽 + 0.083s 淡入）、上下两方向档自动翻面、时序/单例白得 egui 链、无障碍显式保全、无 Esc 关闭（Fluent 规格） |
 | `combo_box`（+ `combo_item`） | 下拉选择：32px 按钮 + 菜单弹层、淡底选中档 + accent pill、键盘导航（Fluent 规格） |
 | `info_bar`（+ `InfoBarSeverity`） | 信息条：四档严重级别横幅、彩色图标盘 + 反色字形、可选动作钮、关闭钮（Fluent 规格） |
+| `info_bar_toast`（+ `info_bar_toast_layer` / `ToastPosition`） | 信息条 toast 形态：命令式入队 + 根 ui 挂层两段式、屏幕六方位浮层、多例同角堆叠（边距 24/间距 16）、duration 自动消失（<=0 常驻）、入场滑移淡入/退场淡出，四档 severity 视觉复用 info_bar（qfw InfoBarManager 规范） |
 | `settings_card`（+ `switch_setting_card` / `range_setting_card` / `push_setting_card` / `primary_push_setting_card` / `hyperlink_setting_card` / `combo_box_setting_card` 预装组装六函数） | 设置卡：图标 + Header/Description 双行 + 动作区闭包槽、双形态（静态/可点击）、476/286 双阈值换向（WCT SettingsCard 规范）；预装档组装函数 = 静态卡 + 现役内件（开关/滑杆+值标签/标准钮/主色钮/超链接/下拉）的便捷封装，卡本体恒静态交互归内件（qfw 五件对位） |
 | `card` / `simple_card` | 卡片地基：通用卡容器两档——可点击卡（卡系三态底色档 + 焦点环 + 必填 a11y 名通道 + `clicked()`）与纯静态卡（`expander_content_bg` 底），内容闭包自管布局（官方 CardBackground/CardStroke 色刷锚） |
 | `separator` / `separator_vertical` | 分隔线：横/竖 1px hairline（`divider` 专槽）、交叉方向前后间隙各 1（总占高/宽恒 3 与参数无关）、`Role::Splitter` a11y 节点 |

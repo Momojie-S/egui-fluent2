@@ -13,6 +13,7 @@ use egui::{Align, Layout, Pos2, Rect, Ui, UiBuilder, pos2};
 
 use crate::InfoBarSeverity;
 use crate::TabItem;
+use crate::ToastPosition;
 
 /// combo 演示的选项值（gallery 本地类型——20-api「gallery 连带（非破坏）」）
 #[derive(PartialEq, Clone)]
@@ -870,6 +871,66 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // tooltip 行（迭代⑱）：三档演示 + icon_button 换肤核对；详见
     // tooltip_section doc
     tooltip_section(ui);
+    // InfoBar toast 行（迭代㉘）：四档 severity + 常驻档触发钮（命令式
+    // 入队——无持态需求，点击即入 ctx Memory 队列，最迟下帧 TopRight
+    // 显示）。人验收载体：四档色可辨、多例同角堆叠（连点几枚）、自动
+    // 消失（3s 计时）、常驻档手动关、入场滑移淡入与退场淡出手感（167ms
+    // Direct Entrance 档）、深浅切换
+    ui.label("InfoBarToast:");
+    ui.horizontal(|ui: &mut Ui| {
+        let slot = ToastPosition::TopRight;
+        let ctx = ui.ctx().clone();
+        let fire = |ui: &mut Ui,
+                    text: &str,
+                    severity: InfoBarSeverity,
+                    title: &str,
+                    message: &str,
+                    duration: f32| {
+            if ui.button(text).clicked() {
+                crate::info_bar_toast(&ctx, severity, title, message, duration, slot);
+            }
+        };
+        fire(
+            ui,
+            "信息",
+            InfoBarSeverity::Informational,
+            "提示",
+            "这是一条信息提示，将在 3 秒后自动消失。",
+            3.0,
+        );
+        fire(
+            ui,
+            "成功",
+            InfoBarSeverity::Success,
+            "已保存",
+            "文件已写入磁盘。",
+            3.0,
+        );
+        fire(
+            ui,
+            "警告",
+            InfoBarSeverity::Warning,
+            "磁盘空间不足",
+            "剩余空间少于 1 GB，请及时清理。",
+            3.0,
+        );
+        fire(
+            ui,
+            "错误",
+            InfoBarSeverity::Error,
+            "保存失败",
+            "无法写入配置文件，请检查磁盘权限。",
+            3.0,
+        );
+        fire(
+            ui,
+            "常驻",
+            InfoBarSeverity::Error,
+            "常驻通知",
+            "不会自动消失，点关闭钮退出。",
+            0.0,
+        );
+    });
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项
@@ -907,4 +968,8 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
             ui.label(format!("内容区：选中路径 {nav_selected_display}"));
         },
     );
+    // InfoBar toast layer（迭代㉘）：渲染入口——根 ui 每帧挂一次（浮层
+    // 不占布局，置于 gallery 最末；触发钮行在上方 tooltip 段后）。demo
+    // 无自动入队 → smoke 快照无 toast，gallery 可用宽守卫不受影响
+    crate::info_bar_toast_layer(ui);
 }

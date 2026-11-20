@@ -17,6 +17,7 @@ mod hyperlink_button;
 pub(crate) mod indicator;
 mod info_badge;
 mod info_bar;
+mod info_bar_toast;
 mod navigation_view;
 mod number_box;
 mod popup;
@@ -74,6 +75,10 @@ pub use info_bar::{
     INFOBAR_MIN_HEIGHT, INFOBAR_PANEL_RIGHT_MARGIN, INFOBAR_TITLE_MESSAGE_GAP,
     INFOBAR_VERTICAL_ACTION_GAP, INFOBAR_VERTICAL_MARGIN_BOTTOM, INFOBAR_VERTICAL_MESSAGE_GAP,
     INFOBAR_VERTICAL_PADDING_TOP, INFOBAR_VERTICAL_TITLE_GAP, InfoBarSeverity, info_bar,
+};
+pub use info_bar_toast::{
+    TOAST_ENTER_SECS, TOAST_FADE_SECS, TOAST_MARGIN, TOAST_MAX_WIDTH, TOAST_SLIDE_DISTANCE,
+    TOAST_SPACING, ToastPosition, info_bar_toast, info_bar_toast_layer,
 };
 pub use navigation_view::{
     NAV_CHEVRON_FONT_SIZE, NAV_CHEVRON_HIT_WIDTH, NAV_CHEVRON_SIZE, NAV_CONTENT_CORNER_RADIUS,

@@ -6,7 +6,9 @@
 横幅——彩色图标盘 + Title/Message 文本、可选动作钮、右上关闭钮。占布局
 空间、非浮层，点关后布局塌回。用于 app 级状态消息（断网、自动保存失败、
 后台任务完成等）；不用作用户动作的即时确认、时效性警报（官方口径，替代
-控件：瞬态→Flyout、阻断→ContentDialog、教学→TeachingTip）。
+控件：瞬态→Flyout、阻断→ContentDialog、教学→TeachingTip）。浮层宿主
+形态（屏幕方位 toast、自动消失、多例堆叠）在本库拆为独立件——见
+[info-bar-toast.md](info-bar-toast.md)。
 
 ## 规格
 
