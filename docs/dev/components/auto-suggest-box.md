@@ -113,7 +113,9 @@ token：`layer_bg`、`border_default`、`hover_bg`、`pressed_bg`、
   光标移末尾；关档语义 = 调用方忽略 chosen 自行处置——不做参数（扩展位
   留档）；**TextMemberPath 消失**（label 即退化形态）——回调扩展位留档
 - **查询钮（QueryIcon）砍**（ASB-Q5）：官方默认 null 不显示；本库新增
-  视觉面砍入坑注，搜索框场景点名再立项
+  视觉面砍入坑注，搜索框场景点名再立项（已立项：
+  [search-line-edit.md](search-line-edit.md)——纯提交框与本件的分工见其
+  组件页坑注②）
 - **「No results」单行项不做特判**：官方指导页建议归数据层（调用方语义）
 - **item 视觉正源未核**（ASB-3 坑注）：官方 ASB 模板零覆写 item 容器（走
   ListViewBase 默认模板）——本库以 combo_item 惯例对位

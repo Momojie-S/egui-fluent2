@@ -14,6 +14,12 @@
   + `max_height` 封顶滚动、无清除钮（官方多行恒无）、高度变化
   100ms 插值动画（官方多行专有直译）
 
+家族成员同住 src/widgets/text_edit.rs、另立组件页：`password_edit`
+（密码——圆点掩码 + 显隐钮，[password-edit.md](password-edit.md)）与
+`search_line_edit`（搜索——右缘双钮并列 + 搜索提交信号面，
+[search-line-edit.md](search-line-edit.md)）；两者框体系全复用本页单行
+现役档。
+
 ## 规格
 
 - 高 32px、圆角 `CORNER_CONTROL`、内边距 x=10/y=5（清除按钮可见时右缘让位

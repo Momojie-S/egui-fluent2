@@ -110,6 +110,11 @@ pub struct GalleryState {
     pub password: String,
     /// 密码框显隐持久档（迭代㉕——调用方持权威态，PW-1 释放写回契约载体）
     pub password_reveal_visible: bool,
+    /// 搜索框演示文本（迭代㉗——调用方持权威文本）
+    pub search_text: String,
+    /// 搜索框最近提交回显（迭代㉗——search/cleared 信号演示载体：search
+    /// 置 Some(trim 文本)、cleared 置 None）
+    pub search_echo: Option<String>,
     /// 预装档开关卡持态（迭代㉖——立即式写回载体）
     pub preset_switch_on: bool,
     /// 预装档滑杆卡当前值（迭代㉖——值标签实时刷新载体）
@@ -164,6 +169,8 @@ impl Default for GalleryState {
             asb_text: String::new(),
             password: String::new(),
             password_reveal_visible: false,
+            search_text: String::new(),
+            search_echo: None,
             preset_switch_on: false,
             preset_range_value: 50.0,
             preset_combo_choice: None,
@@ -813,6 +820,22 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     ui.label(format!(
         "reveal_visible（调用方持）：{}",
         state.password_reveal_visible
+    ));
+    // SearchLineEdit 行（迭代㉗）：右缘双钮并列（清除居左 + 搜索恒显）+
+    // 信号面演示（search=回显提交文本 / cleared=清空回显；空文本搜索只发
+    // 信号不清文本）。人验收载体：双钮点击手感（zone 判定准确——清除/搜索
+    // 不串档）、恒显形态、回车不触发（SL-3）、深浅对比
+    ui.label("SearchLineEdit:");
+    let search = crate::search_line_edit(ui, &mut state.search_text, "搜索…");
+    if search.search {
+        state.search_echo = Some(state.search_text.trim().to_string());
+    }
+    if search.cleared {
+        state.search_echo = None;
+    }
+    ui.label(format!(
+        "最近提交：{}",
+        state.search_echo.as_deref().unwrap_or("—")
     ));
     // caption 独立小节：官方 40×28（dxaml WindowCaptionButton 正源），
     // 三钮贴边排布（allocate_rect 不推进布局光标——x 步进 + 尾部

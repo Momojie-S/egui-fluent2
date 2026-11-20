@@ -128,7 +128,10 @@ pub use tab_view::{
     TAB_ITEM_PADDING_VERTICAL, TAB_SELECTED_OVERLAP, TAB_SEPARATOR_MARGIN_VERTICAL, TAB_WING_SIZE,
     TabItem, TabWidthMode, tab_view,
 };
-pub use text_edit::{multiline_text_edit, password_edit, text_edit, text_edit_with_hint};
+pub use text_edit::{
+    SearchLineEditResponse, multiline_text_edit, password_edit, search_line_edit, text_edit,
+    text_edit_with_hint,
+};
 pub use toggle_switch::{
     TOGGLE_SWITCH_ANIM_SECS, TOGGLE_SWITCH_CORNER_RADIUS, TOGGLE_SWITCH_HEIGHT,
     TOGGLE_SWITCH_HIT_HEIGHT, TOGGLE_SWITCH_KEY_SPLINE, TOGGLE_SWITCH_KNOB_PRESSED_WIDTH,

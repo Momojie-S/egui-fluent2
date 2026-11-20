@@ -2,7 +2,8 @@
 //! docs/dev/components/text-edit.md 文档阶段）。
 //!
 //! egui 原生 `TextEdit` 输入/选区/光标/IME 全内建，本模块只做 Fluent 化封装，
-//! 三形态（官方单模板实证——多行迭代 research 勘误 1，视觉逐项同语言）：
+//! 四形态（前三形态官方单模板实证——多行迭代 research 勘误 1，视觉逐项同
+//! 语言；搜索 = TextBox + QueryIcon 查询钮锚，右缘首对双钮并列）：
 //!
 //! - [`text_edit`] / [`text_edit_with_hint`] **单行**：builder.frame 整只换框
 //!   （32px 高 + 1px `border_default` 边框 + `input_bg` 底 + [`CORNER_CONTROL`]
@@ -10,6 +11,11 @@
 //! - [`password_edit`] **密码**（PasswordBox 直译——与 TextBox 同源同刷）：
 //!   单行框复用 + egui 原生圆点掩码 + 显隐钮（按住临时显明文、释放写回
 //!   `reveal_visible = false`——契约见函数 doc）；框体系全复用现役档
+//! - [`search_line_edit`] **搜索**（TextBox + QueryIcon 查询钮直译——qfw
+//!   SearchLineEdit 组装语义）：单行框复用 + 右缘双钮并列（清除居左现役
+//!   全套、搜索恒显 34px）+ 搜索提交信号面（[`SearchLineEditResponse`]：
+//!   `search` / `cleared` 双布尔）；回车不触发搜索（qfw 源码实效——调用方
+//!   自接指引见函数 doc）；框体系全复用现役档
 //! - [`multiline_text_edit`] **多行**：官方 TextBox 多行模式直译——Enter 换行
 //!   不丢焦、高度随内容自适应（100ms 插值动画四门槛）、`max_height` 封顶 +
 //!   内建纵向滚动、**无清除钮**（官方多行恒无）；框 = 视口外沿（Frame 包
@@ -125,6 +131,19 @@ pub(crate) const REVEAL_BUTTON_WIDTH: f32 = 34.0;
 pub(crate) const REVEAL_BUTTON_INSET_Y: f32 = 4.0;
 /// 显隐钮字形字号（官方 RevealButton FontSize 12 直译，PW-2）
 pub(crate) const REVEAL_BUTTON_GLYPH_SIZE: f32 = 12.0;
+
+// ---- search_line_edit 专有（迭代㉗ SL-4/SL-6；右缘首对双钮并列——清除钮
+//      「案 B」zone 手法扩展为双 zone 分流）----
+
+/// 搜索钮区宽 34（官方 QueryButton MinWidth 34 直译——**视觉宽 = 让位量**，
+/// 与 [`CLEAR_BUTTON_WIDTH`] 同构：[`CLEAR_BUTTON_INSET_Y`] 只缩 rect 位置
+/// 不进让位公式，SL-4 同构语义）
+pub(crate) const SEARCH_BUTTON_WIDTH: f32 = 34.0;
+/// 搜索钮无障碍 label（官方查询钮无自动化名补 "Search" 直译中文——
+/// R-1119 A.2.4；[`CLEAR_BUTTON_LABEL`] 先例同型）
+const SEARCH_BUTTON_LABEL: &str = "搜索";
+/// 搜索钮子节点 id salt（由 TextEdit 的 auto id 派生，禁全局常量 id——r1-M5）
+const SEARCH_BUTTON_ID_SALT: &str = "fluent2_search_button";
 
 /// 清除按钮无障碍 label（辅助树与 kittest label 通道查询用；TextEdit 自身
 /// 的 AccessKit 节点无 label——egui 只写 value 与 placeholder，r1-C1 实锤）
@@ -489,6 +508,227 @@ pub fn password_edit(
     response
 }
 
+/// [`search_line_edit`] 返回面：本体 Response + 搜索/清空双请求信号
+/// （qfw searchSignal / clearSignal 双通道直译；derive 面随
+/// SplitButtonResponse 现役先例——无 derive，字段直读）。
+pub struct SearchLineEditResponse {
+    /// 本体 TextEdit Response（`changed()` / `lost_focus()` 等编辑器交互面
+    /// 逐字透传；清除钮分流 `mark_changed()` 兑现 `changed()`）
+    pub response: Response,
+    /// 本帧搜索请求：搜索钮点击且 `text.trim()` 非空（strip 仅用于空判定；
+    /// 文本面调用方持 `&mut String` 原文自读——信号无载荷，qfw 信号带
+    /// strip 文本的家族范式差异坑注）
+    pub search: bool,
+    /// 本帧清空请求：清除钮点击 **或** 搜索钮点击且 strip 后空（qfw
+    /// clearSignal 双通道直译）。注意：**空文本搜索不清文本**——qfw
+    /// search() 只发信号，文本清空仅清除钮通道
+    pub cleared: bool,
+}
+
+/// Fluent 搜索框（TextBox + QueryIcon 查询钮直译——qfw SearchLineEdit
+/// 组装语义，迭代㉗）：[`text_edit`] 单行框体系全复用（32 高、1px 边框、
+/// 聚焦 accent 下划线、hint 占位），右缘**双钮并列**——清除钮居左（现役
+/// 谓词/手势/字形全套不动）、搜索钮最右恒显（官方 QueryButton MinWidth 34）。
+///
+/// 信号面（[`SearchLineEditResponse`]）与回车语义：
+///
+/// - `search` = 搜索钮点击且文本 strip 后非空；`cleared` = 清除钮点击或
+///   搜索钮点击且 strip 后空（详见结构体字段 doc）。`search`/`cleared`
+///   同帧互斥（一次点击只落一边）
+/// - **回车不触发搜索**（SL-3）：qfw 文档站「回车也发 searchSignal」声明
+///   与源码不符（v1.7.0 + master 双实证无接线——勘误注 1），官方 QueryIcon
+///   通道亦无回车语义。需要回车提交的调用方自接一行：`r.response.lost_focus()
+///   && ui.input(|i| i.key_pressed(egui::Key::Enter))`（egui 现役通道）
+/// - **非聚焦首点搜索区点击 = 提交且照常授焦**（SL-5 v3 翻案）：egui
+///   builder press 帧必然授焦是机制实况，显式夺焦会产生 gained/lost_focus
+///   假信号对污染透传；qfw「独立控件点击不夺焦」的载体在本库案 B（点击
+///   分流于同一 TextEdit 命中区）下不存在——载体差异留档
+///
+/// 产品分工与偏离申报（SL-1/SL-6）：
+///
+/// - 本件 = **纯提交框**（qfw 直译）；需要建议弹层（键入过滤 / 键盘导航 /
+///   还原缓冲官方全链）用 [`auto_suggest_box`] 一体件（官方正源）——两件
+///   互不依赖，坑注申报分工
+/// - 搜索钮**恒显**：qfw 便捷件立场（官方 QueryIcon 默认 null 不显示的
+///   偏离申报）；disabled 时恒显不响应（search/cleared 不发；字形
+///   `text_muted` 换色、hover 底不激活——SL-8）
+pub fn search_line_edit(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: impl Into<WidgetText>,
+) -> SearchLineEditResponse {
+    let enabled = ui.is_enabled();
+    let p = palette(ui.ctx().theme());
+
+    // id 预查（单行版同款 peek——edit 直接 ui.add 在调用 ui 上）
+    let id = ui.next_auto_id();
+
+    // 清除钮可见性（帧首预查——现役谓词全套不动：可编辑 + 非空 + 聚焦）；
+    // 搜索钮恒显不进谓词（SL-6），恒让位（SL-4）
+    let clear_visible = enabled && !text.is_empty() && ui.ctx().memory(|mem| mem.has_focus(id));
+
+    // 清除钮 gate 锁存（案 B 现役手法原样——帧首读、渲染收尾写、按住本框
+    // 期间冻结）：未聚焦首点清除带点击只落光标（SL-8 红线：锁存不动）
+    let clear_latch_id = id.with(CLEAR_BUTTON_LATCH_ID_SALT);
+    let clear_visible_at_gesture_start = ui
+        .ctx()
+        .memory(|mem| mem.data.get_temp::<bool>(clear_latch_id))
+        .unwrap_or(false);
+
+    // builder.frame 整只换框（单行版同款）；让位分档（SL-4）：搜索钮恒让位
+    // right=10+34=44，清除钮可见再叠 30 → 74。可见性谓词与让位谓词同帧一致
+    let frame = Frame {
+        fill: p.input_bg,
+        inner_margin: search_inner_margin(clear_visible),
+        corner_radius: CornerRadius::same(CORNER_CONTROL),
+        stroke: Stroke::new(1.0, p.border_default),
+        ..Frame::default()
+    };
+
+    let mut edit = egui::TextEdit::singleline(text)
+        .hint_text(hint.into())
+        .frame(frame)
+        .min_size(vec2(0.0, TEXT_BOX_HEIGHT));
+    if !enabled {
+        edit = edit.text_color(p.text_muted);
+    }
+
+    let mut response = ui.add(edit);
+    let frame_rect = response.rect;
+
+    // 双 zone 点击分流（SL-5——视觉 rect 外扩带 + 半开区间 + x 判定全高；
+    // 口径变更申报：现役清除钮判定 y 有界 inset 4，本件扩为全高 x 判定）。
+    // 搜索带 [right−38, right]（视觉 rect + 右 4px 条带——右缘到框缘贴齐）、
+    // 清除带 [right−72, right−38)：边界 right−38 归搜索带，零重叠互斥
+    let search_zone_left = frame_rect.right() - CLEAR_BUTTON_INSET_Y - SEARCH_BUTTON_WIDTH;
+    let clear_zone_left = search_zone_left - CLEAR_BUTTON_WIDTH - CLEAR_BUTTON_INSET_Y;
+    let pointer_x = response.interact_pointer_pos().map(|pos| pos.x);
+    let in_search_zone =
+        pointer_x.is_some_and(|x| x >= search_zone_left && x <= frame_rect.right());
+    let in_clear_zone = pointer_x.is_some_and(|x| x >= clear_zone_left && x < search_zone_left);
+
+    let mut search = false;
+    let mut cleared = false;
+
+    // 清除带分流（gate=锁存现役原样——手势开始时清除钮已存在才分流）；
+    // mark_changed 兑现 changed()（清空不走 egui 输入管线，r4-N10）
+    if clear_visible_at_gesture_start && response.clicked() && in_clear_zone {
+        text.clear();
+        response.mark_changed();
+        cleared = true;
+    }
+    // 搜索带分流（恒显无锁存——非聚焦首点照常提交且授焦，v3 翻案）；strip
+    // 仅用于空判定，文本原文不动（空文本搜索只发信号不清文本——qfw search()
+    // 直译）。指针通道无 consume 语义，zone 判定直接置位（帧内一次判定一次
+    // 消费——SL-2）
+    if enabled && response.clicked() && in_search_zone {
+        if text.trim().is_empty() {
+            cleared = true;
+        } else {
+            search = true;
+        }
+    }
+
+    // 聚焦底边 accent 2px 下划线（单行版同款——框体系全复用）
+    if response.has_focus() {
+        let underline = Rect::from_min_max(
+            pos2(
+                frame_rect.left() + 1.0,
+                frame_rect.bottom() - FOCUS_UNDERLINE_HEIGHT,
+            ),
+            pos2(frame_rect.right() - 1.0, frame_rect.bottom()),
+        );
+        ui.painter()
+            .rect_filled(underline, CornerRadius::same(CORNER_CONTROL), p.accent);
+    }
+
+    // 清除钮 hover 感知子节点 + 视觉（现役档原样——锚点换 search 变体：
+    // 右缘 = 搜索钮视觉左缘，SL-4）
+    if clear_visible {
+        let clear_rect = search_clear_button_rect(frame_rect);
+        let clear_button = ui.interact(clear_rect, id.with(CLEAR_BUTTON_ID_SALT), Sense::hover());
+        clear_button.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, CLEAR_BUTTON_LABEL));
+
+        if ui.is_rect_visible(clear_rect) {
+            // hover 底（官方 Subtle Secondary 档；无 pressed 档——现役同款）
+            if clear_button.hovered() {
+                ui.painter().rect_filled(
+                    clear_rect,
+                    CornerRadius::same(CORNER_CONTROL),
+                    p.hover_bg,
+                );
+            }
+            // 字形 U+E894 Clear 居中（生产 Segoe 渲染真字形；快照内置字体链
+            // 无 MDL2 为替换形，判位置不判字形）
+            let glyph: WidgetText =
+                icons::icon_text(icons::icon::CLEAR, CLEAR_BUTTON_GLYPH_SIZE).into();
+            let galley = glyph.into_galley(
+                ui,
+                Some(TextWrapMode::Extend),
+                f32::INFINITY,
+                TextStyle::Body,
+            );
+            ui.painter().galley(
+                pos2(
+                    clear_rect.center().x - galley.size().x * 0.5,
+                    clear_rect.center().y - galley.size().y * 0.5,
+                ),
+                galley,
+                p.text_secondary,
+            );
+        }
+    }
+
+    // 搜索钮 hover 感知子节点 + 视觉（SL-6 镜像清除钮现役档：hover
+    // `hover_bg` + 字形 `text_secondary`、无 pressed 档；disabled = 字形
+    // `text_muted` 换色（手绘位吃不到框架 alpha——现役三手法取换色先例）+
+    // hover 底不激活）。恒显——clear_visible 之外无条件挂节点与画档
+    let search_rect = search_button_rect(frame_rect);
+    let search_button = ui.interact(search_rect, id.with(SEARCH_BUTTON_ID_SALT), Sense::hover());
+    search_button.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, SEARCH_BUTTON_LABEL));
+
+    if ui.is_rect_visible(search_rect) {
+        if enabled && search_button.hovered() {
+            ui.painter()
+                .rect_filled(search_rect, CornerRadius::same(CORNER_CONTROL), p.hover_bg);
+        }
+        // 字形 U+E721 Search 居中（生产 Segoe 渲染真字形；快照内置字体链
+        // 为替换形，判位置不判字形）；字号随清除钮现役口径（SL-6）
+        let glyph: WidgetText =
+            icons::icon_text(icons::icon::SEARCH, CLEAR_BUTTON_GLYPH_SIZE).into();
+        let galley = glyph.into_galley(
+            ui,
+            Some(TextWrapMode::Extend),
+            f32::INFINITY,
+            TextStyle::Body,
+        );
+        ui.painter().galley(
+            pos2(
+                search_rect.center().x - galley.size().x * 0.5,
+                search_rect.center().y - galley.size().y * 0.5,
+            ),
+            galley,
+            if enabled {
+                p.text_secondary
+            } else {
+                p.text_muted
+            },
+        );
+    }
+
+    // 清除钮锁存写入（渲染收尾——现役原样：按住本框期间冻结）
+    if !response.is_pointer_button_down_on() {
+        ui.ctx()
+            .memory_mut(|mem| mem.data.insert_temp(clear_latch_id, clear_visible));
+    }
+
+    SearchLineEditResponse {
+        response,
+        search,
+        cleared,
+    }
+}
+
 /// Fluent 多行文本框（官方 TextBox 多行模式直译——官方单模板，视觉
 /// 与单行 [`text_edit`] 逐项同语言）：Enter 换行不丢焦、高度随内容
 /// 自适应、`max_height` 封顶 + 内建纵向滚动、聚焦 accent 2px 底边
@@ -722,4 +962,90 @@ fn reveal_button_rect(frame_rect: Rect) -> Rect {
             frame_rect.bottom() - REVEAL_BUTTON_INSET_Y,
         ),
     )
+}
+
+/// search 内边距：x=10 / y=5；搜索钮**恒让位**（10+34=44），清除钮可见再叠
+/// 30 → 74（SL-4 同构语义：视觉宽即让位量、[`CLEAR_BUTTON_INSET_Y`] 不进
+/// 公式）。`button_visible` = **清除钮**可见——搜索钮恒显恒让位，不进判定
+fn search_inner_margin(button_visible: bool) -> Margin {
+    let x = TEXT_BOX_MARGIN_X as i8;
+    let y = TEXT_BOX_MARGIN_Y as i8;
+    Margin {
+        left: x,
+        right: if button_visible {
+            x + SEARCH_BUTTON_WIDTH as i8 + CLEAR_BUTTON_WIDTH as i8
+        } else {
+            x + SEARCH_BUTTON_WIDTH as i8
+        },
+        top: y,
+        bottom: y,
+    }
+}
+
+/// 搜索钮几何：框右缘缩 4、宽 34，上下各缩 [`CLEAR_BUTTON_INSET_Y`]（视觉
+/// rect 公式 SL-4；y 区间靠 [`CLEAR_BUTTON_INSET_Y`] 隐含；右 4px 条带不进
+/// 本 rect——归点击 zone 外扩带）
+fn search_button_rect(frame_rect: Rect) -> Rect {
+    Rect::from_min_max(
+        pos2(
+            frame_rect.right() - CLEAR_BUTTON_INSET_Y - SEARCH_BUTTON_WIDTH,
+            frame_rect.top() + CLEAR_BUTTON_INSET_Y,
+        ),
+        pos2(
+            frame_rect.right() - CLEAR_BUTTON_INSET_Y,
+            frame_rect.bottom() - CLEAR_BUTTON_INSET_Y,
+        ),
+    )
+}
+
+/// search 变体清除钮几何：宽 30、右缘 = 搜索钮视觉左缘（零中缝并列锚——
+/// SL-4；y 同 [`CLEAR_BUTTON_INSET_Y`]）。现役 [`clear_button_rect`] **零
+/// 改动红线**（SL-8：number_box.rs 直接消费）——本函数是并列布局的变体
+fn search_clear_button_rect(frame_rect: Rect) -> Rect {
+    let search_left = frame_rect.right() - CLEAR_BUTTON_INSET_Y - SEARCH_BUTTON_WIDTH;
+    Rect::from_min_max(
+        pos2(
+            search_left - CLEAR_BUTTON_WIDTH,
+            frame_rect.top() + CLEAR_BUTTON_INSET_Y,
+        ),
+        pos2(search_left, frame_rect.bottom() - CLEAR_BUTTON_INSET_Y),
+    )
+}
+
+// ---- 让位/几何直断（SL-8/r2-M-B——纯函数内部通道：search_* helper 不出
+//      crate，外部 tests/ 不可见；split_button.rs 内部单元测试先例。几何外
+//      通道 = tests/text_edit.rs 按钮节点 rect 断言——TextInput a11y 节点
+//      rect = 框外沿不可用于让位断言，坑注）----
+#[cfg(test)]
+mod search_geometry_tests {
+    use super::*;
+
+    /// 让位直断：right = 10+34 = 44（仅搜索）/ 10+34+30 = 74（双钮）；
+    /// 原函数零改动红线对照（[`inner_margin`] 仍 10/40——number_box 消费面）
+    #[test]
+    fn search_inner_margin_right_matches_spec() {
+        assert_eq!(search_inner_margin(false).right, 44);
+        assert_eq!(search_inner_margin(true).right, 74);
+        assert_eq!(inner_margin(false).right, 10);
+        assert_eq!(inner_margin(true).right, 40);
+    }
+
+    /// 视觉 rect 公式逐字（SL-4）：搜索钮 [right−4−34, right−4]、清除钮右缘
+    /// = 搜索视觉左缘；[`SEARCH_BUTTON_WIDTH`] == 34.0 直断（官方 QueryButton
+    /// MinWidth 锚）
+    #[test]
+    fn search_button_rects_match_official_anchor() {
+        assert_eq!(SEARCH_BUTTON_WIDTH, 34.0);
+        let frame = Rect::from_min_max(pos2(0.0, 0.0), pos2(320.0, 32.0));
+        let search = search_button_rect(frame);
+        assert_eq!(search.right(), 316.0, "右缘缩 4");
+        assert_eq!(search.left(), 282.0, "宽 34 → left = right−4−34 = right−38");
+        assert_eq!(search.width(), 34.0);
+        assert_eq!(search.top(), 4.0, "y 靠 CLEAR_BUTTON_INSET_Y 隐含（上 4）");
+        assert_eq!(search.height(), 24.0, "框高 32 − 4×2");
+        let clear = search_clear_button_rect(frame);
+        assert_eq!(clear.right(), search.left(), "清除钮右缘 = 搜索视觉左缘");
+        assert_eq!(clear.width(), 30.0, "清除钮宽现役不变");
+        assert_eq!(clear.left(), 252.0, "left = right−4−34−30 = right−68");
+    }
 }
