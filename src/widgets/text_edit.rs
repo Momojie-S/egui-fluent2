@@ -21,6 +21,10 @@
 //!   内建纵向滚动、**无清除钮**（官方多行恒无）；框 = 视口外沿（Frame 包
 //!   ScrollArea），内层 TextEdit 无框（margin 10,5 文本 inset）——结构见
 //!   函数 doc 与坑注「框外沿」条
+//! - [`text_edit_with_width`] / [`password_edit_with_width`] /
+//!   [`search_line_edit_with_width`] / [`multiline_text_edit_with_width`]
+//!   **宽度变体**（家族变体函数直排惯例——主函数全参 + width 尾追）：语义 =
+//!   主函数 + `desired_width(width)` 单点覆盖，其余行为逐字同主函数
 //!
 //! 坑注（迭代 review 实锤的机制结论，随实现留档）：
 //!
@@ -71,6 +75,23 @@
 //!   白得，偏离坑注留档
 //! - **多行无清除钮**：官方多行恒无（research A 节）——单行案 B 手法
 //!   （点击分流/gate 锁存）不迁移
+//! - **宽度通道与多行默认撑满（迭代㉙）**：家族四件 `_with_width` 变体 =
+//!   主函数 + `desired_width` 单点覆盖（width = egui 直传、**无下限钳制**
+//!   ——退化/零宽随载体语义，不做防御）。**多行默认宽 280 → 撑满是本库
+//!   载体有意偏离**（egui 0.37 builder 无 multiline 分支 builder.rs
+//!   L568-572，`TextEdit::multiline` 缺省同单行一样吃 `text_edit_width`
+//!   =280——「撑满」非 egui 缺省语义：依据 = 多行编辑器撑满是场景预期 +
+//!   XAML 布局缺省 HorizontalAlignment.Stretch 同向；**视觉破坏性变更
+//!   ——README 申报**）。返回 rect 口径分叉（at_most 钳制）：变体传值
+//!   ≤ 内容可用宽（不出滚动条态 = available − 2）不触发钳制 → 多行返回
+//!   = 传值 + 2（Frame 外沿含 stroke 每侧 1px）；默认撑满 desired(available)
+//!   触发钳制 → 返回恰 == available。单行无 +2：框画在 builder 内（无
+//!   外挂 Frame），desired_width 分配即框外沿 == 直传值
+//! - **单行垂直居中（迭代㉙）**：官方无「单行 = 垂直居中」机制档（模板
+//!   零 VerticalContentAlignment 绑定、官方文档缺省 Top——贴顶 + padding
+//!   10,5,6,6 补偿观感），本库 `.align(LEFT_CENTER)` 直取观感；**非标准高
+//!   下行为分叉**（官方加高仍贴顶、本库加高文本居中）——标准 32 高观感
+//!   一致
 //! - **多行返回 Response rect 口径**：信号面（changed/lost_focus/焦点）
 //!   = 内层 TextEdit 逐字透传；rect = 可见框外沿（视口 + 2px 边框——
 //!   20-api「全透传」的 rect 口径注记，多行迭代回填）
@@ -92,8 +113,8 @@
 //!   （combo_box 家规）
 
 use egui::{
-    CornerRadius, Frame, Id, Margin, Rect, Response, Role, Sense, Stroke, TextStyle, TextWrapMode,
-    Ui, WidgetInfo, WidgetText, pos2, vec2,
+    Align2, CornerRadius, Frame, Id, Margin, Rect, Response, Role, Sense, Stroke, TextStyle,
+    TextWrapMode, Ui, WidgetInfo, WidgetText, pos2, vec2,
 };
 
 use crate::icons;
@@ -197,7 +218,7 @@ struct HeightAnim {
 /// 输入非空且聚焦时右缘出现清除按钮。Enter 丢焦点（egui 内建），
 /// `Response` 信号全透传（`changed()` / `lost_focus()` 等）。
 pub fn text_edit(ui: &mut Ui, text: &mut String) -> Response {
-    text_edit_with_hint(ui, text, "")
+    text_edit_with_hint_inner(ui, text, "", None)
 }
 
 /// 同 [`text_edit`]，带占位文本（缓冲空时显示，`text_secondary` 色）。
@@ -205,6 +226,26 @@ pub fn text_edit_with_hint(
     ui: &mut Ui,
     text: &mut String,
     hint: impl Into<WidgetText>,
+) -> Response {
+    text_edit_with_hint_inner(ui, text, hint, None)
+}
+
+/// [`text_edit`] 宽度变体（家族变体函数直排惯例——主函数全参 + width 尾追）：
+/// 语义 = 主函数 + `desired_width(width)` 单点覆盖，其余行为（框体系 /
+/// 清除按钮 / 信号面）逐字同主函数。`width` = egui `desired_width` 直传，
+/// **无下限钳制**（退化/零宽行为随 egui 载体语义，不做防御）。
+pub fn text_edit_with_width(ui: &mut Ui, text: &mut String, width: f32) -> Response {
+    text_edit_with_hint_inner(ui, text, "", Some(width))
+}
+
+/// 单行底座核心（text_edit / text_edit_with_hint / text_edit_with_width
+/// 三口同源）；`desired_width = None` 走 egui 缺省（`spacing.text_edit_width`
+/// = 280——现役行为逐字不变），`Some(w)` 变体单点覆盖。
+fn text_edit_with_hint_inner(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: impl Into<WidgetText>,
+    desired_width: Option<f32>,
 ) -> Response {
     let enabled = ui.is_enabled();
     let p = palette(ui.ctx().theme());
@@ -244,8 +285,16 @@ pub fn text_edit_with_hint(
     let mut edit = egui::TextEdit::singleline(text)
         .hint_text(hint.into())
         .frame(frame)
-        // 官方高 32；宽度沿用 egui text_edit_width(280) 默认，随可用宽收缩
+        // 垂直居中——官方无居中档、贴顶 + padding 补偿观感，标准 32 高下
+        // 显式居中对齐官方观感（载体差异坑注归组件页，3.5）
+        .align(Align2::LEFT_CENTER)
+        // 官方高 32；宽度：None 走 egui text_edit_width(280) 缺省（随可用宽
+        // 收缩），Some(w) = 变体单点覆盖
         .min_size(vec2(0.0, TEXT_BOX_HEIGHT));
+    // 宽度通道（desired_width 直传——载体语义为准，无下限钳制）
+    if let Some(w) = desired_width {
+        edit = edit.desired_width(w);
+    }
     if !enabled {
         // disabled 键入文字 text_muted（显式——theme 槽位是 text_primary，
         // 框架 alpha 弱化只降不换色）；hint 色无 per-instance 通道（坑注）
@@ -354,6 +403,33 @@ pub fn password_edit(
     hint: impl Into<WidgetText>,
     reveal_visible: &mut bool,
 ) -> Response {
+    password_edit_inner(ui, text, hint, reveal_visible, None)
+}
+
+/// [`password_edit`] 宽度变体（家族变体函数直排惯例——主函数全参 + width
+/// 尾追）：语义 = 主函数 + `desired_width(width)` 单点覆盖，其余行为
+/// （掩码 / 显隐钮 / 框体系 / 信号面）逐字同主函数；`width` = egui
+/// `desired_width` 直传，**无下限钳制**。
+pub fn password_edit_with_width(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: impl Into<WidgetText>,
+    reveal_visible: &mut bool,
+    width: f32,
+) -> Response {
+    password_edit_inner(ui, text, hint, reveal_visible, Some(width))
+}
+
+/// 密码框核心（password_edit / password_edit_with_width 两口同源）；
+/// `desired_width = None` 走 egui 缺省（现役行为逐字不变），`Some(w)` 变体
+/// 单点覆盖。
+fn password_edit_inner(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: impl Into<WidgetText>,
+    reveal_visible: &mut bool,
+    desired_width: Option<f32>,
+) -> Response {
     let enabled = ui.is_enabled();
     let p = palette(ui.ctx().theme());
 
@@ -400,7 +476,14 @@ pub fn password_edit(
         .hint_text(hint.into())
         .password(!show_plain)
         .frame(frame)
+        // 垂直居中（单行家族底座同款——官方无居中档、贴顶 + padding 补偿
+        // 观感，标准 32 高下显式居中对齐官方观感；坑注归组件页）
+        .align(Align2::LEFT_CENTER)
         .min_size(vec2(0.0, TEXT_BOX_HEIGHT));
+    // 宽度通道（None = egui 缺省、Some(w) = 变体单点覆盖——同单行底座口径）
+    if let Some(w) = desired_width {
+        edit = edit.desired_width(w);
+    }
     if !enabled {
         edit = edit.text_color(p.text_muted);
     }
@@ -557,6 +640,32 @@ pub fn search_line_edit(
     text: &mut String,
     hint: impl Into<WidgetText>,
 ) -> SearchLineEditResponse {
+    search_line_edit_inner(ui, text, hint, None)
+}
+
+/// [`search_line_edit`] 宽度变体（家族变体函数直排惯例——主函数全参 +
+/// width 尾追）：语义 = 主函数 + `desired_width(width)` 单点覆盖，其余行为
+/// （双钮让位 / zone 分流 / 信号面）逐字同主函数。`width` = 框总宽（egui
+/// `desired_width` 直传，**无下限钳制**）——双钮让位 / zone 公式全部从右缘
+/// 推导、与框宽零耦合（窄框下文本区相应收窄，无 zone 反转防御）。
+pub fn search_line_edit_with_width(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: impl Into<WidgetText>,
+    width: f32,
+) -> SearchLineEditResponse {
+    search_line_edit_inner(ui, text, hint, Some(width))
+}
+
+/// 搜索框核心（search_line_edit / search_line_edit_with_width 两口同源）；
+/// `desired_width = None` 走 egui 缺省（现役行为逐字不变），`Some(w)` 变体
+/// 单点覆盖。
+fn search_line_edit_inner(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: impl Into<WidgetText>,
+    desired_width: Option<f32>,
+) -> SearchLineEditResponse {
     let enabled = ui.is_enabled();
     let p = palette(ui.ctx().theme());
 
@@ -588,7 +697,14 @@ pub fn search_line_edit(
     let mut edit = egui::TextEdit::singleline(text)
         .hint_text(hint.into())
         .frame(frame)
+        // 垂直居中（单行家族底座同款——官方无居中档、贴顶 + padding 补偿
+        // 观感，标准 32 高下显式居中对齐官方观感；坑注归组件页）
+        .align(Align2::LEFT_CENTER)
         .min_size(vec2(0.0, TEXT_BOX_HEIGHT));
+    // 宽度通道（None = egui 缺省、Some(w) = 变体单点覆盖——同单行底座口径）
+    if let Some(w) = desired_width {
+        edit = edit.desired_width(w);
+    }
     if !enabled {
         edit = edit.text_color(p.text_muted);
     }
@@ -753,6 +869,38 @@ pub fn multiline_text_edit(
     hint: impl Into<WidgetText>,
     max_height: Option<f32>,
 ) -> Response {
+    // 默认撑满可用宽（**载体有意偏离**——egui 0.37 builder 无 multiline
+    // 分支，`TextEdit::multiline` 缺省同单行一样吃 `text_edit_width` = 280；
+    // 多行编辑器撑满是场景预期 + XAML 布局缺省 HorizontalAlignment.Stretch
+    // 同向。视觉破坏性变更：默认宽 280 → 撑满——README 申报）
+    multiline_text_edit_inner(ui, text, hint, max_height, Some(ui.available_width()))
+}
+
+/// [`multiline_text_edit`] 宽度变体（家族变体函数直排惯例——主函数全参 +
+/// width 尾追）：语义 = 主函数 + `desired_width(width)` 单点覆盖（不撑满、
+/// 按传入宽；返回 rect = Frame 外沿含 stroke 每侧 1px——desired_width 只定
+/// 视口宽），其余行为（框体系 / 高度动画 / 信号面）逐字同主函数；
+/// `width` = egui `desired_width` 直传，**无下限钳制**。
+pub fn multiline_text_edit_with_width(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: impl Into<WidgetText>,
+    max_height: Option<f32>,
+    width: f32,
+) -> Response {
+    multiline_text_edit_inner(ui, text, hint, max_height, Some(width))
+}
+
+/// 多行框核心（multiline_text_edit / multiline_text_edit_with_width 两口
+/// 同源）；`desired_width` 由两口各给（主函数 = `Some(available_width)`
+/// 撑满、变体 = `Some(width)`）。
+fn multiline_text_edit_inner(
+    ui: &mut Ui,
+    text: &mut String,
+    hint: impl Into<WidgetText>,
+    max_height: Option<f32>,
+    desired_width: Option<f32>,
+) -> Response {
     let enabled = ui.is_enabled();
     let p = palette(ui.ctx().theme());
 
@@ -821,6 +969,11 @@ pub fn multiline_text_edit(
         // disabled 键入文字 text_muted（单行版同口径——hint 色无 per-instance
         // 通道，坑注）
         edit = edit.text_color(p.text_muted);
+    }
+    // 宽度通道（主函数 = Some(available) 撑满、变体 = Some(width)——desired
+    // 直传 builder，at_most(available) 钳制与 Frame 外沿加回见坑注口径）
+    if let Some(w) = desired_width {
+        edit = edit.desired_width(w);
     }
 
     // 统一 ScrollArea（10-ui 高度节）：两态都套；纵向不收缩（双向动画前提）

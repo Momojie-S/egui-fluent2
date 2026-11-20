@@ -125,8 +125,8 @@ use std::ops::RangeInclusive;
 use egui::text::{CCursor, CCursorRange};
 use egui::widgets::text_edit::TextEditState;
 use egui::{
-    CornerRadius, Frame, Key, Margin, Modifiers, Rect, Response, Role, Sense, Stroke, TextStyle,
-    TextWrapMode, Ui, WidgetInfo, WidgetText, pos2, vec2,
+    Align2, CornerRadius, Frame, Key, Margin, Modifiers, Rect, Response, Role, Sense, Stroke,
+    TextStyle, TextWrapMode, Ui, WidgetInfo, WidgetText, pos2, vec2,
 };
 
 use super::text_edit::{
@@ -640,6 +640,10 @@ impl NumberBox {
         let mut edit = egui::TextEdit::singleline(&mut text)
             .hint_text(hint.clone())
             .frame(frame)
+            // 垂直居中（单行家族底座同款——官方无居中档、贴顶 + padding
+            // 补偿观感，标准 32 高下显式居中对齐官方观感；坑注归组件页。
+            // 单构造同服务 Hidden/Inline 双档，一处加双档白得）
+            .align(Align2::LEFT_CENTER)
             // 官方高 32；宽度沿用 egui text_edit_width(280) 默认，随可用宽
             // 收缩；Inline 框最小宽 INLINE_MIN_WIDTH（官方 NumberBoxMinWidth
             // ——min_size 只能抬不能压）
