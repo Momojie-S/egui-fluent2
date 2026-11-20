@@ -33,12 +33,12 @@ pub(crate) const INDICATOR_BORDER_WIDTH: f32 = 1.0;
 /// 权重为余量 0.1（官方半透明画刷叠所在底的 mix 等价式）。截断口径收敛值
 /// dark #026FC2 / light #196FBF（tokens.md「accent 交互档」节）——
 /// toggle/slider/button 五家同式消费，本常量单源
-pub(crate) const ACCENT_HOVER_OPACITY: f32 = 0.9;
+pub const ACCENT_HOVER_OPACITY: f32 = 0.9;
 
 /// accent pressed 档透明度（官方 AccentFillColorTertiary 画刷 Opacity 0.8
 /// 直译，迭代㉑换轨）：`mix_colors(p.panel_bg, p.accent, 0.8)`（截断口径
 /// dark #0566B0 / light #337FC6，口径同上）
-pub(crate) const ACCENT_PRESSED_OPACITY: f32 = 0.8;
+pub const ACCENT_PRESSED_OPACITY: f32 = 0.8;
 
 /// 指示器交互状态档。选中与否不影响档位（判定阶段），配色阶段才按选中分叉。
 #[derive(Clone, Copy, PartialEq, Eq)]
