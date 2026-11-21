@@ -6,6 +6,8 @@
 //! - Style 走 `with_context_setup` 安装（kittest 指定路径，不晚于首帧布局）
 //! - kittest 钉死 pixels_per_point / 主题 / OS 因素；基准图入库，改动即红灯
 
+use egui_kittest::kittest::Queryable;
+
 use egui_fluent2::gallery::{self, GalleryState};
 
 /// 宿主可用宽守卫（整体级 r2-M4-O 防回归位）：gallery 演示行不得污染宿主
@@ -57,6 +59,21 @@ fn gallery_layout_no_overflow() {
     // repaint 请求，run() 的收敛等待永不满足；布局首帧即完成，可用宽断言
     // 不依赖动画收敛）
     harness.step();
+    // nav 末项窗内守卫（迭代㉝追加——fill-height 尾屏容器吸满剩余高，
+    // min_rect().bottom() 恒等预算线 4584，上方 bottom 守卫对「加节溢出」
+    // 判别失灵；以 nav footer 末项 rect 窗内性承载零容忍——迭代㉙「nav
+    // 末项行矩形贴窗底零容忍」的家规化，T4 实测加 Segmented 三组后末项
+    // bottom 4276.25 / 窗 4600，余量 ≈324）
+    let nav_last = harness
+        .get_all_by_label("账户")
+        .map(|node| node.rect())
+        .max_by(|a, b| a.bottom().total_cmp(&b.bottom()))
+        .expect("nav footer 末项在档");
+    assert!(
+        nav_last.bottom() <= 4600.0,
+        "nav 末项裁出窗底：{} > 4600（窗高 4600 需上调）",
+        nav_last.bottom()
+    );
 }
 
 #[test]

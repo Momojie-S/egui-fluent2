@@ -24,6 +24,7 @@ mod number_box;
 mod popup;
 mod progress;
 mod radio_button;
+mod segmented;
 mod separator;
 mod setting_card;
 mod setting_expander;
@@ -110,6 +111,15 @@ pub use popup::{
 };
 pub use progress::{progress_bar, progress_ring};
 pub use radio_button::{radio_selected, radio_value};
+pub use segmented::{
+    SEGMENTED_BUTTON_ITEM_SPACING, SEGMENTED_DISABLED_OPACITY, SEGMENTED_HOVER_MARGIN_EDGE,
+    SEGMENTED_HOVER_MARGIN_INNER, SEGMENTED_HOVER_MARGIN_V, SEGMENTED_ITEM_CONTENT_MARGIN,
+    SEGMENTED_ITEM_ICON_MARGIN, SEGMENTED_ITEM_ICON_SIZE, SEGMENTED_ITEM_PADDING,
+    SEGMENTED_ITEM_SPACING, SEGMENTED_PILL_CORNER, SEGMENTED_PILL_HEIGHT,
+    SEGMENTED_PILL_SCALE_ANIM_SECS, SEGMENTED_PILL_WIDTH_PRESSED, SEGMENTED_PILL_WIDTH_REST,
+    SEGMENTED_PILL_WIDTH_SELECTED, SEGMENTED_PRESSED_SCALE, SEGMENTED_SLIDE_ANIM_SECS,
+    SEGMENTED_SLIDE_BLOCK_CORNER, Segmented, SegmentedItem, SegmentedStyle, segmented,
+};
 pub use separator::{separator, separator_vertical};
 pub use setting_card::{
     RANGE_VALUE_LABEL_SPACING, SETTINGS_CARD_ACTION_ICON_MARGIN,

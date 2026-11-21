@@ -139,6 +139,14 @@ pub struct GalleryState {
     /// StateToolTip 演示状态（迭代㉜——构造即加载态；None = 未开始；
     /// finished 后置 None 闭环）
     pub state_tip: Option<crate::StateTipState>,
+    /// Segmented Default 档演示选中态（迭代㉝——调用方持 `Option<usize>`
+    /// 官方初始直译；「无选中」切换钮写 None 演示 none-selected 态）
+    pub seg_selected: Option<usize>,
+    /// Segmented Button 档演示选中态（迭代㉝——与 Default 组分开持态）
+    pub seg_button_selected: Option<usize>,
+    /// Segmented 等宽档演示选中态（迭代㉝——equal_width(true) 拉伸组独立
+    /// 持态；50-plan T4 字段面最小扩展——第三演示组独立交互的必要）
+    pub seg_eq_selected: Option<usize>,
 }
 
 impl Default for GalleryState {
@@ -200,6 +208,9 @@ impl Default for GalleryState {
             teaching_tip_placement: crate::TipPlacement::Top,
             teaching_tip_untargeted_open: false,
             state_tip: None,
+            seg_selected: Some(0),
+            seg_button_selected: Some(0),
+            seg_eq_selected: Some(0),
         }
     }
 }
@@ -421,6 +432,52 @@ fn state_tool_tip_section(ui: &mut Ui, state: &mut GalleryState) {
             state.state_tip = None;
         }
     }
+}
+
+/// Segmented 三组演示行（迭代㉝装配）。人验收载体（40-acceptance）：Default
+/// 档切选（pill 伸缩随选 + 83ms 淡变手感）/ none-selected 切换钮（官方初始
+/// 态——全项 rest 实感）/ Button 档（filled accent 切换）/ 等宽档拉伸
+/// （equal_width(true) 占满可用宽均分——窗口拖窄见均分压缩）/ 深浅切换。
+/// 三组共用不等长标签三件（与断言/快照同源）；图标项仅 Default 档组
+/// ——Button 档与等宽档为纯文本项。
+fn segmented_section(ui: &mut Ui, state: &mut GalleryState) {
+    ui.label("Segmented:");
+    // Default 档：pill 伸缩三层选中指示实机 + none-selected 切换钮
+    ui.horizontal(|ui: &mut Ui| {
+        let mut selected = state.seg_selected;
+        let _ = crate::Segmented::new([
+            crate::SegmentedItem::new("日").icon(crate::icon::PAGE),
+            crate::SegmentedItem::new("周视图"),
+            crate::SegmentedItem::new("月视图长标签"),
+        ])
+        .show(ui, &mut selected);
+        state.seg_selected = selected;
+        if ui.button("无选中").clicked() {
+            state.seg_selected = None;
+        }
+    });
+    // Button 档：filled accent 底块即选中指示（无 pill 无描边）
+    ui.horizontal(|ui: &mut Ui| {
+        let mut selected = state.seg_button_selected;
+        let _ = crate::Segmented::new([
+            crate::SegmentedItem::new("日"),
+            crate::SegmentedItem::new("周视图"),
+            crate::SegmentedItem::new("月视图长标签"),
+        ])
+        .style(crate::SegmentedStyle::Button)
+        .show(ui, &mut selected);
+        state.seg_button_selected = selected;
+    });
+    // 等宽档：占满可用宽均分（EqualPanel Stretch 直译——窗口拖窄压缩演示）
+    let mut seg_eq_selected = state.seg_eq_selected;
+    let _ = crate::Segmented::new([
+        crate::SegmentedItem::new("日"),
+        crate::SegmentedItem::new("周视图"),
+        crate::SegmentedItem::new("月视图长标签"),
+    ])
+    .equal_width(true)
+    .show(ui, &mut seg_eq_selected);
+    state.seg_eq_selected = seg_eq_selected;
 }
 
 /// 渲染 gallery 全部内容；demo 与测试的唯一 UI 入口。
@@ -1134,6 +1191,9 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // 驱动）。详见 teaching_tip_section / state_tool_tip_section doc
     teaching_tip_section(ui, state);
     state_tool_tip_section(ui, state);
+    // Segmented 三组（迭代㉝）：Default 档单选（含图标项 + none-selected
+    // 切换钮）+ Button 档 + 等宽档拉伸。详见 segmented_section doc
+    segmented_section(ui, state);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项

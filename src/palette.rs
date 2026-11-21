@@ -63,6 +63,22 @@ pub struct Palette {
     pub toggle_off_hover_bg: Color32,
     /// 开关 Off pressed 底（官方 ControlAltFillColorQuarternary 同法实算）
     pub toggle_off_pressed_bg: Color32,
+    /// 分段容器底（官方 ControlAltFillColorSecondary over panel_bg 线性实算
+    /// 收敛实色——基值沿 `toggle_off_bg` 历史 round 口径对齐同源槽
+    /// （card_pressed 坑注③先例），与 `toggle_off_bg` 同源同值、语义位
+    /// 独立保留互不引用，迭代㉝）
+    pub segmented_bg: Color32,
+    /// 分段项 hover 底（官方 SubtleFillColorSecondary dark `#0FFFFFFF`/
+    /// light `#09000000` over segmented_bg 实算截断——dark 与
+    /// `segmented_item_selected_bg` 同值恰合，迭代㉝）
+    pub segmented_item_hover_bg: Color32,
+    /// 分段项 pressed 底（官方 SubtleFillColorTertiary dark `#0AFFFFFF`/
+    /// light `#06000000` 同法实算截断；light 比 hover 浅为官方 α 阶梯
+    /// 方向，迭代㉝）
+    pub segmented_item_pressed_bg: Color32,
+    /// 分段项选中底（官方 ControlFillColorDefault dark `#0FFFFFFF`/
+    /// light `#B3FFFFFF` 同法实算截断，迭代㉝）
+    pub segmented_item_selected_bg: Color32,
     pub success: Color32,
     pub warning: Color32,
     pub danger: Color32,
@@ -170,6 +186,13 @@ pub const DARK: Palette = Palette {
     toggle_off_bg: rgb(0x1A, 0x1C, 0x1F),
     toggle_off_hover_bg: rgb(0x27, 0x29, 0x2C),
     toggle_off_pressed_bg: rgb(0x2D, 0x2F, 0x32),
+    // 分段四槽（迭代㉝——ControlAlt/Subtle/ControlFill 系半透明刷 over
+    // 对应底实算截断收敛实色；segmented_bg 与 toggle_off_bg 同源同值、
+    // 语义位独立保留互不引用——SG-5）
+    segmented_bg: rgb(0x1A, 0x1C, 0x1F),
+    segmented_item_hover_bg: rgb(0x27, 0x29, 0x2C),
+    segmented_item_pressed_bg: rgb(0x22, 0x24, 0x27),
+    segmented_item_selected_bg: rgb(0x27, 0x29, 0x2C),
     // 语义色 = 官方盘色（SystemFillColorSuccess/Caution/Critical；原 GitHub
     // 系值随 InfoBar 迭代升级，消费面 = style.rs warn/error 预览槽 + InfoBar 盘）
     success: rgb(0x6C, 0xCB, 0x5F),
@@ -236,6 +259,11 @@ pub const LIGHT: Palette = Palette {
     toggle_off_bg: rgb(0xF9, 0xF9, 0xF9),
     toggle_off_hover_bg: rgb(0xF0, 0xF0, 0xF0),
     toggle_off_pressed_bg: rgb(0xE7, 0xE7, 0xE7),
+    // 分段四槽（同 DARK 注）
+    segmented_bg: rgb(0xF9, 0xF9, 0xF9),
+    segmented_item_hover_bg: rgb(0xF0, 0xF0, 0xF0),
+    segmented_item_pressed_bg: rgb(0xF3, 0xF3, 0xF3),
+    segmented_item_selected_bg: rgb(0xFD, 0xFD, 0xFD),
     // 语义色 = 官方盘色（light danger 与 danger_press 同值恰合——标题栏 ✕ 与
     // Error 盘官方同源，各自独立 token 保留）
     success: rgb(0x0F, 0x7B, 0x0F),

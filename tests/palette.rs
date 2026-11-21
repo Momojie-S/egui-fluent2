@@ -7,11 +7,11 @@
 use egui::{Color32, Theme};
 use egui_fluent2::{DARK, LIGHT, mix_colors, palette};
 
-/// 深浅两表 49 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
+/// 深浅两表 53 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
 #[test]
 fn token_tables_match_foundations() {
     type Row = (&'static str, Color32, Color32, [u8; 3], [u8; 3]);
-    let rows: [Row; 49] = [
+    let rows: [Row; 53] = [
         (
             "window_bg",
             DARK.window_bg,
@@ -362,6 +362,38 @@ fn token_tables_match_foundations() {
             LIGHT.hyperlink_pressed,
             [0x77, 0x78, 0x7A],
             [0x99, 0x99, 0x99],
+        ),
+        // ---- 迭代㉝ Segmented 分段四槽（值逐字 50-plan 值前置块——槽位
+        // 落位随 toggle_off_pressed_bg 语义组之后，M3 以 20-api 为权威；
+        // segmented_bg 与 toggle_off_bg 同源同值、语义位独立保留互不引用
+        // ——SG-5）----
+        (
+            "segmented_bg",
+            DARK.segmented_bg,
+            LIGHT.segmented_bg,
+            [0x1A, 0x1C, 0x1F], // 官方 ControlAltFillColorSecondary dark——基值沿 toggle_off_bg 历史 round 口径对齐同源槽（I2；与 toggle_off_bg 同源同值独立槽）
+            [0xF9, 0xF9, 0xF9], // light
+        ),
+        (
+            "segmented_item_hover_bg",
+            DARK.segmented_item_hover_bg,
+            LIGHT.segmented_item_hover_bg,
+            [0x27, 0x29, 0x2C], // SubtleFillColorSecondary 白 α15 over segmented_bg，overlay 步截断（dark 与 selected 同值恰合——勘误 4）
+            [0xF0, 0xF0, 0xF0], // 黑 α9 同法
+        ),
+        (
+            "segmented_item_pressed_bg",
+            DARK.segmented_item_pressed_bg,
+            LIGHT.segmented_item_pressed_bg,
+            [0x22, 0x24, 0x27], // SubtleFillColorTertiary 白 α10 同法（round 参考 #232528 不取）
+            [0xF3, 0xF3, 0xF3], // 黑 α6 同法（比 hover 浅为官方 α 阶梯方向）
+        ),
+        (
+            "segmented_item_selected_bg",
+            DARK.segmented_item_selected_bg,
+            LIGHT.segmented_item_selected_bg,
+            [0x27, 0x29, 0x2C], // ControlFillColorDefault 白 α15 同法
+            [0xFD, 0xFD, 0xFD], // 白 α179 同法
         ),
     ];
     for (name, dark, light, want_dark, want_light) in rows {

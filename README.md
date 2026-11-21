@@ -73,6 +73,7 @@ let p = palette(ctx.theme());
 | `toggle_switch` / `toggle_switch_labeled` | 开关：纯开关件（40×30 独立命中，卡片/行内装配）与整行带 label 两形态、40×20 胶囊轨道 + 圆 knob 双态、On accent 底 + 位移动画（Fluent 规格） |
 | `settings_expander`（+ `settings_expander_item`） | 设置卡展开器：header 行 + 可展开子项区、平移+裁切展开动画、子项档卡（WCT SettingsExpander 规范） |
 | `tab_view`（+ `TabItem` / `TabWidthMode`） | 标签视图：tab 条区（图标+标题+关闭钮、可选 Add 钮）+ 内容区一体、选中底翼片形状、Equal/SizeToContent 两宽度档（WinUI TabView 规范） |
+| `segmented`（+ `Segmented` builder / `SegmentedItem` / `SegmentedStyle`） | 分段控件：2-5 项互斥单选全可见钮组（选中态 `Option<usize>` 调用方持、None=官方初始无选态）、Default 档（底块+描边+accent pill 伸缩三层选中指示、hover 三档 margin、167ms 伸缩+83ms 淡变+按下 0.96、恒等宽两布局）与 Button 档（filled accent 按钮组、uniform padding 11）两样式、方向键移焦不选中（官方 SingleSelectionFollowsFocus 语义）、滑动指示 opt-in（Toolkit Segmented 规范；滑动档 qfw 形态 opt-in） |
 | `navigation_view`（+ `NavigationItem`） | 导航视图：侧边 pane（汉堡钮开合 320↔48、导航项+选中指示器+子项内联展开）+ 内容区分栏（WinUI NavigationView 规范） |
 | `content_dialog`（+ `ContentDialog` builder / `ContentDialogButton` / `ContentDialogResult`） | 内容对话框：模态浮层（烟层+居中框、标题+内容闭包+三钮命令行、默认钮 accent 档、出入场动画、Esc/Enter/焦点链）（WinUI ContentDialog 规范） |
 | `teaching_tip`（+ `TeachingTip` builder / `TeachingTipResponse` / `TipPlacement` / `TailVisibility` / `HeroContentPlacement`） | 教学气泡：半持久内容丰富指导气泡、显式 open 开合、Target 尾巴锚定 + 14 方位档择位矩阵自动回退、非目标挂窗缘、hero 通栏图 full-bleed 贴边（逐角圆角承接）、头部 ✕ + 底部 action 钮（点击留存）、light dismiss 档 opt-in（WinUI 3 TeachingTip 直译） |

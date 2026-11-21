@@ -38,7 +38,8 @@ egui-fluent2/
 │       ├── navigation_view.rs
 │       ├── number_box.rs
 │       ├── content_dialog.rs
-│       └── tooltip.rs
+│       ├── tooltip.rs
+│       └── segmented.rs
 ├── examples/
 │   └── demo.rs         # 全控件实机演示（cargo run --example demo）
 ├── docs/

@@ -46,6 +46,10 @@
 | `toggle_off_bg` | `#1A1C1F` | `#F9F9F9` | 开关 Off 静止底（官方 ControlAltFillColorSecondary 半透明叠加系 over panel_bg 线性实算收敛实色——深色与 faint_bg 同值恰合） |
 | `toggle_off_hover_bg` | `#27292C` | `#F0F0F0` | 开关 Off 悬停底（官方 ControlAltFillColorTertiary 同法实算） |
 | `toggle_off_pressed_bg` | `#2D2F32` | `#E7E7E7` | 开关 Off 按下底（官方 ControlAltFillColorQuarternary 同法实算） |
+| `segmented_bg` | `#1A1C1F` | `#F9F9F9` | 分段容器底（官方 ControlAltFillColorSecondary over panel_bg 线性实算收敛实色——基值沿 `toggle_off_bg` 历史 round 口径对齐同源槽（card_pressed 坑注③先例），与 `toggle_off_bg` 同源同值、语义位独立保留互不引用，迭代㉝） |
+| `segmented_item_hover_bg` | `#27292C` | `#F0F0F0` | 分段项 hover 底（官方 SubtleFillColorSecondary dark `#0FFFFFFF`/light `#09000000` over segmented_bg 实算截断——dark 与 `segmented_item_selected_bg` 同值恰合，迭代㉝） |
+| `segmented_item_pressed_bg` | `#222427` | `#F3F3F3` | 分段项 pressed 底（官方 SubtleFillColorTertiary dark `#0AFFFFFF`/light `#06000000` 同法实算截断；light 比 hover 浅为官方 α 阶梯方向，迭代㉝） |
+| `segmented_item_selected_bg` | `#27292C` | `#FDFDFD` | 分段项选中底（官方 ControlFillColorDefault dark `#0FFFFFFF`/light `#B3FFFFFF` 同法实算截断，迭代㉝） |
 | `expander_content_bg` | `#242629` | `#FAFAFA` | 设置卡展开器展开区底（官方 ExpanderContentBackground=CardBackgroundFillColorSecondary `#08FFFFFF`/`#80F6F6F6` 半透明叠加系 over panel_bg 线性实算收敛实色——与 info_bg 同值恰合，官方同源值不同资源，语义位独立保留） |
 | `tab_selected_bg` | `#282828` | `#F9F9F9` | 标签视图选中项底（官方 SolidBackgroundFillColorTertiary 实色直译——与现役 selected_bg（ListView accent 系淡底 #1B3345/#DDEBF8）不同源不同值，语义位独立保留） |
 | `teaching_tip_bg` | `#282828` | `#F9F9F9` | TeachingTip 气泡底（官方 SolidBackgroundFillColorTertiary 实色直译——与 `tab_selected_bg` 同值异源（同源官方 token），语义位独立保留互不引用，迭代㉜） |
