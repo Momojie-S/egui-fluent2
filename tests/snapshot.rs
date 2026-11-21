@@ -38,6 +38,12 @@ fn gallery_layout_no_overflow() {
                     // 矩形贴窗底）：内容底越界（4600 − CentralPanel margin
                     // 16 = 4584）即红——gallery 加节超出窗高预算立即拦截，
                     // 不待快照裁片事后核对
+                    // 实测打印（--nocapture 可见；加节预算评估用——迭代㉜
+                    // TeachingTip/StateToolTip 两节实测 4382）
+                    println!(
+                        "gallery 内容底实测：{}（预算 4584）",
+                        ui.min_rect().bottom()
+                    );
                     assert!(
                         ui.min_rect().bottom() <= 4600.0 - 16.0,
                         "gallery 内容底越界窗底预算：{} > 4584（窗高 4600 需上调）",

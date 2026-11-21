@@ -75,6 +75,8 @@ let p = palette(ctx.theme());
 | `tab_view`（+ `TabItem` / `TabWidthMode`） | 标签视图：tab 条区（图标+标题+关闭钮、可选 Add 钮）+ 内容区一体、选中底翼片形状、Equal/SizeToContent 两宽度档（WinUI TabView 规范） |
 | `navigation_view`（+ `NavigationItem`） | 导航视图：侧边 pane（汉堡钮开合 320↔48、导航项+选中指示器+子项内联展开）+ 内容区分栏（WinUI NavigationView 规范） |
 | `content_dialog`（+ `ContentDialog` builder / `ContentDialogButton` / `ContentDialogResult`） | 内容对话框：模态浮层（烟层+居中框、标题+内容闭包+三钮命令行、默认钮 accent 档、出入场动画、Esc/Enter/焦点链）（WinUI ContentDialog 规范） |
+| `teaching_tip`（+ `TeachingTip` builder / `TeachingTipResponse` / `TipPlacement` / `TailVisibility` / `HeroContentPlacement`） | 教学气泡：半持久内容丰富指导气泡、显式 open 开合、Target 尾巴锚定 + 14 方位档择位矩阵自动回退、非目标挂窗缘、hero 通栏图 full-bleed 贴边（逐角圆角承接）、头部 ✕ + 底部 action 钮（点击留存）、light dismiss 档 opt-in（WinUI 3 TeachingTip 直译） |
+| `state_tool_tip`（+ `StateTipState`） | 状态浮层：加载（spinner 步进 50ms/20°）→ 完成（对勾驻留 1s）→ 200ms 淡出自毁全周期状态机、✕ 手动关直隐、屏幕坐标定位直给、多实例 Id 内建不撞（qfw StateToolTip 直译——非官方形态 opt-in） |
 | `paint_focus_ring` | 键盘焦点环原语（Outside accent 环，自绘控件收尾必调） |
 | `palette` / `Palette` / `DARK` / `LIGHT` / `mix_colors` | 深浅色板与插值（accent 系钉官方默认盘观察值，不随用户系统强调色） |
 | `install_styles` / `apply_preference` | 深浅双 Style 装配与偏好生效 |

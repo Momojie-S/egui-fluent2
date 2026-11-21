@@ -86,6 +86,10 @@ pub struct Palette {
     /// ——tab 专属选中视觉锚，与现役 accent 系 `selected_bg` 不同源不同
     /// 值，语义位独立保留——expander_content_bg 先例）
     pub tab_selected_bg: Color32,
+    /// TeachingTip 气泡底（官方 SolidBackgroundFillColorTertiary 实色直译
+    /// ——与 `tab_selected_bg` 同值异源（同源官方 token），语义位独立保留
+    /// 互不引用——expander_content_bg/info_bg 先例，迭代㉜ TT-8）
+    pub teaching_tip_bg: Color32,
     /// 彩色盘上反色前景（官方 TextFillColorInverse `#E4000000` 89% 黑半透明
     /// 系——盘上低感知，收敛实色）
     pub text_inverse: Color32,
@@ -178,6 +182,7 @@ pub const DARK: Palette = Palette {
     error_bg: rgb(0x44, 0x27, 0x26),
     expander_content_bg: rgb(0x24, 0x26, 0x29),
     tab_selected_bg: rgb(0x28, 0x28, 0x28),
+    teaching_tip_bg: rgb(0x28, 0x28, 0x28),
     text_inverse: rgb(0x00, 0x00, 0x00),
     // ContentDialog 三槽（v2 正源——迭代⑯；TopOverlay/SurfaceStroke 半透明
     // 系 over dialog_bg 线性实算收敛实色，info_bg 先例同法）
@@ -243,6 +248,7 @@ pub const LIGHT: Palette = Palette {
     error_bg: rgb(0xFD, 0xE7, 0xE9),
     expander_content_bg: rgb(0xFA, 0xFA, 0xFA),
     tab_selected_bg: rgb(0xF9, 0xF9, 0xF9),
+    teaching_tip_bg: rgb(0xF9, 0xF9, 0xF9),
     text_inverse: rgb(0xFF, 0xFF, 0xFF),
     // ContentDialog 三槽（同 DARK 注；light TopOverlay 官方即纯白不透明直填）
     dialog_bg: rgb(0xF3, 0xF3, 0xF3),

@@ -130,6 +130,15 @@ pub struct GalleryState {
     pub command_bar_view_open: bool,
     /// CommandBarView 浮层最近动作显示（迭代㉚——令牌动作通道实机载体）
     pub command_bar_view_last: Option<&'static str>,
+    /// TeachingTip 演示开合态（迭代㉜——Target 锚定钮翻转载体，调用方持）
+    pub teaching_tip_open: bool,
+    /// TeachingTip 方位抽验档位（迭代㉜——抽验入口切换载体，调用方持）
+    pub teaching_tip_placement: crate::TipPlacement,
+    /// TeachingTip 非目标模式演示开合态（迭代㉜——调用方持）
+    pub teaching_tip_untargeted_open: bool,
+    /// StateToolTip 演示状态（迭代㉜——构造即加载态；None = 未开始；
+    /// finished 后置 None 闭环）
+    pub state_tip: Option<crate::StateTipState>,
 }
 
 impl Default for GalleryState {
@@ -187,6 +196,10 @@ impl Default for GalleryState {
             command_bar_last: None,
             command_bar_view_open: false,
             command_bar_view_last: None,
+            teaching_tip_open: false,
+            teaching_tip_placement: crate::TipPlacement::Top,
+            teaching_tip_untargeted_open: false,
+            state_tip: None,
         }
     }
 }
@@ -327,6 +340,87 @@ fn command_bar_view_section(ui: &mut Ui, state: &mut GalleryState) {
             }
         }
     });
+}
+
+/// TeachingTip 两模式演示行（迭代㉜装配）。人验收载体（40-acceptance）：
+/// Target 锚定开层（尾指目标、贴缘落位）/ 方位抽验（四主档循环切换、
+/// 落位随手改）/ 非目标模式（无锚挂窗底居中）/ ✕ 与点外关闭 / action 钮
+/// 留存。快照默认闭合态——开态由组件快照驱动（50-plan T5 口径）。
+fn teaching_tip_section(ui: &mut Ui, state: &mut GalleryState) {
+    ui.label("TeachingTip:");
+    ui.horizontal(|ui: &mut Ui| {
+        // 方位抽验入口：四主档循环（点击切档，教学气泡随手改锚）
+        let next = match state.teaching_tip_placement {
+            crate::TipPlacement::Top => crate::TipPlacement::Bottom,
+            crate::TipPlacement::Bottom => crate::TipPlacement::Left,
+            crate::TipPlacement::Left => crate::TipPlacement::Right,
+            _ => crate::TipPlacement::Top,
+        };
+        let label = match state.teaching_tip_placement {
+            crate::TipPlacement::Top => "上",
+            crate::TipPlacement::Bottom => "下",
+            crate::TipPlacement::Left => "左",
+            _ => "右",
+        };
+        if ui.button(format!("方位（{label}）")).clicked() {
+            state.teaching_tip_placement = next;
+        }
+        let anchor = ui.button("开 TeachingTip");
+        if anchor.clicked() {
+            state.teaching_tip_open = !state.teaching_tip_open;
+        }
+        let tip = crate::TeachingTip::new("教学气泡")
+            .placement(state.teaching_tip_placement)
+            .content("教学内容——气泡随方位抽验档位改锚落位")
+            .action("知道了");
+        let _ = tip.show(ui, Some(&anchor), &mut state.teaching_tip_open);
+    });
+    // 非目标模式行：无锚件挂窗。与 preferred 无关的是**生效择位**（判据
+    // 只有装不下、生效档恒 Bottom——r4 M-25）；落位恰按 preferred 直取
+    // 公式（Auto≡Bottom ⇒ 窗底居中——cpp PositionUntargetedPopup 同构）
+    ui.horizontal(|ui: &mut Ui| {
+        if ui.button("非目标模式").clicked() {
+            state.teaching_tip_untargeted_open = !state.teaching_tip_untargeted_open;
+        }
+        let tip = crate::TeachingTip::new("非目标教学气泡")
+            .content("无锚件挂窗——恒窗底居中，✕ 或点外关闭");
+        let _ = tip.show(ui, None, &mut state.teaching_tip_untargeted_open);
+    });
+}
+
+/// StateToolTip 全周期演示行（迭代㉜装配）。人验收载体（40-acceptance）：
+/// 加载 spinner 步进旋转 → 完成对勾驻留 1s → 淡出自毁闭环 / ✕ 手动关
+/// 直隐 / 右上常驻浮层观感（演示位右上）。快照默认未开始（None）——
+/// 状态由组件快照钉 time 驱动（50-plan T5 口径）。
+fn state_tool_tip_section(ui: &mut Ui, state: &mut GalleryState) {
+    ui.label("StateToolTip（加载 → 完成 → 消失全周期）:");
+    ui.horizontal(|ui: &mut Ui| {
+        let now = ui.ctx().input(|i| i.time);
+        if ui.button("开始任务").clicked() && state.state_tip.is_none() {
+            state.state_tip = Some(crate::StateTipState::new(now));
+        }
+        if ui.button("完成").clicked()
+            && let Some(s) = state.state_tip.as_mut()
+        {
+            s.set_done(now);
+        }
+        ui.label("（spinner 步进旋转 → 对勾驻留 1s → 淡出自毁）");
+    });
+    if let Some(s) = state.state_tip.as_mut() {
+        // 浮层不占布局流——演示位右上（屏幕坐标直给，qfw 右上角常驻对位）
+        let win = ui.ctx().content_rect();
+        crate::state_tool_tip(
+            ui,
+            pos2(win.right() - 280.0, win.top() + 8.0),
+            s,
+            "正在同步",
+            "云端保存中…",
+        );
+        // 自毁闭环：终态后清袋（finished 契约的调用方用法演示）
+        if s.finished() {
+            state.state_tip = None;
+        }
+    }
 }
 
 /// 渲染 gallery 全部内容；demo 与测试的唯一 UI 入口。
@@ -1035,6 +1129,11 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // command_bar_section / command_bar_view_section doc
     command_bar_section(ui, state);
     command_bar_view_section(ui, state);
+    // TeachingTip / StateToolTip 两节（迭代㉜）：Target 锚定 + 方位抽验 +
+    // 非目标模式 / 全周期状态气泡（快照默认闭合/未开始——开态由组件快照
+    // 驱动）。详见 teaching_tip_section / state_tool_tip_section doc
+    teaching_tip_section(ui, state);
+    state_tool_tip_section(ui, state);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项

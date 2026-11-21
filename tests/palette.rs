@@ -7,11 +7,11 @@
 use egui::{Color32, Theme};
 use egui_fluent2::{DARK, LIGHT, mix_colors, palette};
 
-/// 深浅两表 48 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
+/// 深浅两表 49 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
 #[test]
 fn token_tables_match_foundations() {
     type Row = (&'static str, Color32, Color32, [u8; 3], [u8; 3]);
-    let rows: [Row; 48] = [
+    let rows: [Row; 49] = [
         (
             "window_bg",
             DARK.window_bg,
@@ -270,6 +270,16 @@ fn token_tables_match_foundations() {
             LIGHT.tab_selected_bg,
             [0x28, 0x28, 0x28],
             [0xF9, 0xF9, 0xF9],
+        ),
+        // ---- 迭代㉜ TeachingTip 底色槽（值逐字 tokens.md——官方
+        // SolidBackgroundFillColorTertiary 实色直译；与 tab_selected_bg
+        // 同值异源、语义位独立保留互不引用——TT-8）----
+        (
+            "teaching_tip_bg",
+            DARK.teaching_tip_bg,
+            LIGHT.teaching_tip_bg,
+            [0x28, 0x28, 0x28], // 官方 SolidBackgroundFillColorTertiary dark
+            [0xF9, 0xF9, 0xF9], // light（与 tab_selected_bg 同值异源——TT-8）
         ),
         (
             "dialog_bg",

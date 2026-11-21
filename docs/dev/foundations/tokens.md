@@ -48,6 +48,7 @@
 | `toggle_off_pressed_bg` | `#2D2F32` | `#E7E7E7` | 开关 Off 按下底（官方 ControlAltFillColorQuarternary 同法实算） |
 | `expander_content_bg` | `#242629` | `#FAFAFA` | 设置卡展开器展开区底（官方 ExpanderContentBackground=CardBackgroundFillColorSecondary `#08FFFFFF`/`#80F6F6F6` 半透明叠加系 over panel_bg 线性实算收敛实色——与 info_bg 同值恰合，官方同源值不同资源，语义位独立保留） |
 | `tab_selected_bg` | `#282828` | `#F9F9F9` | 标签视图选中项底（官方 SolidBackgroundFillColorTertiary 实色直译——与现役 selected_bg（ListView accent 系淡底 #1B3345/#DDEBF8）不同源不同值，语义位独立保留） |
+| `teaching_tip_bg` | `#282828` | `#F9F9F9` | TeachingTip 气泡底（官方 SolidBackgroundFillColorTertiary 实色直译——与 `tab_selected_bg` 同值异源（同源官方 token），语义位独立保留互不引用，迭代㉜） |
 | `dialog_bg` | `#202020` | `#F3F3F3` | 内容对话框底（官方 SolidBackgroundFillColorBase 实色直译，v2 正源 ContentDialogBackground——与 layer_bg 不同源不同值，语义位独立保留） |
 | `dialog_content_bg` | `#2B2B2B` | `#FFFFFF` | 内容对话框内容区提亮底（官方 ContentDialogTopOverlay=LayerFillColorAlt `#0DFFFFFF` over dialog_bg 线性实算收敛实色；light 档官方纯白不透明直填——Win11 对话框「上白下灰」辨识特征） |
 | `dialog_border` | `#424242` | `#C1C1C1` | 内容对话框边框（官方 SurfaceStrokeColorDefault `#66757575` 0.4α 线性叠算收敛实色） |

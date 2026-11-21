@@ -277,14 +277,14 @@ pub(crate) fn corner_radius(radius: f32) -> CornerRadius {
 
 /// 动画归一化相位：ctx.time（快照经 kittest 钉 `RawInput.time`——坑注见
 /// 模块文档头）对周期取模，∈ [0, 1)
-fn cycle_phase(ui: &Ui) -> f32 {
+pub(crate) fn cycle_phase(ui: &Ui) -> f32 {
     let t = ui.input(|input| input.time);
     ((t / PROGRESS_CYCLE_SECS).rem_euclid(1.0)) as f32
 }
 
 /// 画一段弧（含 Round 端帽）：折线近似 + 两端自补圆盘（epaint 无线帽 API，
 /// 坑注见模块文档头）；整圆（sweep≥TAU）只在接缝处补一盘
-fn stroke_arc(
+pub(crate) fn stroke_arc(
     painter: &Painter,
     center: Pos2,
     radius: f32,

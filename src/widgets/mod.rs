@@ -29,7 +29,9 @@ mod setting_card;
 mod setting_expander;
 mod slider;
 mod split_button;
+mod state_tool_tip;
 mod tab_view;
+mod teaching_tip;
 mod text_edit;
 mod toggle_switch;
 mod tooltip;
@@ -134,6 +136,12 @@ pub use split_button::{
     SPLIT_BUTTON_PRIMARY_MIN_WIDTH, SPLIT_BUTTON_SECONDARY_WIDTH, SplitButtonResponse,
     split_button,
 };
+pub use state_tool_tip::{
+    CHECKMARK_POS, CHECKMARK_SIZE, CLOSE_RIGHT_MARGIN, CLOSE_SIZE, CONTENT_POS, DONE_DWELL_SECS,
+    FADE_OUT_SECS, SPINNER_CENTER, SPINNER_CYCLE_SECS, SPINNER_SIZE, SPINNER_STEP_DEG,
+    SPINNER_STEP_SECS, STATE_TIP_CONTENT_MIN_WIDTH, STATE_TIP_HEIGHT, STATE_TIP_WIDTH_EXTRA,
+    StateTipState, TITLE_POS, state_tool_tip,
+};
 pub use tab_view::{
     TAB_ADD_HEIGHT, TAB_ADD_PADDING_BOTTOM, TAB_ADD_PADDING_LEFT, TAB_ADD_WIDTH,
     TAB_BOTTOM_LINE_INSET, TAB_BUTTON_FONT_SIZE, TAB_CLOSE_HEIGHT, TAB_CLOSE_MARGIN_LEFT,
@@ -142,6 +150,14 @@ pub use tab_view::{
     TAB_ITEM_PADDING_LEFT, TAB_ITEM_PADDING_RIGHT_CLOSE, TAB_ITEM_PADDING_RIGHT_PLAIN,
     TAB_ITEM_PADDING_VERTICAL, TAB_SELECTED_OVERLAP, TAB_SEPARATOR_MARGIN_VERTICAL, TAB_WING_SIZE,
     TabItem, TabWidthMode, tab_view,
+};
+pub use teaching_tip::{
+    BUBBLE_MAX_HEIGHT, BUBBLE_MAX_WIDTH, BUBBLE_MIN_WIDTH, BUTTON_ROW_GAP, CLOSE_BUTTON_SIZE,
+    CLOSE_GLYPH_SIZE, CONTENT_MARGIN, HeroContentPlacement, ICON_RIGHT_MARGIN, SHORT_SIDE_BAND,
+    TAIL_BODY_LONG_SIDE, TAIL_BODY_SHORT_SIDE, TAIL_MARGIN, TAIL_OCCLUSION, TAIL_VISIBLE_LONG_SIDE,
+    TAIL_VISIBLE_SHORT_SIDE, TITLE_RIGHT_MARGIN, TOP_HIGHLIGHT_DARK, TOP_HIGHLIGHT_HEIGHT,
+    TOP_HIGHLIGHT_LIGHT, TailVisibility, TeachingTip, TeachingTipResponse, TipPlacement,
+    UNTARGETED_WINDOW_MARGIN,
 };
 pub use text_edit::{
     SearchLineEditResponse, multiline_text_edit, multiline_text_edit_with_width, password_edit,
