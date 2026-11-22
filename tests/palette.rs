@@ -7,11 +7,11 @@
 use egui::{Color32, Theme};
 use egui_fluent2::{DARK, LIGHT, mix_colors, palette};
 
-/// 深浅两表 53 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
+/// 深浅两表 55 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
 #[test]
 fn token_tables_match_foundations() {
     type Row = (&'static str, Color32, Color32, [u8; 3], [u8; 3]);
-    let rows: [Row; 53] = [
+    let rows: [Row; 55] = [
         (
             "window_bg",
             DARK.window_bg,
@@ -394,6 +394,24 @@ fn token_tables_match_foundations() {
             LIGHT.segmented_item_selected_bg,
             [0x27, 0x29, 0x2C], // ControlFillColorDefault 白 α15 同法
             [0xFD, 0xFD, 0xFD], // 白 α179 同法
+        ),
+        // ---- 迭代㉞ Pivot 标题前景两槽（值逐字 50-plan 值前置块——槽位
+        // 落位随 hyperlink_pressed 语义组之后，M3 以 20-api 为权威；
+        // pivot_header_fg 与 hyperlink_hover 同源同值、语义位独立保留
+        // 互不引用——PV-7）----
+        (
+            "pivot_header_fg",
+            DARK.pivot_header_fg,
+            LIGHT.pivot_header_fg,
+            [0xA4, 0xA5, 0xA6], // 官方 SystemControlForegroundBaseMedium dark（60% 白 over panel_bg 截断）——与 hyperlink_hover 同源同值独立槽
+            [0x66, 0x66, 0x66], // light（60% 黑同法——恰 102）
+        ),
+        (
+            "pivot_header_fg_hover",
+            DARK.pivot_header_fg_hover,
+            LIGHT.pivot_header_fg_hover,
+            [0xD1, 0xD2, 0xD2], // AltBaseMediumHigh dark（80% 白同法截断；round 参考 #D2D2D3 不取）
+            [0x33, 0x33, 0x33], // light（80% 黑同法）
         ),
     ];
     for (name, dark, light, want_dark, want_light) in rows {

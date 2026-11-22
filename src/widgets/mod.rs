@@ -21,6 +21,7 @@ mod info_bar;
 mod info_bar_toast;
 mod navigation_view;
 mod number_box;
+mod pivot;
 mod popup;
 mod progress;
 mod radio_button;
@@ -104,6 +105,11 @@ pub use navigation_view::{
 pub use number_box::{
     INLINE_MIN_WIDTH, NumberBox, NumberBoxSpinButtonPlacement, SPIN_BUTTON_GLYPH_SIZE,
     SPIN_BUTTON_MARGIN, SPIN_BUTTON_MIN_WIDTH, SPIN_REPEAT_DELAY, SPIN_REPEAT_RATE, number_box,
+};
+pub use pivot::{
+    PIVOT_FADE_IN_SECS, PIVOT_FLY_IN_DISTANCE, PIVOT_FLY_IN_SECS, PIVOT_HEADER_FONT_SIZE,
+    PIVOT_HEADER_HEIGHT, PIVOT_HEADER_PADDING_HORIZONTAL, PIVOT_ITEM_PADDING_HORIZONTAL,
+    PIVOT_PIPE_BOTTOM_MARGIN, PIVOT_PIPE_HEIGHT, PivotItem, pivot,
 };
 pub use popup::{
     EditAction, EditMenuState, MenuItem, edit_menu_flyout, flyout, menu_flyout, menu_item,

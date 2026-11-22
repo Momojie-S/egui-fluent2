@@ -147,6 +147,9 @@ pub struct GalleryState {
     /// Segmented 等宽档演示选中态（迭代㉝——equal_width(true) 拉伸组独立
     /// 持态；50-plan T4 字段面最小扩展——第三演示组独立交互的必要）
     pub seg_eq_selected: Option<usize>,
+    /// Pivot 演示当前选中项（迭代㉞——调用方持，官方 SelectedIndex DP
+    /// 直译；初始 0 = 官方初始第 0 项直译）
+    pub pivot_selected: usize,
 }
 
 impl Default for GalleryState {
@@ -211,6 +214,7 @@ impl Default for GalleryState {
             seg_selected: Some(0),
             seg_button_selected: Some(0),
             seg_eq_selected: Some(0),
+            pivot_selected: 0,
         }
     }
 }
@@ -478,6 +482,48 @@ fn segmented_section(ui: &mut Ui, state: &mut GalleryState) {
     .equal_width(true)
     .show(ui, &mut seg_eq_selected);
     state.seg_eq_selected = seg_eq_selected;
+}
+
+/// Pivot 演示节（迭代㉞）。四段不等长标题（官方 EMAIL 样例域自定中文段
+/// ——非逐字对照：vendored 官方样例四段 All/Unread/Flagged/Urgent 直译
+/// 「未读/紧急」同 2 字，与「不等长」钉定冲突，仅 Flagged≈星标邮件 语义
+/// 对应；s4-r1 M-s4-1 勘正，24px 标题自然宽逐项伸展）+ 内容页按段短文本
+/// （内容面板 12px 侧距判据载体）。人验收载体（40-acceptance #13）：
+/// 点击换选 FlyIn（767ms 滑入 + 333ms 淡入、方向随换选）、键盘 ←/→
+/// 换选 + 焦点随迁、Ctrl+PageUp/Down 换页、深浅切换。
+fn pivot_section(ui: &mut Ui, state: &mut GalleryState) {
+    ui.label("Pivot:");
+    // 钉高子区（84 = 标题条 48 + 内容面板展示位 36；模块文档「布局纪律」
+    // ——pivot 内容面板是 fill-height 容器（max_rect 吸到可用底），纵向
+    // 流里不钉高会把后继组件推出窗底——tab demo host 同款手法）
+    let host = Rect::from_min_max(
+        pos2(ui.cursor().left(), ui.cursor().top()),
+        Pos2::new(ui.max_rect().right(), ui.cursor().top() + 84.0),
+    );
+    ui.scope_builder(
+        UiBuilder::new()
+            .max_rect(host)
+            .layout(Layout::top_down(Align::Min)),
+        |ui| {
+            let headers = [
+                crate::PivotItem::new("收件箱"),
+                crate::PivotItem::new("星标邮件"),
+                crate::PivotItem::new("草稿"),
+                crate::PivotItem::new("群组会议记录"),
+            ];
+            let pages = [
+                "收件箱：三封未读",
+                "星标邮件：一封置顶",
+                "草稿：两份待发",
+                "会议记录：上周纪要归档",
+            ];
+            let mut selected = state.pivot_selected;
+            crate::pivot(ui, &mut selected, &headers, |ui, idx| {
+                ui.label(pages[idx]);
+            });
+            state.pivot_selected = selected;
+        },
+    );
 }
 
 /// 渲染 gallery 全部内容；demo 与测试的唯一 UI 入口。
@@ -1194,6 +1240,9 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // Segmented 三组（迭代㉝）：Default 档单选（含图标项 + none-selected
     // 切换钮）+ Button 档 + 等宽档拉伸。详见 segmented_section doc
     segmented_section(ui, state);
+    // Pivot 演示节（迭代㉞）：四段不等长标题 + 内容页按段文本联动（FlyIn
+    // 换选动画人验收载体）。详见 pivot_section doc
+    pivot_section(ui, state);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项

@@ -41,7 +41,11 @@ fn gallery_layout_no_overflow() {
                     // 16 = 4584）即红——gallery 加节超出窗高预算立即拦截，
                     // 不待快照裁片事后核对
                     // 实测打印（--nocapture 可见；加节预算评估用——迭代㉜
-                    // TeachingTip/StateToolTip 两节实测 4382）
+                    // TeachingTip/StateToolTip 两节实测 4382；迭代㉞ Pivot
+                    // 节入 gallery 曾实测 4628 > 4584 触发本守卫——根因 =
+                    // pivot 内容面板 fill-height 吸掉 nav 剩余高、尾部溢出
+                    // 形态失真，pivot_section 钉高 84 宿主后恢复贴底形态，
+                    // 窗高维持 4600 不上调）
                     println!(
                         "gallery 内容底实测：{}（预算 4584）",
                         ui.min_rect().bottom()
@@ -63,12 +67,14 @@ fn gallery_layout_no_overflow() {
     // min_rect().bottom() 恒等预算线 4584，上方 bottom 守卫对「加节溢出」
     // 判别失灵；以 nav footer 末项 rect 窗内性承载零容忍——迭代㉙「nav
     // 末项行矩形贴窗底零容忍」的家规化，T4 实测加 Segmented 三组后末项
-    // bottom 4276.25 / 窗 4600，余量 ≈324）
+    // bottom 4276.25 / 窗 4600，余量 ≈324；迭代㉞加 Pivot 节后末项实测
+    // 4392.25 / 窗 4600，余量 ≈208）
     let nav_last = harness
         .get_all_by_label("账户")
         .map(|node| node.rect())
         .max_by(|a, b| a.bottom().total_cmp(&b.bottom()))
         .expect("nav footer 末项在档");
+    println!("nav 末项 bottom 实测：{}（窗 4600）", nav_last.bottom());
     assert!(
         nav_last.bottom() <= 4600.0,
         "nav 末项裁出窗底：{} > 4600（窗高 4600 需上调）",
@@ -98,7 +104,10 @@ fn smoke_snapshot_matches_baseline() {
         // 横排行为会把宿主可用宽推宽 70px，见 gallery.rs 该行坑注）；
         // 迭代㉚ CommandBar 两节（bar 内嵌含溢出 + view 浮层）预估增量
         // ≈700px + 余量 → 4600（㉙ review-code r1 M-3——gallery 加节前
-        // 窗高先行上调，nav 末项行矩形已贴窗底零容忍）
+        // 窗高先行上调，nav 末项行矩形已贴窗底零容忍）；迭代㉞ Pivot 节
+        // （钉高 84 宿主）入 gallery 后窗高维持 4600——钉高前 pivot 内容
+        // 面板 fill-height 曾把尾部推出窗底（实测内容底 4628 > 4584），
+        // pivot_section 钉高后恢复贴底形态，nav 末项 4392.25 完整入图
         .with_size(egui::vec2(640.0, 4600.0))
         .allow_missing_glyphs()
         // slider 无文本参数（name 由调用方外部标注），kittest 可访问性名检查

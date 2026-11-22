@@ -20,6 +20,8 @@
 | `informational` | `#9D9D9D` | `#8A8A8A` | InfoBadge 信息档底（官方 SystemFillColorSolidNeutral 实色直译——中性灰语义位独立，`text_muted` 不同源不冒用，迭代㉕） |
 | `hyperlink_hover` | `#A4A5A6` | `#666666` | 超链接钮 hover 前景（官方 SystemControlPageTextBaseMediumBrush `#99FFFFFF`/`#99000000` over panel_bg 截断收敛实色——官方两级灰化第一级，迭代㉕） |
 | `hyperlink_pressed` | `#77787A` | `#999999` | 超链接钮 pressed 前景（官方 SystemControlHighlightBaseMediumLowBrush `#66FFFFFF`/`#66000000` 同法收敛——第二级灰化，迭代㉕） |
+| `pivot_header_fg` | `#A4A5A6` | `#666666` | Pivot 标题项未选中前景（官方 SystemControlForegroundBaseMedium `#99FFFFFF`/`#99000000`——60% α 阶 over panel_bg 截断收敛实色；与 `hyperlink_hover` 同源同值、语义位独立保留互不引用（HL-3 同法先例），迭代㉞） |
+| `pivot_header_fg_hover` | `#D1D2D2` | `#333333` | Pivot 标题项 hover/pressed 前景（未选中变亮档与选中变暗档同槽——官方 SystemControlHighlightAltBaseMediumHigh `#CCFFFFFF`/`#CC000000`——80% α 阶同法截断；dark round 参考 `#D2D2D3` 不取，迭代㉞） |
 | `border_focus` | `#3A3D42` | `#C9CDD3` | 按下态描边 |
 | `border_strong` | `#3A3D42` | `#D0D3D8` | 分隔线/缩进线 |
 | `divider` | `#2F3134` | `#F0F0F0` | 分隔线专槽（官方 DividerStrokeColorDefault `#15FFFFFF`/`#0F000000` 收敛——menu_separator 已换轨本槽；与 border_strong 不同源不同值） |

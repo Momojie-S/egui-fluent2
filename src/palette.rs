@@ -147,6 +147,16 @@ pub struct Palette {
     /// 超链接钮 pressed 前景（官方 SystemControlHighlightBaseMediumLowBrush
     /// `#66FFFFFF`/`#66000000` 同法收敛——第二级灰化，迭代㉕ HL-3）
     pub hyperlink_pressed: Color32,
+    /// Pivot 标题项未选中前景（官方 SystemControlForegroundBaseMedium
+    /// `#99FFFFFF`/`#99000000`——60% α 阶 over panel_bg 截断收敛实色；
+    /// 与 `hyperlink_hover` 同源同值、语义位独立保留互不引用（HL-3 同法
+    /// 先例），迭代㉞）
+    pub pivot_header_fg: Color32,
+    /// Pivot 标题项 hover/pressed 前景（未选中变亮档与选中变暗档同槽
+    /// ——官方 SystemControlHighlightAltBaseMediumHigh `#CCFFFFFF`/
+    /// `#CC000000`——80% α 阶同法截断；dark round 参考 `#D2D2D3` 不取，
+    /// 迭代㉞）
+    pub pivot_header_fg_hover: Color32,
     pub faint_bg: Color32,
     pub code_bg: Color32,
 }
@@ -225,6 +235,11 @@ pub const DARK: Palette = Palette {
     informational: rgb(0x9D, 0x9D, 0x9D),
     hyperlink_hover: rgb(0xA4, 0xA5, 0xA6),
     hyperlink_pressed: rgb(0x77, 0x78, 0x7A),
+    // Pivot 标题前景两槽（迭代㉞——BaseMedium/AltBaseMediumHigh 60%/80% α
+    // 阶 over panel_bg 截断收敛实色；pivot_header_fg 与 hyperlink_hover
+    // 同源同值、语义位独立保留互不引用——PV-7）
+    pivot_header_fg: rgb(0xA4, 0xA5, 0xA6),
+    pivot_header_fg_hover: rgb(0xD1, 0xD2, 0xD2),
     faint_bg: rgb(0x1A, 0x1C, 0x1F),
     code_bg: rgb(0x1A, 0x1C, 0x1F),
 };
@@ -292,6 +307,9 @@ pub const LIGHT: Palette = Palette {
     informational: rgb(0x8A, 0x8A, 0x8A),
     hyperlink_hover: rgb(0x66, 0x66, 0x66),
     hyperlink_pressed: rgb(0x99, 0x99, 0x99),
+    // Pivot 标题前景两槽（同 DARK 注）
+    pivot_header_fg: rgb(0x66, 0x66, 0x66),
+    pivot_header_fg_hover: rgb(0x33, 0x33, 0x33),
     faint_bg: rgb(0xF0, 0xF1, 0xF3),
     code_bg: rgb(0xF0, 0xF1, 0xF3),
 };
