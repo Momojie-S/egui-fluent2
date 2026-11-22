@@ -18,28 +18,7 @@ egui-fluent2/
 │   ├── style.rs        # install_styles() / apply_preference()：深浅双 Style 构造与生效
 │   ├── fonts.rs        # install_fonts() / FontFallback：字体栈安装（系统字体加载 + 打包回退字体）
 │   ├── icons.rs        # icon() / icon_text() / icon_label()：图标码位常量与图标文本
-│   └── widgets/        # 控件集（一组件一文件；规格见 docs/dev/components/）
-│       ├── mod.rs
-│       ├── button.rs
-│       ├── focus_ring.rs
-│       ├── check_box.rs
-│       ├── indicator.rs
-│       ├── radio_button.rs
-│       ├── text_edit.rs
-│       ├── slider.rs
-│       ├── progress.rs
-│       ├── popup.rs
-│       ├── combo_box.rs
-│       ├── info_bar.rs
-│       ├── setting_card.rs
-│       ├── toggle_switch.rs
-│       ├── setting_expander.rs
-│       ├── tab_view.rs
-│       ├── navigation_view.rs
-│       ├── number_box.rs
-│       ├── content_dialog.rs
-│       ├── tooltip.rs
-│       └── segmented.rs
+│   └── widgets/        # 控件集（一组件一文件；mod.rs + 各控件约 30 个，不逐一枚举——清单看 mod.rs / lib.rs re-export，规格见 docs/dev/components/）
 ├── examples/
 │   └── demo.rs         # 全控件实机演示（cargo run --example demo）
 ├── docs/
