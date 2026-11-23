@@ -143,6 +143,13 @@ icons：零新增（官方 PivotItem 无 icon 概念）。
   出画动画」报 bug；「点击标题整页滚动过去」是 UWP 时代印象残留 =
   现源死分支不可达（官方状态机源 PivotStateMachine 对
   SetViewportOffset 三处调用全传 animate=FALSE）——非现行官方形态
+- **内容淡入透明度须乘法**（egui API 语义陷阱）：
+  `set_opacity` 是赋值——覆盖继承的 opacity_factor，会破容器
+  disabled 父链弱化（容器弱化后内容不弱化，同屏不一致）；
+  `multiply_opacity` 是乘法（继承 × 自身）——FlyIn 淡入走
+  `child.multiply_opacity(fly_alpha)`（继承的容器 disabled 因子 ×
+  淡入因子）；动画淡入/叠加弱化一律乘法（info_bar_toast/tooltip
+  坑注同域）
 - **官方死件不搬运**：`PivotHeaderItemFocusPipeFill` 死资源（三主题
   档定义齐全无消费点）、`c_easingExponent` 4.0 /
   `c_pivotFlickAnimationDuration` 0.4 声明未消费死常量、animate=TRUE

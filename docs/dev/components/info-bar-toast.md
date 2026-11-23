@@ -98,7 +98,11 @@ icons：`INFO`/`CHECKMARK`/`WARNING`/`ERROR`（四档 severity 图标）+
   （底/盘/描边/文本/钮同 α 全覆盖）；首帧动画起点用出生时间戳手法
   （egui `animate_*` 新 id 首帧直达目标值不能驱动从 0 起的淡入——
   tooltip 坑注先例）；Area sizing pass 首帧以内容最小尺寸出图、次帧
-  落定——首帧 α≈0 跳动不可见（content_dialog 坑注同域）
+  落定——首帧 α≈0 跳动不可见（content_dialog 坑注同域）；
+  **set_opacity 是赋值非乘法**（`multiply_opacity` 才是继承 × 自身
+  ）——本件作用域是弹层 Area 全新 ui、无继承弱化因子，赋值与乘法
+  等价；子 ui 内淡入/弱化一律走乘法，赋值会覆盖继承的容器 disabled
+  因子、破父链弱化（pivot 坑注先例同域）
 - **duration 口径差异**：qfw `< 0` 常驻 / `== 0` 立即消失——本库秒制
   浮点统一 `<= 0` 常驻（`== 0` 立即消失语义不适用浮点秒制）；NaN 全
   比较 false 归常驻可手动关

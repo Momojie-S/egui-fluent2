@@ -122,7 +122,11 @@ token：`layer_bg`、`border_default`、`text_primary`。常量：
   Area 层 Ui 画、内容 set_opacity 管不到）；egui
   `animate_value_with_time` 新 id 首帧直达目标值不能驱动从 0 起的
   淡入——出生时间戳手法（temp 存首次显帧 `ctx.time`，α=((t-birth)/
-  FADE).clamp(0,1)，α<1 时 request_repaint 推进）
+  FADE).clamp(0,1)，α<1 时 request_repaint 推进）；set_opacity 是
+  赋值非乘法（`multiply_opacity` 才是继承 × 自身）——本件内容 ui
+  是弹层全新 ui、无继承弱化因子，赋值与乘法等价；子 ui 内淡入/
+  弱化一律走乘法，赋值会覆盖继承的容器 disabled 因子、破父链弱化
+  （pivot 坑注先例同域）
 - **a11y 显式保全**：describe_for_accessibility 私有、on_hover_text
   会双弹层——accesskit_node_builder + has_accesskit_node 写链逐条件
   复刻（description 空则置；role≠Label 且 labelled_by 空且 label
