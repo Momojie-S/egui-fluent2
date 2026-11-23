@@ -6,6 +6,7 @@
 //! 控件共享层（选中指示器状态档）各独占一文件。
 
 mod auto_suggest_box;
+mod breadcrumb_bar;
 mod button;
 mod card;
 mod check_box;
@@ -43,6 +44,12 @@ mod typography;
 pub use auto_suggest_box::{
     AutoSuggestResponse, QuerySubmit, SUGGEST_LIST_GAP, SUGGEST_LIST_MAX_HEIGHT, Suggestion,
     TextChangeReason, auto_suggest_box,
+};
+pub use breadcrumb_bar::{
+    BREADCRUMB_CHEVRON_PADDING, BREADCRUMB_DROPDOWN_ITEM_MARGIN, BREADCRUMB_DROPDOWN_ITEM_PADDING,
+    BREADCRUMB_DROPDOWN_MAX_HEIGHT, BREADCRUMB_DROPDOWN_MAX_WIDTH, BREADCRUMB_DROPDOWN_MIN_HEIGHT,
+    BREADCRUMB_DROPDOWN_PRESENTER_PADDING, BREADCRUMB_ELLIPSIS_PADDING, BREADCRUMB_ITEM_PADDING,
+    BreadcrumbItem, breadcrumb_bar,
 };
 pub use button::{
     BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, CAPTION_PRESSED_MIX, FLAT_BUTTON_PADDING,

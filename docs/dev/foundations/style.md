@@ -9,7 +9,11 @@
 下字面更深（settings_card / menu_item / button 全族现役形态）；
 **实体底色卡系**（card_hover/card_pressed，qfw 卡锚 a21/a8）按压
 下沉——pressed 字面更深（dark 下比 hover 暗、比 rest 略深，按下
-沉降感）。两型互为对照声明，禁止按单读法互改对方档位。自绘控件
+沉降感）。两型互为对照声明，禁止按单读法互改对方档位。第三型——
+**前景 α 阶递减系**（breadcrumb_bar inline 项 hover/pressed
+前景，官方 TextFill 系语义）：无底块、前景逐档向背景色收敛（dark
+逐档变暗 / light 逐档变浅，两主题同型反向「接近背景」）；与底块两
+型并立，三型互为对照声明，判读各随各型勿互串。自绘控件
 `has_focus()` 画 `FOCUS_RING_WIDTH` px accent 焦点环（**Outside
 描边**——Inside 在 accent 等实底控件上不可见；`Sense::click` 自带
 FOCUSABLE）。

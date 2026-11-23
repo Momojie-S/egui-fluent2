@@ -7,11 +7,11 @@
 use egui::{Color32, Theme};
 use egui_fluent2::{DARK, LIGHT, mix_colors, palette};
 
-/// 深浅两表 55 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
+/// 深浅两表 57 token 逐值钉定（字段名，DARK 值，LIGHT 值，期望深，期望浅）。
 #[test]
 fn token_tables_match_foundations() {
     type Row = (&'static str, Color32, Color32, [u8; 3], [u8; 3]);
-    let rows: [Row; 55] = [
+    let rows: [Row; 57] = [
         (
             "window_bg",
             DARK.window_bg,
@@ -412,6 +412,24 @@ fn token_tables_match_foundations() {
             LIGHT.pivot_header_fg_hover,
             [0xD1, 0xD2, 0xD2], // AltBaseMediumHigh dark（80% 白同法截断；round 参考 #D2D2D3 不取）
             [0x33, 0x33, 0x33], // light（80% 黑同法）
+        ),
+        // ---- 迭代㊱ BreadcrumbBar 前景两槽（值逐字 50-plan 值前置块 /
+        // 20-api 常量节——槽位落位随 pivot_header_fg_hover 前景专槽组
+        // 之后；官方 TextFill 系 α 阶 over panel_bg 截断收敛实色，
+        // hyperlink/pivot 先例同法，BB-2）----
+        (
+            "breadcrumb_fg_hover",
+            DARK.breadcrumb_fg_hover,
+            LIGHT.breadcrumb_fg_hover,
+            [0xCB, 0xCC, 0xCC], // TextFillColorSecondary dark（α 197/255 白 over panel_bg 截断——实算随 palette.rs 字段 doc）
+            [0x61, 0x61, 0x61], // light（α 158/255 黑同法——255×(97/255)=97.0 恰整）
+        ),
+        (
+            "breadcrumb_fg_pressed",
+            DARK.breadcrumb_fg_pressed,
+            LIGHT.breadcrumb_fg_pressed,
+            [0x94, 0x95, 0x97], // TextFillColorTertiary dark（α 135/255 白同法截断；B 恰整数 151）
+            [0x8D, 0x8D, 0x8D], // light（α 114/255 黑同法——255×(141/255)=141.0 恰整）
         ),
     ];
     for (name, dark, light, want_dark, want_light) in rows {

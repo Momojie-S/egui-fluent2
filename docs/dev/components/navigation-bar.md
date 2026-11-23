@@ -195,7 +195,11 @@ icons：零新增（项图标码位调用方自传）。
   换选 + Home/End 移焦首尾 + Space/Enter 合成点击 = 官方
   NavigationView 键盘口径直引；回绕是 egui 化裁定（官方不回绕）
   ——与 pivot（←/→ 换选、Home/End 换选首尾）语义相反，三件键盘
-  互不套用
+  互不套用——注意 `breadcrumb_bar`（WinUI 3 BreadcrumbBar 直译件）
+  入库后键盘对照扩为四方：其 ←/→ = 水平移焦**跳隐藏段**（可见项
+  序列 + ellipsis 是焦点序列一等成员）+ 到端停，且 Home/End 无动
+  作（官方无此处理）——各随正源勿互推（详见 breadcrumb-bar.md
+  坑注）
 - **selectable=false 与 navigation_view 的 SelectsOnInvoked 砍档口
   径分歧**（坑注互引）：navigation_view 轮裁不做（其 footer 机制
   已覆盖「不选中项」消费面）；本件做（qfw demo 直译消费面在档

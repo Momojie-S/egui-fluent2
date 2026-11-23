@@ -7,7 +7,8 @@
 //! - kittest 钉死 pixels_per_point / 主题 / OS 因素；基准图入库，改动即红灯
 mod common;
 
-use egui_kittest::kittest::Queryable;
+use egui::accesskit::Role;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 use egui_fluent2::gallery::{self, GalleryState};
 
@@ -55,7 +56,10 @@ fn gallery_layout_no_overflow() {
                     // 窗高维持 4600 不上调）；迭代㉟ NavigationBar 节（钉高
                     // 378 宿主——栏内容自然高恰值）入 gallery 实测 nav 末项
                     // 4392.25→4802.25（加节消耗恰 410）触发本守卫——窗高
-                    // 4600→5010 上调后恢复贴底形态
+                    // 4600→5010 上调后恢复贴底形态；迭代㊱ BreadcrumbBar 节
+                    // （横排自然高——无钉高无 fill-height 形态）入 gallery
+                    // 实测 nav 末项 4802.25→4922.25（加节消耗恰 120）守卫
+                    // 未触发——窗高 5010 维持、余量 87.75
                     println!(
                         "gallery 内容底实测：{}（预算 {}）",
                         ui.min_rect().bottom(),
@@ -94,6 +98,128 @@ fn gallery_layout_no_overflow() {
         "nav 末项裁出窗底：{} > {h}（窗高 {h} 需上调）",
         nav_last.bottom()
     );
+}
+
+/// BreadcrumbBar gallery 两载体 salt 隔离实测（迭代㊱ BB-19/r5-I-F 承接
+/// ——50-plan T3「隔离实测确认」/ M-6-3）。gallery 两载体并存是库内多
+/// 实例场景（40-acceptance 夹具钉定节：测试夹具全单实例、gallery 演示
+/// 面按 BB-19 短期规避通道各自互异 salt 子 Ui 隔离）——本测以 kittest
+/// 驱动 gallery 实机确认隔离生效：
+/// 1. 溢出载体点击 ellipsis → 下拉开层且**跨帧持续在场**（失效模式 A
+///    = 无隔离时全显载体逐帧缺席清锚 `Popup::close_id` 压制溢出载体
+///    弹层——下拉即开即关，本锚必红）；
+/// 2. 全显载体点击首项 → 截断示范照常（回调 `truncate(i + 1)` 写回
+///    `GalleryState::breadcrumb_items` 下帧生效——BB-12 数据驱动），溢
+///    出随之解除（items 变短后钉宽 200 容得下——More 与下拉行双双缺席
+///    ）。
+///
+/// 空间区隔：两载体 a11y 节点同名（同消费 `breadcrumb_items`）——溢出
+/// bar 以「Navigation rect 宽 ≈ 200」识别（全显载体 = 拉伸满可用宽
+/// 608）；下拉行以「Button rect 在溢出 bar 底之下」识别（弹层贴锚件
+/// 下方展开——breadcrumb_bar.rs 下拉链 gap 0）；其余 gallery Button
+/// （tab 页签等）全在本演示节上方，同名即含空间排除。
+#[test]
+fn gallery_breadcrumb_carriers_salted_isolated() {
+    const PATH_ITEMS: [&str; 5] = ["此电脑", "文档", "egui-fluent2", "src", "widgets"];
+    let (w, h) = common::smoke_budget();
+    let mut harness = egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(w, h))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, state: &mut GalleryState| {
+                egui::CentralPanel::default().show(ui, |ui| gallery::gallery_ui(ui, state));
+            },
+            GalleryState::default(),
+        );
+    harness.step();
+    // 溢出载体 bar（钉宽 200——宽度精确匹配；gallery 另有 NavigationBar
+    // 演示的窄 Navigation（宽 72）与 NavigationView pane（宽 320），不能
+    // 用「宽 < 300」宽松过滤——首跑实测踩坑）
+    let overflow_bar = harness
+        .get_all_by_role(Role::Navigation)
+        .map(|node| node.rect())
+        .find(|rect| (rect.width() - 200.0).abs() < 1.0)
+        .expect("溢出载体 Navigation 在档（钉宽 200）");
+    // 隔离锚①：点击 ellipsis → 下拉开层且跨帧持续在场。
+    // "More" 需空间区隔：CommandBar 演示的溢出钮（MoreButton）a11y
+    // label 同为 "More"（首跑实测踩坑）——取 rect 中心落在溢出 bar 内者
+    let more = harness
+        .get_all_by_role(Role::Button)
+        .find(|node| {
+            node.accesskit_node().label().as_deref() == Some("More")
+                && overflow_bar.contains(node.rect().center())
+        })
+        .expect("溢出载体 ellipsis 在场（五项路径在 200 宽下必溢出——前提）");
+    more.click();
+    // gallery 有 indeterminate progress 常驻 repaint——run() 收敛等待永
+    // 不满足（gallery_layout_no_overflow 同款），统一 step 单帧推进；
+    // 开层两帧（popup 首帧 sizing pass 不可见——popup.md「开 → run 收敛
+    // → 断言」时序的 step 等价）
+    harness.step();
+    harness.step();
+    let dropdown_rows = |harness: &egui_kittest::Harness<'_, GalleryState>| {
+        harness
+            .get_all_by_role(Role::Button)
+            .filter(|node| {
+                let label = node.accesskit_node().label().unwrap_or_default();
+                PATH_ITEMS.contains(&label.as_str()) && node.rect().top() > overflow_bar.bottom()
+            })
+            .count()
+    };
+    assert!(
+        dropdown_rows(&harness) > 0,
+        "下拉开层（salt 隔离生效——失效模式 A 下全显载体逐帧清锚即开即关必空）"
+    );
+    harness.step();
+    assert!(
+        dropdown_rows(&harness) > 0,
+        "下拉跨帧持续在场（不即关——BB-19 隔离验证点）"
+    );
+    // 隔离锚②：全显载体点击首项（「此电脑」Button 中 rect 在全显 bar
+    // 内者——层开帧下拉行同名、以空间排除；全显载体拉伸满可用宽 608，
+    // 宽度阈值取 500 与 NavigationView pane 320 区隔）
+    let full_bar = harness
+        .get_all_by_role(Role::Navigation)
+        .map(|node| node.rect())
+        .find(|rect| rect.width() > 500.0)
+        .expect("全显载体 Navigation 在档（拉伸满可用宽）");
+    let first = harness
+        .get_all_by_role(Role::Button)
+        .find(|node| {
+            node.accesskit_node().label().as_deref() == Some("此电脑")
+                && full_bar.contains(node.rect().center())
+        })
+        .expect("全显载体首项在档");
+    first.click();
+    harness.step();
+    harness.step();
+    // 截断示范照常：回调写回 items（原始索引 0 → truncate(1)）
+    assert_eq!(
+        harness.state().breadcrumb_items,
+        vec!["此电脑".to_owned()],
+        "点击首项 → items 截断为 [此电脑]（调用方截断示范——官方 ItemsSource 模式）"
+    );
+    // 溢出随之解除（BB-10 每帧重算的数据驱动实机）：溢出 bar 内 More 与
+    // 下拉行双双缺席（"More" 空间区隔——CommandBar 演示的 MoreButton 同
+    // 名恒在场，与溢出载体无关）
+    let more_gone = !harness.get_all_by_role(Role::Button).any(|node| {
+        node.accesskit_node().label().as_deref() == Some("More")
+            && overflow_bar.contains(node.rect().center())
+    });
+    assert!(
+        more_gone,
+        "截断后溢出解除（items 变短后 200 宽容得下——溢出 bar 内 More 缺席）"
+    );
+    for name in ["文档", "egui-fluent2", "src", "widgets"] {
+        assert!(
+            harness
+                .query_by_role_and_label(Role::Button, name)
+                .is_none(),
+            "截断后 {name} 节点全部消失（两载体单 items + 弹层关）"
+        );
+    }
 }
 
 #[test]

@@ -9,7 +9,7 @@
 //! 紧随其后的组件会被推出窗底（smoke 钉窗后必裁），TabView demo 因此
 //! 各自宿主在钉高子区呈现完整形态。
 
-use egui::{Align, Layout, Pos2, Rect, Ui, UiBuilder, pos2};
+use egui::{Align, Layout, Pos2, Rect, Ui, UiBuilder, pos2, vec2};
 
 use crate::InfoBarSeverity;
 use crate::TabItem;
@@ -157,6 +157,11 @@ pub struct GalleryState {
     /// command_bar_last 先例同款：selectable=false 项只回调不换选 / footer
     /// 项跨区回调 / 已选再点恒发三类回调通道的实机载体）
     pub nav_bar_last_invoke: Option<usize>,
+    /// BreadcrumbBar 演示路径（迭代㊱——调用方持路径数据，官方
+    /// ItemsSource 模式直译；初始五层路径，点击截断示范的数据载体：
+    /// 全显载体回调 `truncate(i + 1)` 截断、溢出载体与全显载体每帧同源
+    /// 重读 = 数据变更即时生效）
+    pub breadcrumb_items: Vec<String>,
 }
 
 impl Default for GalleryState {
@@ -224,6 +229,13 @@ impl Default for GalleryState {
             pivot_selected: 0,
             nav_bar_selected: None,
             nav_bar_last_invoke: None,
+            breadcrumb_items: vec![
+                "此电脑".to_owned(),
+                "文档".to_owned(),
+                "egui-fluent2".to_owned(),
+                "src".to_owned(),
+                "widgets".to_owned(),
+            ],
         }
     }
 }
@@ -596,6 +608,65 @@ fn navigation_bar_section(ui: &mut Ui, state: &mut GalleryState) {
                         .unwrap_or_else(|| "—".to_owned()),
                 ));
             });
+        },
+    );
+}
+
+/// BreadcrumbBar 演示节（迭代㊱）。全显载体（五层路径 + 点击截断示范
+/// ——回调 `truncate(i + 1)` 截断 `breadcrumb_items`、标题行路径 label
+/// 联动）+ 钉宽 200 溢出载体（恒紧张 regime——ellipsis 折叠 + 下拉实机
+/// ，钉宽值与 40-acceptance 溢出夹具 200 同值申报）。人验收载体
+/// （40-acceptance #12）：点击回跳截断（路径缩短下帧生效）、溢出载体
+/// ellipsis 开下拉 + 行点击回跳 + Escape/点外关、窗口拖窄拖宽溢出逐帧
+/// 收敛/展开、键盘 ←/→/Tab/Enter、深浅切换。
+///
+/// **两载体各自包互异 salt 子 Ui 隔离**（`UiBuilder::id_salt`——BB-19
+/// 同 id scope 单实例约束的短期规避通道，r5-I-F 库内第一手实证落点）：
+/// gallery 现役手法（无 salt 子 Ui）下两载体必同 scope，全显载体每帧
+/// 走 ellipsis 缺席清锚（`Popup::close_id`）会压制溢出载体的弹层（失效
+/// 模式 A——下拉即开即关）；salt 互异 scope 才分叉。溢出载体共享
+/// `breadcrumb_items`（截断后路径变短、溢出随之解除——BB-10 每帧重算
+/// 的数据驱动实机）。本件横排自然高——无 fill-height 钉高坑
+/// （navigation_bar/tab_view 对照），纵向直排。
+fn breadcrumb_section(ui: &mut Ui, state: &mut GalleryState) {
+    ui.horizontal(|ui| {
+        ui.label("BreadcrumbBar:");
+        // 联动路径显示行（点击截断示范的消费面——每帧重读 items）
+        ui.label(format!("当前路径：{}", state.breadcrumb_items.join(" / ")));
+    });
+    // 全显载体（salt 隔离子 Ui——与溢出载体互异，见本函数 doc）
+    ui.scope_builder(
+        UiBuilder::new()
+            .id_salt("gallery-breadcrumb-full")
+            .layout(Layout::top_down(Align::Min)),
+        |ui| {
+            // 每帧从状态袋重构展示切片（官方 ItemsSource 数据驱动直译
+            // ——展示切片与回调闭包各持独立借用，避免同源可变冲突）
+            let display: Vec<crate::BreadcrumbItem> = state
+                .breadcrumb_items
+                .iter()
+                .map(|s| crate::BreadcrumbItem::new(s.clone()))
+                .collect();
+            let items = &mut state.breadcrumb_items;
+            let _ =
+                crate::breadcrumb_bar(ui, &display, Some(move |i: usize| items.truncate(i + 1)));
+        },
+    );
+    ui.label("窄容器（钉宽 200）——溢出折叠 + ellipsis 下拉：");
+    // 溢出载体（钉宽 200 child Ui + 互异 salt——40 夹具同值；点击截断
+    // 后 items 变短、溢出随之解除的实机载体）
+    ui.scope_builder(
+        UiBuilder::new()
+            .id_salt("gallery-breadcrumb-overflow")
+            .max_rect(Rect::from_min_size(ui.cursor().min, vec2(200.0, 30.0)))
+            .layout(Layout::top_down(Align::Min)),
+        |ui| {
+            let display: Vec<crate::BreadcrumbItem> = state
+                .breadcrumb_items
+                .iter()
+                .map(|s| crate::BreadcrumbItem::new(s.clone()))
+                .collect();
+            let _ = crate::breadcrumb_bar(ui, &display, None::<fn(usize)>);
         },
     );
 }
@@ -1321,6 +1392,10 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // ——一 selectable=false）+ 右侧选中态与回调回显联动（栏级滑动动画
     // 人验收载体）。详见 navigation_bar_section doc
     navigation_bar_section(ui, state);
+    // BreadcrumbBar 演示节（迭代㊱）：全显载体（五层路径 + 点击截断示范
+    // ——路径 label 联动）+ 钉宽 200 溢出载体（两载体互异 salt 子 Ui
+    // 隔离——BB-19 规避通道库内实证）。详见 breadcrumb_section doc
+    breadcrumb_section(ui, state);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项

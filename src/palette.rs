@@ -157,6 +157,19 @@ pub struct Palette {
     /// `#CC000000`——80% α 阶同法截断；dark round 参考 `#D2D2D3` 不取，
     /// 迭代㉞）
     pub pivot_header_fg_hover: Color32,
+    /// 面包屑 inline 项 hover 前景（官方 TextFillColorSecondary dark
+    /// `#C5FFFFFF`/light `#9E000000` α 阶 over panel_bg 截断收敛实色
+    /// ——官方 α 阶直算第一级，与 `pivot_header_fg_hover` 同法先例，迭代㊱；
+    /// mix_colors 截断验算：dark 197+29×(58/255)=203.596→203 /
+    /// 197+31×(58/255)=204.051→204 / 197+34×(58/255)=204.733→204 =
+    /// #CBCCCC；light 255×(97/255)=97.0→97 = #616161）
+    pub breadcrumb_fg_hover: Color32,
+    /// 面包屑 inline 项 pressed 前景（官方 TextFillColorTertiary dark
+    /// `#87FFFFFF`/light `#72000000` 同法收敛——第二级，迭代㊱；
+    /// mix_colors 截断验算：dark 135+29×(120/255)=148.647→148 /
+    /// 135+31×(120/255)=149.588→149 / 135+34×(120/255)=151.0→151 =
+    /// #949597（B 恰整数）；light 255×(141/255)=141.0→141 = #8D8D8D）
+    pub breadcrumb_fg_pressed: Color32,
     pub faint_bg: Color32,
     pub code_bg: Color32,
 }
@@ -240,6 +253,11 @@ pub const DARK: Palette = Palette {
     // 同源同值、语义位独立保留互不引用——PV-7）
     pivot_header_fg: rgb(0xA4, 0xA5, 0xA6),
     pivot_header_fg_hover: rgb(0xD1, 0xD2, 0xD2),
+    // 面包屑 inline 前景两槽（迭代㊱——TextFillColorSecondary/Tertiary α 阶
+    // over panel_bg 截断收敛实色，hyperlink/pivot 先例同法；实算验算随
+    // 字段 doc）
+    breadcrumb_fg_hover: rgb(0xCB, 0xCC, 0xCC),
+    breadcrumb_fg_pressed: rgb(0x94, 0x95, 0x97),
     faint_bg: rgb(0x1A, 0x1C, 0x1F),
     code_bg: rgb(0x1A, 0x1C, 0x1F),
 };
@@ -310,6 +328,9 @@ pub const LIGHT: Palette = Palette {
     // Pivot 标题前景两槽（同 DARK 注）
     pivot_header_fg: rgb(0x66, 0x66, 0x66),
     pivot_header_fg_hover: rgb(0x33, 0x33, 0x33),
+    // 面包屑 inline 前景两槽（同 DARK 注）
+    breadcrumb_fg_hover: rgb(0x61, 0x61, 0x61),
+    breadcrumb_fg_pressed: rgb(0x8D, 0x8D, 0x8D),
     faint_bg: rgb(0xF0, 0xF1, 0xF3),
     code_bg: rgb(0xF0, 0xF1, 0xF3),
 };
