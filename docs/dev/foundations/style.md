@@ -4,16 +4,30 @@
 
 任何可交互控件 hover 必须有可见反馈、pressed 相对 hover **明确可辨
 且更进一档**（`is_pointer_button_down_on()` 判定优先于 hovered）。
-「进一档」方向分两型：**Subtle 系**（hover_bg/pressed_bg 等 panel
+「进一档」方向按系分型：**Subtle 系**（hover_bg/pressed_bg 等 panel
 基色上的白/黑叠加递进档）随主题升档——dark 下 pressed 更亮、light
-下字面更深（settings_card / menu_item / button 全族现役形态）；
+下字面更深（settings_card / menu_item / flat_text_button /
+icon_button 等 Subtle 底件现役形态；standard_button /
+drop_down_button 走 control_fill 专槽、dark 下 pressed 反向走深——
+`control_fill_pressed` `#242629` < hover `#303134`，不属本型勿按
+「dark 更亮」读法判，见第四型对照）；
 **实体底色卡系**（card_hover/card_pressed，qfw 卡锚 a21/a8）按压
 下沉——pressed 字面更深（dark 下比 hover 暗、比 rest 略深，按下
 沉降感）。两型互为对照声明，禁止按单读法互改对方档位。第三型——
 **前景 α 阶递减系**（breadcrumb_bar inline 项 hover/pressed
 前景，官方 TextFill 系语义）：无底块、前景逐档向背景色收敛（dark
-逐档变暗 / light 逐档变浅，两主题同型反向「接近背景」）；与底块两
-型并立，三型互为对照声明，判读各随各型勿互串。自绘控件
+逐档变暗 / light 逐档变浅，两主题同型反向「接近背景」）；与底块各
+型并立。第四型——**accent opacity 阶梯系**（check_box /
+radio_button / toggle_switch / segmented / slider / filled_button /
+content_dialog / toggle_button / pill_button 等 accent 交互面）：
+底 = 不定底向 accent（或传入 fill）色插值的 opacity 阶梯
+（`ACCENT_HOVER_OPACITY` 0.9 / `ACCENT_PRESSED_OPACITY` 0.8 单源
+——数值真源住 tokens.md「accent 交互档」节，本型只承载方向
+判读）；pressed 两型方向随主题反向——**dark 下 pressed 比 hover
+深、light 下比 hover 浅**（官方 AccentFillColor Secondary/Tertiary
+画刷 Opacity 阶梯语义直译；light pressed 变浅 = 官方阶梯语义
+非偏离——accent-overhaul 批裁定）。四型互为对照声明，判读各随
+各型勿互串。自绘控件
 `has_focus()` 画 `FOCUS_RING_WIDTH` px accent 焦点环（**Outside
 描边**——Inside 在 accent 等实底控件上不可见；`Sense::click` 自带
 FOCUSABLE）。

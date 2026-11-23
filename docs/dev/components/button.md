@@ -15,7 +15,9 @@
 ——官方标准钮即非 AccentButton 的默认钮，迭代㉖补齐；drop_down_button
 是同档加 flyout 变体）；flat / icon = SubtleButtonStyle（官方无
 IconButton 专属件——icon 是 Subtle + 图标内容的组合用法）；caption =
-WindowCaptionButton。
+WindowCaptionButton。双态开关钮 `toggle_button` 与其胶囊变体
+`pill_button` 是 ToggleButton 同族钮，规格独立成页见
+toggle-button.md（本页六件不收其规格）。
 
 ## 规格
 

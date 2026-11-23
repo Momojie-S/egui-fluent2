@@ -159,9 +159,16 @@ pub struct GalleryState {
     pub nav_bar_last_invoke: Option<usize>,
     /// BreadcrumbBar 演示路径（迭代㊱——调用方持路径数据，官方
     /// ItemsSource 模式直译；初始五层路径，点击截断示范的数据载体：
-    /// 全显载体回调 `truncate(i + 1)` 截断、溢出载体与全显载体每帧同源
-    /// 重读 = 数据变更即时生效）
+    /// 全显载体回调 `truncate(i + 1)` 截断、溢出载体与全显载体每帧
+    /// 同源重读 = 数据变更即时生效）
     pub breadcrumb_items: Vec<String>,
+    /// ToggleButton 演示当前选中态（迭代㊲——调用方持 `&mut bool`
+    /// 家族统一口径；默认 false = 官方 IsChecked 默认直译）
+    pub toggle_button_on: bool,
+    /// PillButton 演示当前选中态（迭代㊲——调用方持 `&mut bool` 家族
+    /// 统一口径；默认 true = 与 toggle_button_on 异值，两件初始态演示
+    /// 面互补——rest 未选中与选中两观感开机即见）
+    pub pill_button_on: bool,
 }
 
 impl Default for GalleryState {
@@ -236,6 +243,8 @@ impl Default for GalleryState {
                 "src".to_owned(),
                 "widgets".to_owned(),
             ],
+            toggle_button_on: false,
+            pill_button_on: true,
         }
     }
 }
@@ -1215,6 +1224,44 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
             let _ = crate::standard_button(ui, "标准钮");
             let _ = crate::icon_button(ui, crate::icon::ADD, 13.0, "新增");
             let _ = crate::flat_text_button(ui, "取消");
+        });
+    });
+    // ToggleButton 行（迭代㊲）：交互件持字段态 + disabled 两档行。
+    // 置于按钮区紧后——P4 人验收「与既有钮家族同框观感协调」的直接
+    // 载体位（accent 底选中与 filled_button 同语言判读，同屏直读）。
+    // 人验收载体（40-acceptance P1–P4）：实机点击切换（checked 直切
+    // ——无过渡是有意口径）/ hover 淡入 0.083s / Space/Enter 键盘切换
+    // / disabled 两域弱化（未选中灰底 + 选中 accent_disabled_bg 灰档）
+    ui.label("ToggleButton:");
+    crate::toggle_button(ui, &mut state.toggle_button_on, "双态开关钮");
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("disabled 两档：");
+        ui.add_enabled_ui(false, |ui| {
+            // 节内局部旗标（r1-M4 组成裁定）：disabled 不翻转、局部量
+            // 逐帧常值零漂移——零字段增员申报
+            let mut unchecked = false;
+            let mut checked = true;
+            let _ = crate::toggle_button(ui, &mut unchecked, "未选中");
+            let _ = crate::toggle_button(ui, &mut checked, "已选中");
+        });
+    });
+    // PillButton 行（迭代㊲）：toggle_button 的胶囊变体（圆角 = 高/2
+    // 半高满圆、焦点环角随形——色面/键盘/无障碍全同表，唯形异）。
+    // 置于 ToggleButton 节紧后——两件同框「唯形异」读图判据与人验收
+    // 同屏直读位。组成与 ToggleButton 节统一：交互件持字段态（初始
+    // true 与 toggle_button_on 异值——rest 未选中/选中两观感开机即见）
+    // + disabled 两档行（节内局部旗标逐帧常值——零字段增员）。
+    // 人验收载体（40-acceptance P1–P4）：胶囊圆端实机观感 / 两件同框
+    // 色面一致唯形异 / disabled 两档弱化 / 深浅对比
+    ui.label("PillButton:");
+    crate::pill_button(ui, &mut state.pill_button_on, "胶囊开关钮");
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("disabled 两档：");
+        ui.add_enabled_ui(false, |ui| {
+            let mut unchecked = false;
+            let mut checked = true;
+            let _ = crate::pill_button(ui, &mut unchecked, "未选中");
+            let _ = crate::pill_button(ui, &mut checked, "已选中");
         });
     });
     // InfoBadge 行（迭代㉕）：三形态排（圆点/数字/图标 × 五档抽样）+ 贴附

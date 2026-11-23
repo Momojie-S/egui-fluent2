@@ -37,6 +37,7 @@ mod state_tool_tip;
 mod tab_view;
 mod teaching_tip;
 mod text_edit;
+mod toggle_button;
 mod toggle_switch;
 mod tooltip;
 mod typography;
@@ -197,6 +198,7 @@ pub use text_edit::{
     password_edit_with_width, search_line_edit, search_line_edit_with_width, text_edit,
     text_edit_with_hint, text_edit_with_width,
 };
+pub use toggle_button::{pill_button, toggle_button};
 pub use toggle_switch::{
     TOGGLE_SWITCH_ANIM_SECS, TOGGLE_SWITCH_CORNER_RADIUS, TOGGLE_SWITCH_HEIGHT,
     TOGGLE_SWITCH_HIT_HEIGHT, TOGGLE_SWITCH_KEY_SPLINE, TOGGLE_SWITCH_KNOB_PRESSED_WIDTH,
