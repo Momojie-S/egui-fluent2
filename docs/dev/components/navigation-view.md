@@ -134,7 +134,11 @@ icons：`NAV_MENU`(E700) 新增；`CHEVRON_DOWN`/`CHEVRON_UP` 现役复用。
   冲突）——官方 MenuItems/FooterMenuItems/Settings 同一选择模型
   可选中；本库 selected 为索引路径、路径空间仅在 items 树上有
   定义，footer 索引与 items 撞车，收敛为非选中项（官方用对象引用
-  无此缺口）——显式偏离留档
+  无此缺口）——显式偏离留档——注意与 `nav_bar`（qfw
+  NavigationBar 直译件）口径分歧：其 footer 项**参与选中**（跨两
+  区连续索引单选——qfw routeKey 全局单选字典空间直译，平列表连续
+  编码无路径撞车问题）；本件砍 footer 选中系树路径空间受限的裁定，
+  两件各随正源勿互推（详见 navigation-bar.md 坑注）
 - 官方 NavigationViewItemHeader/Separator 特化项类型（组头/分隔线）
   本库不做——项集纯 Item，后置
 - 官方 Header 内容区大标题（28px SemiBold、区高 52）超本库字阶
@@ -147,7 +151,10 @@ icons：`NAV_MENU`(E700) 新增；`CHEVRON_DOWN`/`CHEVRON_UP` 现役复用。
   显式偏离留档
 - 官方 ItemInvoked 恒发 / SelectionChanged 仅选中变化双事件——本库
   单 `on_invoke` 回调（差分归调用方）；SelectsOnInvoked=false 档
-  （点项不选中，如「设置」入口）不做坑注
+  （点项不选中，如「设置」入口）不做坑注——注意与 `nav_bar` 口径
+  分歧：其 selectable=false 档**做**（项级语义位 + qfw demo 直译
+  消费面在档）；本件砍档系 footer 机制已覆盖该消费面的裁定，两件
+  各随正源勿互推（详见 navigation-bar.md 坑注）
 - egui 0.37 WidgetInfo.selected 落 accesskit 是 Toggled 非 Selected
   （tab_view 先例框架 gap 沿用）；Role::Navigation/List/ListItem/
   Main 在档直通；官方 peer 左档现状恒 ListItem（TreeItem TODO 未决

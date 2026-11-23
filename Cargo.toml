@@ -22,6 +22,8 @@ eframe = { version = "0.37", default-features = false, features = [
 egui_kittest = { version = "0.37", features = ["snapshot", "wgpu"] }
 # A7 像素断言读 Harness::render() 返回的 RgbaImage（kittest 同源同版，仅测试面）
 image = "0.25"
+# 快照字体指纹：5 文件内容 SHA-256（tests/common 专用，仅测试面，库依赖面零变化）
+sha2 = "0.10"
 
 [profile.release]
 strip = true

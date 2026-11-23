@@ -5,6 +5,7 @@
 //! - 中文文案无内置字形，显式 `.allow_missing_glyphs()` 渲染为替换形（确定，不 panic）
 //! - Style 走 `with_context_setup` 安装（kittest 指定路径，不晚于首帧布局）
 //! - kittest 钉死 pixels_per_point / 主题 / OS 因素；基准图入库，改动即红灯
+mod common;
 
 use egui_kittest::kittest::Queryable;
 
@@ -20,10 +21,16 @@ use egui_fluent2::gallery::{self, GalleryState};
 /// 608（640 − CentralPanel margin 16×2）——任何演示行溢出立即红灯。
 #[test]
 fn gallery_layout_no_overflow() {
+    // 窗与守卫预算走 smoke_budget 表（决策 D10；迭代㉟兜底窗高 4600→5010
+    // ——NavigationBar 节入 gallery 窗高随批上调，依据见 smoke 长注）：
+    // 系统模式窗高 S5 实测回填后本测守卫随之推导（内容底 h - 16、
+    // nav 末项 h）——守卫窗口与快照窗口同源（608 可用宽守卫字体无关，不随
+    // 表走）
+    let (w, h) = common::smoke_budget();
     let mut harness = egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         .with_accessibility_check(false)
-        .with_size(egui::vec2(640.0, 4600.0))
+        .with_size(egui::vec2(w, h))
         .with_context_setup(egui_fluent2::install_styles)
         .build_ui_state(
             |ui, state: &mut GalleryState| {
@@ -37,23 +44,28 @@ fn gallery_layout_no_overflow() {
                         ui.min_rect().right()
                     );
                     // 窗底守卫（迭代㉙ M-3 零容忍的防回归位——nav 末项行
-                    // 矩形贴窗底）：内容底越界（4600 − CentralPanel margin
-                    // 16 = 4584）即红——gallery 加节超出窗高预算立即拦截，
+                    // 矩形贴窗底）：内容底越界（窗高 h − CentralPanel margin
+                    // 16 = h - 16）即红——gallery 加节超出窗高预算立即拦截，
                     // 不待快照裁片事后核对
                     // 实测打印（--nocapture 可见；加节预算评估用——迭代㉜
                     // TeachingTip/StateToolTip 两节实测 4382；迭代㉞ Pivot
                     // 节入 gallery 曾实测 4628 > 4584 触发本守卫——根因 =
                     // pivot 内容面板 fill-height 吸掉 nav 剩余高、尾部溢出
                     // 形态失真，pivot_section 钉高 84 宿主后恢复贴底形态，
-                    // 窗高维持 4600 不上调）
+                    // 窗高维持 4600 不上调）；迭代㉟ NavigationBar 节（钉高
+                    // 378 宿主——栏内容自然高恰值）入 gallery 实测 nav 末项
+                    // 4392.25→4802.25（加节消耗恰 410）触发本守卫——窗高
+                    // 4600→5010 上调后恢复贴底形态
                     println!(
-                        "gallery 内容底实测：{}（预算 4584）",
-                        ui.min_rect().bottom()
+                        "gallery 内容底实测：{}（预算 {}）",
+                        ui.min_rect().bottom(),
+                        h - 16.0
                     );
                     assert!(
-                        ui.min_rect().bottom() <= 4600.0 - 16.0,
-                        "gallery 内容底越界窗底预算：{} > 4584（窗高 4600 需上调）",
-                        ui.min_rect().bottom()
+                        ui.min_rect().bottom() <= h - 16.0,
+                        "gallery 内容底越界窗底预算：{} > {}（窗高 {h} 需上调）",
+                        ui.min_rect().bottom(),
+                        h - 16.0
                     );
                 });
             },
@@ -64,20 +76,22 @@ fn gallery_layout_no_overflow() {
     // 不依赖动画收敛）
     harness.step();
     // nav 末项窗内守卫（迭代㉝追加——fill-height 尾屏容器吸满剩余高，
-    // min_rect().bottom() 恒等预算线 4584，上方 bottom 守卫对「加节溢出」
+    // min_rect().bottom() 恒等预算线 h - 16，上方 bottom 守卫对「加节溢出」
     // 判别失灵；以 nav footer 末项 rect 窗内性承载零容忍——迭代㉙「nav
     // 末项行矩形贴窗底零容忍」的家规化，T4 实测加 Segmented 三组后末项
     // bottom 4276.25 / 窗 4600，余量 ≈324；迭代㉞加 Pivot 节后末项实测
-    // 4392.25 / 窗 4600，余量 ≈208）
+    // 4392.25 / 窗 4600，余量 ≈208；迭代㉟加 NavigationBar 节后末项实测
+    // 4802.25 / 窗 5010，余量 ≈208——窗高上调恰补加节消耗 410，与加节前
+    // 余量一致、NavigationView pane 形态恢复）
     let nav_last = harness
         .get_all_by_label("账户")
         .map(|node| node.rect())
         .max_by(|a, b| a.bottom().total_cmp(&b.bottom()))
         .expect("nav footer 末项在档");
-    println!("nav 末项 bottom 实测：{}（窗 4600）", nav_last.bottom());
+    println!("nav 末项 bottom 实测：{}（窗 {h}）", nav_last.bottom());
     assert!(
-        nav_last.bottom() <= 4600.0,
-        "nav 末项裁出窗底：{} > 4600（窗高 4600 需上调）",
+        nav_last.bottom() <= h,
+        "nav 末项裁出窗底：{} > {h}（窗高 {h} 需上调）",
         nav_last.bottom()
     );
 }
@@ -107,14 +121,26 @@ fn smoke_snapshot_matches_baseline() {
         // 窗高先行上调，nav 末项行矩形已贴窗底零容忍）；迭代㉞ Pivot 节
         // （钉高 84 宿主）入 gallery 后窗高维持 4600——钉高前 pivot 内容
         // 面板 fill-height 曾把尾部推出窗底（实测内容底 4628 > 4584），
-        // pivot_section 钉高后恢复贴底形态，nav 末项 4392.25 完整入图
-        .with_size(egui::vec2(640.0, 4600.0))
+        // pivot_section 钉高后恢复贴底形态，nav 末项 4392.25 完整入图；
+        // 迭代㉟ NavigationBar 节（钉高 378 宿主）入 gallery 实测 nav 末项
+        // 4392.25→4802.25（加节消耗恰 410）触发守卫 → 窗高 4600→5010
+        // （恰补加节消耗，末项余量 ≈208 与加节前一致，NavigationView
+        // pane 形态恢复），nav 演示组与 NavigationView 尾部完整入图。
+        // 窗几何现走 smoke_budget 表（决策 D10：兜底 (640, 5010)——迭代㉟
+        // 随 NavigationBar 节上调；系统模式 (640, 5170)——S5 实测回填：nav
+        // 末项 4963.1875（窗无关恒值）+ 余量 206.8125 对齐内置哨兵，依据见
+        // common::smoke_budget 注与 10-mechanics §7——快照窗与守卫测窗同源）
+        .with_size({
+            let (w, h) = common::smoke_budget();
+            egui::vec2(w, h)
+        })
         .allow_missing_glyphs()
         // slider 无文本参数（name 由调用方外部标注），kittest 可访问性名检查
         // 对 input 类角色必触发——gallery 收编滑块后随组件加豁免（同
         // tests/slider.rs 注）
         .with_accessibility_check(false)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state| {
                 egui::CentralPanel::default().show(ui, |ui| gallery::gallery_ui(ui, state));

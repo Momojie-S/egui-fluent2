@@ -150,6 +150,13 @@ pub struct GalleryState {
     /// Pivot 演示当前选中项（迭代㉞——调用方持，官方 SelectedIndex DP
     /// 直译；初始 0 = 官方初始第 0 项直译）
     pub pivot_selected: usize,
+    /// NavigationBar 演示当前选中项（迭代㉟——调用方持，跨两区连续索引
+    /// `Option<usize>` 直译；初始 None = qfw `_currentRouteKey=None` 直译）
+    pub nav_bar_selected: Option<usize>,
+    /// NavigationBar 演示最近回调索引（迭代㉟——`on_invoke` 恒发回显槽，
+    /// command_bar_last 先例同款：selectable=false 项只回调不换选 / footer
+    /// 项跨区回调 / 已选再点恒发三类回调通道的实机载体）
+    pub nav_bar_last_invoke: Option<usize>,
 }
 
 impl Default for GalleryState {
@@ -215,6 +222,8 @@ impl Default for GalleryState {
             seg_button_selected: Some(0),
             seg_eq_selected: Some(0),
             pivot_selected: 0,
+            nav_bar_selected: None,
+            nav_bar_last_invoke: None,
         }
     }
 }
@@ -522,6 +531,71 @@ fn pivot_section(ui: &mut Ui, state: &mut GalleryState) {
                 ui.label(pages[idx]);
             });
             state.pivot_selected = selected;
+        },
+    );
+}
+
+/// NavigationBar 演示节（迭代㉟）。栏（主区四项 + footer 两项——一
+/// selectable=false）+ 右侧选中态与回调回显联动（调用方消费示范——
+/// `selected` 写回与 `on_invoke` 恒发双通道，qfw demo 自配 QStackedWidget
+/// 同构：内容切换归调用方）。人验收载体（40-acceptance #12）：点击换选
+/// 弹性滑动动画（600ms squash-stretch 两段式——首次选中直落）、
+/// selectable=false 项（帮助）点击只回调不换选、footer 项（媒体库）跨区
+/// 连续索引选中、键盘 ↑/↓ 移焦 + Space 选择、深浅切换。
+fn navigation_bar_section(ui: &mut Ui, state: &mut GalleryState) {
+    ui.label("NavigationBar:");
+    // 钉高子区（378 = 主区列 249（垂直 padding 5 + 4 项×58 + 3×项间距 4）
+    // + 区间距 4 + footer 列 120 + 垂直 padding 5 = 栏内容自然高恰值——
+    // 两区完整形态的下限临界（区间距实距恰 4 的贴底临界形态；低于 378 进
+    // 紧张 regime：footer 被下限托起、底部溢出裁剪，形态失真）。模块文档
+    // 「布局纪律」——nav 栏 fill-height 吸满可用高，纵向流里不钉高会把
+    // 尾部 NavigationView 推出窗底——tab_demo_host / pivot_section 同款
+    // 手法）
+    let host = Rect::from_min_max(
+        pos2(ui.cursor().left(), ui.cursor().top()),
+        Pos2::new(ui.max_rect().right(), ui.cursor().top() + 378.0),
+    );
+    ui.scope_builder(
+        UiBuilder::new()
+            .max_rect(host)
+            .layout(Layout::top_down(Align::Min)),
+        |ui| {
+            // horizontal_centered 而非 horizontal：后者走
+            // allocate_ui_with_layout 高度预设 interact_size.y（≈18px）——
+            // fill-height 栏会被钉进 18px 高的行里塌没（首版实测栏不可见，
+            // 坑注）；前者分配剩余全高（initial_size = 全可用空间）——栏
+            // 吸满钉定 host 高，联动 label 垂直居中于栏侧
+            ui.horizontal_centered(|ui| {
+                let items = [
+                    crate::NavBarItem::new(crate::icon::PAGE, "主页"),
+                    crate::NavBarItem::new(crate::icon::SEARCH, "搜索"),
+                    crate::NavBarItem::new(crate::icon::MONITOR, "视频"),
+                    crate::NavBarItem::new(crate::icon::SETTINGS, "设置"),
+                ];
+                let footer = [
+                    crate::NavBarItem::new(crate::icon::IMPORT, "媒体库"),
+                    crate::NavBarItem::new(crate::icon::INFO, "帮助").selectable(false),
+                ];
+                let last_invoke = &mut state.nav_bar_last_invoke;
+                let _ = crate::NavBar::new(items).footer_items(footer).show(
+                    ui,
+                    &mut state.nav_bar_selected,
+                    Some(move |k: usize| {
+                        *last_invoke = Some(k);
+                    }),
+                );
+                // 右侧联动（调用方消费示范双通道）：selected 索引读回 +
+                // on_invoke 最近回调回显（恒发语义实机——含 selectable=false
+                // 项与已选再点）
+                ui.label(format!("selected：{:?}", state.nav_bar_selected));
+                ui.label(format!(
+                    "on_invoke 最近回调：{}",
+                    state
+                        .nav_bar_last_invoke
+                        .map(|k| k.to_string())
+                        .unwrap_or_else(|| "—".to_owned()),
+                ));
+            });
         },
     );
 }
@@ -1243,6 +1317,10 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // Pivot 演示节（迭代㉞）：四段不等长标题 + 内容页按段文本联动（FlyIn
     // 换选动画人验收载体）。详见 pivot_section doc
     pivot_section(ui, state);
+    // NavigationBar 演示节（迭代㉟）：堆叠项竖栏（主区四项 + footer 两项
+    // ——一 selectable=false）+ 右侧选中态与回调回显联动（栏级滑动动画
+    // 人验收载体）。详见 navigation_bar_section doc
+    navigation_bar_section(ui, state);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项
