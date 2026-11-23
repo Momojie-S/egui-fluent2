@@ -13,6 +13,7 @@
 //! 坐标点击一律 click_accesskit（r1-I4：节点中心落 Content 槽 toggle
 //! 命中带内，坐标 click 会点到 toggle；click_accesskit 走 AccessKit
 //! Action::Click 与坐标无关）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -47,7 +48,8 @@ fn build_with(theme: egui::Theme, expanded: bool) -> egui_kittest::Harness<'stat
         .allow_missing_glyphs()
         .with_size(egui::vec2(520.0, 400.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut ExpanderState| {
                 egui::CentralPanel::default().show(ui, |ui| {

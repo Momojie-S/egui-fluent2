@@ -10,6 +10,7 @@
 //! ≥ WRAP_THRESHOLD 476，r1-M11 口径）；420 ≈388 稳翻换向、260 ≈228 稳折
 //! 图标（阈值边界 1px 分歧已避开）。测试时序规范：无弹层——click() 只入队，
 //! run 后状态才翻（click → run → 断言）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -67,7 +68,8 @@ fn build_card(
         .allow_missing_glyphs()
         .with_size(egui::vec2(width, 300.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut CardState| {
                 egui::CentralPanel::default().show(ui, |ui| {

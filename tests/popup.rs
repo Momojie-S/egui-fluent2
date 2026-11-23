@@ -6,6 +6,7 @@
 //! 测试时序规范（40-acceptance 尾注）：开弹层 → `run()` 收敛（sizing pass +
 //! fade-in）→ 断言/快照；关闭类断言（Escape/外点）统一双帧推进 `run(); run()`
 //! ——关闭当帧 show 先渲染后判关，a11y 树仍含层内容。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -40,7 +41,8 @@ fn build_with(rich: bool, theme: egui::Theme) -> egui_kittest::Harness<'static, 
         .with_accessibility_check(false)
         .with_size(egui::vec2(320.0, 200.0)) // 窗高 200：rich 总高 ≈96 锚下不翻位
         .with_theme(theme) // 主题手段（tests/check_box.rs 家规）
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut PopupState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -393,7 +395,8 @@ fn build_disabled() -> egui_kittest::Harness<'static, PopupState> {
         .allow_missing_glyphs()
         .with_size(egui::vec2(320.0, 200.0))
         .with_theme(egui::Theme::Dark)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut PopupState| {
                 egui::CentralPanel::default().show(ui, |ui| {

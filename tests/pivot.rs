@@ -14,6 +14,7 @@
 //! 次帧生效——tab_view/segmented 教训）；click() 只入队，run 后状态才翻；
 //! 动画路径帧推进一律 step()/run_steps()（run() 在持续 repaint 下超
 //! max_steps panic——segmented 同款）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -1088,7 +1089,8 @@ fn build_snap(
         .allow_missing_glyphs()
         .with_size(size)
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui(move |ui| {
             egui::CentralPanel::default().show(ui, |ui| {
                 let mut sel = selected;

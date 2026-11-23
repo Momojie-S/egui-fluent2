@@ -19,6 +19,7 @@
 //! 可访问性名检查保持默认开（区别于 slider/text_edit 的豁免先例）：
 //! `Role::ProgressIndicator` 不在 egui is_input 强制名单内（r1-M6），
 //! 无名节点不触发生成期 panic。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -180,7 +181,8 @@ fn build_bar_snap(
         .with_size(egui::vec2(320.0, 96.0))
         .with_theme(theme)
         .allow_missing_glyphs()
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, _state: &mut ()| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -203,7 +205,8 @@ fn build_ring_snap(
         .with_size(egui::vec2(96.0, 96.0))
         .with_theme(theme)
         .allow_missing_glyphs()
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, _state: &mut ()| {
                 egui::CentralPanel::default().show(ui, |ui| {

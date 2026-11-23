@@ -4,6 +4,7 @@
 //!
 //! 确定性来源与 split_button.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / 快照段 RENDER_LOCK 串行——随快照落地）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -81,7 +82,8 @@ fn standalone_harness(
         .allow_missing_glyphs()
         .with_size(egui::vec2(320.0, 240.0))
         .with_theme(theme) // 主题手段（tests/check_box.rs 家规）
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut CbState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -214,7 +216,8 @@ fn bar_harness(cfg: BarCfg) -> egui_kittest::Harness<'static, BarState> {
         // 主区分隔符 Role::Splitter 无名是设计态（官方 AppBarSeparator 无
         // 自动化名）——可访问性名检查豁免（slider 先例同款）
         .with_accessibility_check(false)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut BarState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -1308,7 +1311,8 @@ fn view_harness(cfg: ViewCfg) -> egui_kittest::Harness<'static, ViewState> {
         .with_size(egui::vec2(640.0, 480.0))
         .with_theme(cfg.theme) // 主题手段（tests/check_box.rs 家规）
         .with_accessibility_check(false)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut ViewState| {
                 egui::CentralPanel::default().show(ui, |ui| {

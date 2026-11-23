@@ -9,6 +9,7 @@
 //! 确定性来源与 text_edit.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / RENDER_LOCK 管渲染段）。快照中 EA38/F13F 属内置
 //! 字体链外字形——恒替换形，判位置/形态/命中区不判字形。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -306,7 +307,8 @@ fn badge_row_harness(theme: egui::Theme) -> egui_kittest::Harness<'static, Vec<R
         .with_size(egui::vec2(320.0, 160.0))
         .with_theme(theme)
         .allow_missing_glyphs()
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, _rects: &mut Vec<Rect>| {
                 egui::CentralPanel::default().show(ui, |ui| {

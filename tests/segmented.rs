@@ -25,6 +25,7 @@
 //! 家规（wgpu 头less 设备并行创建驱动级崩溃——setting_expander/tab_view
 //! 同款）。WidgetInfo selected 断言通道 = `accesskit_node().toggled()`
 //! （egui 落 Toggled 非 Selected——框架 gap，tab_view 同口径）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -86,7 +87,8 @@ fn build_full(
         .allow_missing_glyphs()
         .with_size(Vec2::new(480.0, 320.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut SegState| {
                 egui::CentralPanel::default().show(ui, |ui| {

@@ -14,6 +14,7 @@
 //! install_styles / 钉死主题与光标闪烁）；高度动画 100ms：run() 跑到收敛
 //! （knob 同型）；**像素断言测试全程持 RENDER_LOCK**（wgpu 并发家族病——
 //! content_dialog 迭代 M-4 批教训）。
+mod common;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -97,8 +98,9 @@ fn build_snap(
         .with_accessibility_check(false)
         .with_size(egui::vec2(320.0, 300.0))
         .with_theme(theme)
+        .with_options(common::snapshot_opts().clone())
         .with_context_setup(|ctx| {
-            egui_fluent2::install_styles(ctx);
+            common::context_setup(ctx);
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .build_ui_state(

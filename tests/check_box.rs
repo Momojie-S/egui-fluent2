@@ -6,6 +6,7 @@
 //!
 //! 确定性来源与 snapshot.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / 钉死 pixels_per_point 与主题）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -78,7 +79,8 @@ fn build_snap(
         .with_size(egui::vec2(280.0, 80.0))
         .with_theme(theme)
         .allow_missing_glyphs()
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, checked| {
                 egui::CentralPanel::default().show(ui, |ui| {

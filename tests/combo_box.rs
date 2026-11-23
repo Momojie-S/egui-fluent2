@@ -10,6 +10,7 @@
 //! 关闭类断言统一双帧推进 `run(); run()`；item-hover-selected 的查询走
 //! role+label 辨析通道（层开已选态按钮与 item 同名，按名查双匹配 panic——
 //! 探针 I 实证 item=MenuItem / 按钮=ComboBox 按角色唯一）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -41,7 +42,8 @@ fn build_with_theme(theme: egui::Theme) -> egui_kittest::Harness<'static, ComboS
         .allow_missing_glyphs()
         .with_size(egui::vec2(320.0, 240.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut ComboState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -456,7 +458,8 @@ fn build_disabled() -> egui_kittest::Harness<'static, ComboState> {
         .allow_missing_glyphs()
         .with_size(egui::vec2(320.0, 240.0))
         .with_theme(egui::Theme::Dark)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut ComboState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -493,7 +496,8 @@ fn build_rich() -> egui_kittest::Harness<'static, ComboState> {
         .allow_missing_glyphs()
         .with_size(egui::vec2(320.0, 240.0))
         .with_theme(egui::Theme::Dark)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut ComboState| {
                 egui::CentralPanel::default().show(ui, |ui| {

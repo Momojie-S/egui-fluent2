@@ -10,6 +10,7 @@
 //! 250+83ms）。退场时序断言钉 time 单帧推进（input_mut().time 显式置
 //! ——egui time = raw.time.unwrap_or(prev + dt)，钉帧完全确定）。
 //! RENDER_LOCK 串行家规。
+mod common;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -104,7 +105,8 @@ fn build_with(
         .allow_missing_glyphs()
         .with_size(Vec2::new(width, height))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut DialogState| {
                 let dialog = dialog_fn(state);

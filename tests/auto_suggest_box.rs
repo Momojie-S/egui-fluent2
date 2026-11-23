@@ -14,6 +14,7 @@
 //! 到收敛（多帧），只用于弹层可见性与终态探针。键盘事件每帧一发
 //! （text_edit 家规帧节奏同源）；`Node::click()` 是 hover+press+release
 //! 三事件逐帧处理——`run_steps(3)` 恰落释放帧（clicked() 信号帧）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -86,7 +87,8 @@ fn build() -> egui_kittest::Harness<'static, AsbState> {
         // label/placeholder 是预期形态，非缺名缺陷
         .with_accessibility_check(false)
         .with_size(egui::vec2(480.0, 300.0))
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut AsbState| {
                 egui::CentralPanel::default().show(ui, |ui| {

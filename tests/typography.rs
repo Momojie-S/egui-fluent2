@@ -11,6 +11,7 @@
 //! 确定性来源：egui 内置字体（同版本字节恒定，不装系统字体）/ CJK 无内置
 //! 字形显式 `.allow_missing_glyphs()` 渲染替换形 / with_context_setup 装
 //! Style / 钉死主题。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -40,7 +41,8 @@ fn build() -> egui_kittest::Harness<'static, ()> {
         .allow_missing_glyphs()
         .with_size(egui::vec2(420.0, 620.0))
         .with_theme(Theme::Dark)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, _state: &mut ()| {
                 egui::CentralPanel::default().show(ui, |ui| {

@@ -6,6 +6,7 @@
 //!
 //! 确定性来源与 button.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / RENDER_LOCK 快照串行 / with_step_dt 淡入收敛）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -264,7 +265,8 @@ fn snap_harness(
         .with_size(egui::vec2(280.0, 200.0))
         .with_theme(theme)
         .allow_missing_glyphs()
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .with_step_dt(1.0 / 60.0)
         .with_max_steps(16)
         .build_ui_state(

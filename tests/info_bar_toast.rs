@@ -11,6 +11,7 @@
 //! 确定性来源与 info_bar.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / 钉死主题）；窗 640×400。测试时序：回调内 drain
 //! 入队 + layer 渲染，钉 time 单帧推进（content_dialog 先例手法）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -80,7 +81,8 @@ fn build_inner(
         .with_accessibility_check(false)
         .with_size(egui::vec2(640.0, 400.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut ToastState| {
                 egui::CentralPanel::default().show(ui, |ui| {

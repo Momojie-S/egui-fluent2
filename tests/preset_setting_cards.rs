@@ -9,6 +9,7 @@
 //! with_context_setup / RENDER_LOCK 快照串行 / with_step_dt 淡入收敛）；
 //! 宽窗 520 保证横排成立（available ≈488 ≥ WRAP_THRESHOLD 476）、420 稳
 //! 翻换向（setting_card.rs 测试先例同口径）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -52,7 +53,8 @@ fn build_switch(initial: bool) -> egui_kittest::Harness<'static, CardState> {
         // （caption/slider 先例同口径）
         .with_accessibility_check(false)
         .with_size(egui::vec2(520.0, 300.0))
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut CardState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -84,7 +86,8 @@ fn build_range(step: f32, initial: f32) -> egui_kittest::Harness<'static, CardSt
         //（slider 测试先例同口径）
         .with_accessibility_check(false)
         .with_size(egui::vec2(520.0, 300.0))
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut CardState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -113,7 +116,8 @@ fn build_push() -> egui_kittest::Harness<'static, CardState> {
     egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         .with_size(egui::vec2(520.0, 300.0))
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut CardState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -137,7 +141,8 @@ fn build_primary() -> egui_kittest::Harness<'static, CardState> {
     egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         .with_size(egui::vec2(520.0, 300.0))
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut CardState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -161,7 +166,8 @@ fn build_hyperlink() -> egui_kittest::Harness<'static, CardState> {
     egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         .with_size(egui::vec2(520.0, 300.0))
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut CardState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -185,7 +191,8 @@ fn build_combo() -> egui_kittest::Harness<'static, CardState> {
     egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         .with_size(egui::vec2(520.0, 400.0))
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut CardState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -704,7 +711,8 @@ fn snapshot_preset_card_expander_dark() {
         .allow_missing_glyphs()
         .with_accessibility_check(false) // 内嵌纯开关无文本件——先例口径
         .with_size(egui::vec2(520.0, 420.0))
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .with_step_dt(1.0 / 60.0)
         .with_max_steps(16)
         .build_ui_state(

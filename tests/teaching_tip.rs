@@ -6,6 +6,7 @@
 //!
 //! 快照字体：内置字体链——✕ E711 落替换形（allow_missing_glyphs），读图层
 //! 知晓（r1 M-4）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -62,7 +63,8 @@ fn build_titled(
         .with_theme(theme)
         .allow_missing_glyphs()
         .with_accessibility_check(false)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut TipState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -109,7 +111,8 @@ fn build_positioned(
         .with_theme(theme)
         .allow_missing_glyphs()
         .with_accessibility_check(false)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut TipState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -878,7 +881,8 @@ fn build_full(
         .with_theme(theme)
         .allow_missing_glyphs()
         .with_accessibility_check(false)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut Tip3State| {
                 egui::CentralPanel::default().show(ui, |ui| {

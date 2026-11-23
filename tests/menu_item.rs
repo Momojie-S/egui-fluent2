@@ -8,6 +8,7 @@
 //! 双帧推进；两帧自锁占位/容器宽断言统一双帧收敛后读取。
 //! 子菜单 400ms 时序测试：`.with_step_dt(0.1)` 钉 time（每帧 0.1s），
 //! run_steps(n) 精确步进（multiline_text_edit.rs 先例）。
+mod common;
 
 use egui::Rect;
 use egui_kittest::kittest::Queryable;
@@ -102,7 +103,8 @@ fn build_full(
         .allow_missing_glyphs()
         .with_size(window_of(variant))
         .with_theme(theme) // 主题手段（tests/check_box.rs 家规）
-        .with_context_setup(egui_fluent2::install_styles);
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup);
     if let Some(dt) = step_dt {
         builder = builder.with_step_dt(dt); // 400ms 时序测试钉 time（每帧 dt 秒）
     }

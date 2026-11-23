@@ -15,6 +15,7 @@
 //!
 //! 确定性来源：egui 内置字体 / allow_missing_glyphs / with_context_setup /
 //! 钉死主题。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -32,7 +33,8 @@ fn build_card(theme: egui::Theme, clickable: bool) -> egui_kittest::Harness<'sta
         .allow_missing_glyphs()
         .with_size(egui::vec2(300.0, 140.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut CardState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -54,7 +56,8 @@ fn build_simple(theme: egui::Theme) -> egui_kittest::Harness<'static, ()> {
         .allow_missing_glyphs()
         .with_size(egui::vec2(300.0, 140.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, _state: &mut ()| {
                 egui::CentralPanel::default().show(ui, |ui| {

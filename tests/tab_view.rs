@@ -13,6 +13,7 @@
 //! 光标不入图家规）；pressed = hover_at → drag_at 按下不释放 → run；
 //! focused = focus() 直连（指针不入场，焦点环独占图）。WidgetInfo selected
 //! 断言通道 = `accesskit_node().toggled()`（egui 落 Toggled——research C.3）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -96,7 +97,8 @@ fn build_tabs(
         .allow_missing_glyphs()
         .with_size(Vec2::new(480.0, 320.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut TabState| {
                 egui::CentralPanel::default().show(ui, |ui| {

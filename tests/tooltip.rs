@@ -4,6 +4,7 @@
 //! 常量）；tooltip_delay 0.8 见 install_styles（style.rs）。测试手法定稿
 //! 见 change 50-plan 探针节（P1 a″ 组合条件 / P3 delay=0 首显第二帧起 /
 //! P4 淡入分支 C）。
+mod common;
 
 use std::cell::RefCell;
 
@@ -72,8 +73,9 @@ fn build(cfg: TipCfg) -> egui_kittest::Harness<'static, RefCell<Option<Geom>>> {
         } else {
             egui::Theme::Dark
         })
+        .with_options(common::snapshot_opts().clone())
         .with_context_setup(move |ctx| {
-            egui_fluent2::install_styles(ctx);
+            common::context_setup(ctx);
             if cfg.zero_delay {
                 // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
                 ctx.all_styles_mut(|s| s.interaction.tooltip_delay = 0.0);

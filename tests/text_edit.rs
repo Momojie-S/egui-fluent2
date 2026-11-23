@@ -7,6 +7,7 @@
 //! 确定性来源与 check_box.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / 钉死 pixels_per_point 与主题），另加
 //! `text_cursor.blink = false`：光标闪烁相位不进快照。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -211,8 +212,9 @@ fn build_snap(
         .with_size(egui::vec2(320.0, 96.0))
         .with_theme(theme)
         .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
         .with_context_setup(|ctx| {
-            egui_fluent2::install_styles(ctx);
+            common::context_setup(ctx);
             // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
@@ -658,8 +660,9 @@ fn pw_snap_harness(state: PwState) -> egui_kittest::Harness<'static, PwState> {
         .with_size(egui::vec2(320.0, 96.0))
         .with_theme(egui::Theme::Dark)
         .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
         .with_context_setup(|ctx| {
-            egui_fluent2::install_styles(ctx);
+            common::context_setup(ctx);
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .with_step_dt(1.0 / 60.0)
@@ -1146,8 +1149,9 @@ fn search_snap_harness(state: SearchState) -> egui_kittest::Harness<'static, Sea
         .with_size(egui::vec2(320.0, 96.0))
         .with_theme(egui::Theme::Dark)
         .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
         .with_context_setup(|ctx| {
-            egui_fluent2::install_styles(ctx);
+            common::context_setup(ctx);
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .with_step_dt(1.0 / 60.0)

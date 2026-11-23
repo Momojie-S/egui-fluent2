@@ -9,6 +9,7 @@
 //! 文案横排预算 405 vs available ≈488 余量 83；420 窗 ≈388 < 405 恒翻纵排）。
 //! 测试时序规范（40-acceptance 尾注）：InfoBar 无弹层——`click()` 只入队，
 //! run 后状态才翻，步骤顺序 click → run → 断言；塌回当帧可断言。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -38,7 +39,8 @@ fn build_with_theme(theme: egui::Theme) -> egui_kittest::Harness<'static, InfoSt
         .allow_missing_glyphs()
         .with_size(egui::vec2(520.0, 200.0)) // 宽窗保证横排成立（r2-I3）
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut InfoState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -74,7 +76,8 @@ fn build_base(
         .allow_missing_glyphs()
         .with_size(egui::vec2(520.0, 200.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut InfoState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -102,7 +105,8 @@ fn build_without_action() -> egui_kittest::Harness<'static, InfoState> {
         .allow_missing_glyphs()
         .with_size(egui::vec2(520.0, 200.0))
         .with_theme(egui::Theme::Dark)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut InfoState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -129,7 +133,8 @@ fn build_narrow() -> egui_kittest::Harness<'static, InfoState> {
         .allow_missing_glyphs()
         .with_size(egui::vec2(220.0, 200.0))
         .with_theme(egui::Theme::Dark)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             |ui, state: &mut InfoState| {
                 egui::CentralPanel::default().show(ui, |ui| {

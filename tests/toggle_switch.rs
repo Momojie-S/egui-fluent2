@@ -12,6 +12,7 @@
 //! 确定性来源与 check_box.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / 钉死主题）；动画收敛：knob 位移是边沿触发动画，
 //! run() 跑到收敛（combo pill 同型）；初始态直拍张无动画锚照常。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -64,7 +65,8 @@ fn build_snap(
         .allow_missing_glyphs()
         .with_size(egui::vec2(300.0, 120.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut ToggleState| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -345,7 +347,8 @@ fn build_pure(
         .with_accessibility_check(false)
         .with_size(egui::vec2(300.0, 120.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut ToggleState| {
                 egui::CentralPanel::default().show(ui, |ui| {

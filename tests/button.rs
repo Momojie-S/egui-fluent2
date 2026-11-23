@@ -7,6 +7,7 @@
 //!
 //! 值前置纪律（AGENTS.md §4.4 / 50-plan 值前置块）：断言中的规格值为
 //! tokens.md / 组件页逐字复制，有意与实现常量解耦——值是决策，写法是劳动。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -460,7 +461,8 @@ fn filled_snap(theme: egui::Theme, disabled: bool) -> egui_kittest::Harness<'sta
         .with_size(egui::vec2(280.0, 80.0))
         .with_theme(theme)
         .allow_missing_glyphs()
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .with_step_dt(1.0 / 60.0)
         .with_max_steps(16)
         .build_ui_state(
@@ -479,7 +481,8 @@ fn icon_snap(theme: egui::Theme, disabled: bool) -> egui_kittest::Harness<'stati
         .with_size(egui::vec2(280.0, 80.0))
         .with_theme(theme)
         .allow_missing_glyphs()
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .with_step_dt(1.0 / 60.0)
         .with_max_steps(16)
         .build_ui_state(
@@ -499,7 +502,8 @@ fn flat_snap(theme: egui::Theme, disabled: bool) -> egui_kittest::Harness<'stati
         .with_size(egui::vec2(280.0, 80.0))
         .with_theme(theme)
         .allow_missing_glyphs()
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .with_step_dt(1.0 / 60.0)
         .with_max_steps(16)
         .build_ui_state(
@@ -733,7 +737,8 @@ fn caption_snap(
         .with_theme(theme)
         .allow_missing_glyphs()
         .with_accessibility_check(false) // caption 无 name 参数——slider 先例同口径
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .with_step_dt(1.0 / 60.0)
         .with_max_steps(16)
         .build_ui_state(
@@ -883,7 +888,8 @@ fn standard_snap_harness(theme: egui::Theme, disabled: bool) -> egui_kittest::Ha
         .with_size(egui::vec2(280.0, 80.0))
         .with_theme(theme)
         .allow_missing_glyphs()
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .with_step_dt(1.0 / 60.0)
         .with_max_steps(16)
         .build_ui_state(

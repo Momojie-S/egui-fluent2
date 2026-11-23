@@ -17,6 +17,7 @@
 //! 生效——tab_view 教训入档）→ key → run。
 //! WidgetInfo selected 断言通道 = `accesskit_node().toggled()`（egui 落
 //! Toggled——research C.3 沿用）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -135,7 +136,8 @@ fn build_custom(
         .allow_missing_glyphs()
         .with_size(Vec2::new(560.0, 400.0))
         .with_theme(theme)
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut NavState| {
                 egui::CentralPanel::default().show(ui, |ui| {

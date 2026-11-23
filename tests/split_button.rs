@@ -6,6 +6,7 @@
 //!
 //! 确定性来源与 drop_down_button.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / RENDER_LOCK 快照串行）。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -417,7 +418,8 @@ fn snap_harness(
         .with_size(egui::vec2(320.0, 240.0))
         .with_theme(theme)
         .allow_missing_glyphs()
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut SbState| {
                 egui::CentralPanel::default().show(ui, |ui| {

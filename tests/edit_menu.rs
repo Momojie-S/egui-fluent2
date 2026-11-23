@@ -13,6 +13,7 @@
 //! 测试锚件用 egui 内建 `ui.button`（edit_menu_flyout 锚参数是 &Response，
 //! 挂接语义与 text_edit 等价；本库 text_edit 的 kittest 定位通道有外层
 //! Frame id ≠ 内层 TextEdit id 的坑注，text_edit 挂接示例归组件页与 demo）。
+mod common;
 
 use egui_kittest::kittest::Queryable;
 
@@ -141,7 +142,8 @@ fn build(variant: EmVariant) -> egui_kittest::Harness<'static, EmState> {
     egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         .with_size(egui::vec2(320.0, 260.0))
-        .with_context_setup(egui_fluent2::install_styles)
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
         .build_ui_state(
             move |ui, state: &mut EmState| {
                 egui::CentralPanel::default().show(ui, |ui| {

@@ -11,6 +11,7 @@
 //!
 //! 确定性来源与 text_edit.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / 钉死主题）；断言测试不渲染，不走 RENDER_LOCK。
+mod common;
 
 use std::sync::{Mutex, PoisonError};
 
@@ -323,8 +324,9 @@ fn build_snap(
         .with_size(egui::vec2(320.0, 96.0))
         .with_theme(theme)
         .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
         .with_context_setup(|ctx| {
-            egui_fluent2::install_styles(ctx);
+            common::context_setup(ctx);
             // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
@@ -589,8 +591,9 @@ fn build_inline_snap(
         .with_size(egui::vec2(320.0, 96.0))
         .with_theme(theme)
         .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
         .with_context_setup(|ctx| {
-            egui_fluent2::install_styles(ctx);
+            common::context_setup(ctx);
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .build_ui_state(
