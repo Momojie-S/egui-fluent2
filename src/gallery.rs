@@ -169,6 +169,13 @@ pub struct GalleryState {
     /// 统一口径；默认 true = 与 toggle_button_on 异值，两件初始态演示
     /// 面互补——rest 未选中与选中两观感开机即见）
     pub pill_button_on: bool,
+    /// EditableComboBox 演示选中值（迭代㊳——双轨值模型之选中轨，调用
+    /// 方持权威值；默认 None = placeholder hint 形态开机即见）
+    pub editable_combo_choice: Option<ComboChoice>,
+    /// EditableComboBox 演示文本（迭代㊳——双轨值模型之文本轨，调用方
+    /// 持权威文本；默认空串，与 `editable_combo_choice: None` 同刻各给
+    /// = 双轨初始一致契约）
+    pub editable_combo_text: String,
 }
 
 impl Default for GalleryState {
@@ -245,6 +252,8 @@ impl Default for GalleryState {
             ],
             toggle_button_on: false,
             pill_button_on: true,
+            editable_combo_choice: None,
+            editable_combo_text: String::new(),
         }
     }
 }
@@ -709,6 +718,63 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
             (ComboChoice::Blue, "蓝色"),
         ],
     );
+    // EditableComboBox 行（迭代㊳）：交互件持字段态（双轨——selected +
+    // text 调用方持权威值，GalleryState 两字段）+ disabled 两档行（节内
+    // 局部旗标逐帧常值——零字段增员，㊲ TB/PB 节组成先例同法）。置于
+    // combo 行紧后——40-acceptance P4「与 combo / text_edit 同框观感
+    // 协调（同族输入控件语言判读）」的载体位（combo → editable combo →
+    // text_edit 同屏直读）。人验收载体（40-acceptance P1–P4）：键入前缀
+    // 补全 + 续键入整段替换手感 / Escape 还原双档（层关退编辑、层开回
+    // 编辑面）/ overlay 带开合 + F4/方向键开层 / 自定义值提交与信号面 /
+    // 深浅对比。响应信号（selected_changed / submitted）为可选消费面
+    // ——demo 无动作宿主，丢弃即语义（combo 行同款口径）
+    ui.label("EditableComboBox:");
+    let _ = crate::editable_combo_box(
+        ui,
+        &mut state.editable_combo_choice,
+        &mut state.editable_combo_text,
+        "选择或输入颜色",
+        [
+            (ComboChoice::Red, "红色"),
+            (ComboChoice::Green, "绿色"),
+            (ComboChoice::Blue, "蓝色"),
+        ],
+    );
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("disabled 两档：");
+        ui.add_enabled_ui(false, |ui| {
+            // 节内局部旗标（㊲ TB/PB 节组成先例同法）：disabled 档无编辑
+            // 无交互、局部量逐帧常值零漂移——零字段增员申报。两档初始
+            // 各自双轨一致（placeholder 形态 None + 空串 / 选中形态
+            // Some(Green) + 呈现值——20-api 值模型「双轨同刻各给」契约）
+            let mut none_choice: Option<ComboChoice> = None;
+            let mut none_text = String::new();
+            let _ = crate::editable_combo_box(
+                ui,
+                &mut none_choice,
+                &mut none_text,
+                "选择或输入颜色",
+                [
+                    (ComboChoice::Red, "红色"),
+                    (ComboChoice::Green, "绿色"),
+                    (ComboChoice::Blue, "蓝色"),
+                ],
+            );
+            let mut sel_choice: Option<ComboChoice> = Some(ComboChoice::Green);
+            let mut sel_text = String::from("绿色");
+            let _ = crate::editable_combo_box(
+                ui,
+                &mut sel_choice,
+                &mut sel_text,
+                "选择或输入颜色",
+                [
+                    (ComboChoice::Red, "红色"),
+                    (ComboChoice::Green, "绿色"),
+                    (ComboChoice::Blue, "蓝色"),
+                ],
+            );
+        });
+    });
     crate::text_edit_with_hint(ui, &mut state.text, "搜索…");
     // 裸 text_edit 行：无 hint 形态（与上行 with_hint 变体对照）
     crate::text_edit(ui, &mut state.text_plain);

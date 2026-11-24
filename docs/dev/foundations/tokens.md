@@ -24,6 +24,7 @@
 | `pivot_header_fg_hover` | `#D1D2D2` | `#333333` | Pivot 标题项 hover/pressed 前景（未选中变亮档与选中变暗档同槽——官方 SystemControlHighlightAltBaseMediumHigh `#CCFFFFFF`/`#CC000000`——80% α 阶同法截断；dark round 参考 `#D2D2D3` 不取，迭代㉞） |
 | `breadcrumb_fg_hover` | `#CBCCCC` | `#616161` | 面包屑 inline 项 hover 前景（官方 TextFillColorSecondary dark `#C5FFFFFF`/light `#9E000000` over panel_bg 截断收敛实色——官方 α 阶直算第一级，与 `pivot_header_fg_hover` 同法先例，迭代㊱） |
 | `breadcrumb_fg_pressed` | `#949597` | `#8D8D8D` | 面包屑 inline 项 pressed 前景（官方 TextFillColorTertiary dark `#87FFFFFF`/light `#72000000` 同法收敛——第二级，迭代㊱） |
+| `combo_overlay_focused_pressed_bg` | `#2D2F32` | `#E7E7E7` | 可编辑下拉 overlay 带聚焦 pressed 底（官方 ComboBoxFocusedDropDownBackgroundPointerPressed = ControlAltFillColorQuarternary 同法实算——与 `toggle_off_pressed_bg` 同源同值、语义位独立保留互不引用，TT-8 口径，迭代㊳） |
 | `border_focus` | `#3A3D42` | `#C9CDD3` | 按下态描边 |
 | `border_strong` | `#3A3D42` | `#D0D3D8` | 分隔线/缩进线 |
 | `divider` | `#2F3134` | `#F0F0F0` | 分隔线专槽（官方 DividerStrokeColorDefault `#15FFFFFF`/`#0F000000` 收敛——menu_separator 已换轨本槽；与 border_strong 不同源不同值） |

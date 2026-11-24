@@ -14,6 +14,7 @@ mod combo_box;
 mod command_bar;
 mod content_dialog;
 mod drop_down_button;
+mod editable_combo_box;
 mod focus_ring;
 mod hyperlink_button;
 pub(crate) mod indicator;
@@ -83,6 +84,10 @@ pub use content_dialog::{
     ContentDialogResult, content_dialog,
 };
 pub use drop_down_button::drop_down_button;
+pub use editable_combo_box::{
+    EDITABLE_COMBO_OVERLAY_CORNER, EDITABLE_COMBO_OVERLAY_MARGIN, EDITABLE_COMBO_OVERLAY_WIDTH,
+    EDITABLE_COMBO_TEXT_MARGIN, EditableComboBoxResponse, TextSubmit, editable_combo_box,
+};
 pub use focus_ring::paint_focus_ring;
 pub use hyperlink_button::{HYPERLINK_PADDING, hyperlink_button};
 pub use indicator::{ACCENT_HOVER_OPACITY, ACCENT_PRESSED_OPACITY};

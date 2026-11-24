@@ -170,6 +170,11 @@ pub struct Palette {
     /// 135+31×(120/255)=149.588→149 / 135+34×(120/255)=151.0→151 =
     /// #949597（B 恰整数）；light 255×(141/255)=141.0→141 = #8D8D8D）
     pub breadcrumb_fg_pressed: Color32,
+    /// 可编辑下拉 overlay 带聚焦 pressed 底（官方
+    /// ComboBoxFocusedDropDownBackgroundPointerPressed =
+    /// ControlAltFillColorQuarternary 同法实算——与 `toggle_off_pressed_bg`
+    /// 同源同值、语义位独立保留互不引用，TT-8 口径，迭代㊳）
+    pub combo_overlay_focused_pressed_bg: Color32,
     pub faint_bg: Color32,
     pub code_bg: Color32,
 }
@@ -258,6 +263,9 @@ pub const DARK: Palette = Palette {
     // 字段 doc）
     breadcrumb_fg_hover: rgb(0xCB, 0xCC, 0xCC),
     breadcrumb_fg_pressed: rgb(0x94, 0x95, 0x97),
+    // 可编辑下拉 overlay 带聚焦 pressed 槽（迭代㊳——ControlAltFillColorQuarternary
+    // 同法实算；与 toggle_off_pressed_bg 同源同值、语义位独立保留互不引用）
+    combo_overlay_focused_pressed_bg: rgb(0x2D, 0x2F, 0x32),
     faint_bg: rgb(0x1A, 0x1C, 0x1F),
     code_bg: rgb(0x1A, 0x1C, 0x1F),
 };
@@ -331,6 +339,9 @@ pub const LIGHT: Palette = Palette {
     // 面包屑 inline 前景两槽（同 DARK 注）
     breadcrumb_fg_hover: rgb(0x61, 0x61, 0x61),
     breadcrumb_fg_pressed: rgb(0x8D, 0x8D, 0x8D),
+    // 可编辑下拉 overlay 带聚焦 pressed 槽（同 DARK 注；light
+    // ControlAltFillColorQuarternary 截断同法）
+    combo_overlay_focused_pressed_bg: rgb(0xE7, 0xE7, 0xE7),
     faint_bg: rgb(0xF0, 0xF1, 0xF3),
     code_bg: rgb(0xF0, 0xF1, 0xF3),
 };

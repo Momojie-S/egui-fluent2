@@ -4,8 +4,9 @@
 
 单值下拉选择：关闭态按钮（当前选中 + ChevronDown 箭头，无选中显示
 placeholder）→ 点击展开列表弹层 → 点项选择即关。轻量单值选择首选；
-项数 <5 官方建议考虑 radio（单选）。Editable 可编辑形态、TypeAhead
-输入定位、Ctrl+点击取消选择、Header 未实现。
+项数 <5 官方建议考虑 radio（单选）。Editable 可编辑形态独立成件
+`editable_combo_box`（本页不收其规格，见 editable-combo-box.md）；
+TypeAhead 输入定位、Ctrl+点击取消选择、Header 未实现。
 
 ## 规格
 

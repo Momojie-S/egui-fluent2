@@ -23,6 +23,11 @@ SuggestionChosen + QuerySubmitted 双事件直译，语义忠实非互斥）—�
 同构——popup.rs 零改动），**不走 flyout()**（gap/padding/min_width 三处
 不适配）。
 
+角色边界：本件是「文本查询为主体的搜索输入 + 键入过滤建议」；「选中
+语义为主体的选择器 + 前缀补全 + 自定义值」是另一官方控件家族（ComboBox
+编辑档）——用 `editable_combo_box`（其键入不过滤、弹层恒全量项，与本件
+过滤建议互为不同职责）。
+
 ## 规格
 
 - **本体**：text_edit 单行复用（官方 TextBox 模板收敛档——32 高、1px
@@ -128,6 +133,13 @@ token：`layer_bg`、`border_default`、`hover_bg`、`pressed_bg`、
   官方桌面无关面（research A.2.3），不搬运；LightDismissOverlayMode 属性
   官方默认模板零绑定不可达（勘误 5）——跟实效（Popup light dismiss）不跟
   属性面
+- **nav 边界回落与 `editable_combo_box` 的 clamp 是两正源**：本件官方
+  语义 = 边界回落还原（边界再往外还原缓冲 + 取消选中，层不关——
+  §1101/1109；未选中 Up 进尾）；`editable_combo_box` 官方语义 =
+  clamp（0 处 ↑ 不动、尾处 ↓ 不动，不循环不回落）——两件各随各的
+  正源，勿互推互改（两页坑注互引防误改）。空起点方向行为亦分叉：
+  本件未选中 Down 进 0 / Up 进尾；`editable_combo_box` 无选中/custom
+  起点两向均落首项——各随正源，勿互推。
 
 ## 验收标准
 
