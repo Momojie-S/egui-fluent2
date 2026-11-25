@@ -175,6 +175,25 @@ pub struct Palette {
     /// ControlAltFillColorQuarternary 同法实算——与 `toggle_off_pressed_bg`
     /// 同源同值、语义位独立保留互不引用，TT-8 口径，迭代㊳）
     pub combo_overlay_focused_pressed_bg: Color32,
+    /// PipsPager 圆点与导航钮 rest·选中前景（官方
+    /// ControlStrongFillColorDefault `#8BFFFFFF`/`#72000000` α 阶 over
+    /// panel_bg 截断收敛实色——官方同 token 双消费（pip/导航钮）单槽族，
+    /// 迭代㊴；mix_colors 截断验算：dark 29+226×(139/255)=152.19→152 /
+    /// 31+224×(139/255)=153.10→153 / 34+221×(139/255)=154.47→154 =
+    /// #98999A；light 255×(141/255)=141.0→141 = #8D8D8D）
+    pub pips_pager_fg: Color32,
+    /// PipsPager 圆点与导航钮 hover·pressed 前景（官方
+    /// TextFillColorSecondary `#C5FFFFFF`/`#9E000000` 同法截断——与
+    /// `breadcrumb_fg_hover` 同源同值、语义位独立保留互不引用，TT-8
+    /// 口径，迭代㊴；dark #CBCCCC / light #616161 验算同 breadcrumb 行）
+    pub pips_pager_fg_active: Color32,
+    /// PipsPager 圆点与导航钮 disabled 前景（官方
+    /// ControlStrongFillColorDisabled `#3FFFFFFF`/`#51000000` 同法截断
+    /// ——框架 disabled_alpha 单重承载不另乘，segmented 坑注口径，迭代㊴；
+    /// mix_colors 截断验算：dark 29+226×(63/255)=84.83→84 / 31+224×(63/255)
+    /// =86.34→86 / 34+221×(63/255)=88.60→88 = #545658；light
+    /// 255×(174/255)=174.0→174 = #AEAEAE）
+    pub pips_pager_fg_disabled: Color32,
     pub faint_bg: Color32,
     pub code_bg: Color32,
 }
@@ -266,6 +285,12 @@ pub const DARK: Palette = Palette {
     // 可编辑下拉 overlay 带聚焦 pressed 槽（迭代㊳——ControlAltFillColorQuarternary
     // 同法实算；与 toggle_off_pressed_bg 同源同值、语义位独立保留互不引用）
     combo_overlay_focused_pressed_bg: rgb(0x2D, 0x2F, 0x32),
+    // PipsPager 前景三槽（迭代㊴——ControlStrong 前景系 α 阶 over panel_bg
+    // 截断收敛实色；官方同 token 双消费（pip/导航钮）单槽族，实算验算随
+    // 字段 doc）
+    pips_pager_fg: rgb(0x98, 0x99, 0x9A),
+    pips_pager_fg_active: rgb(0xCB, 0xCC, 0xCC),
+    pips_pager_fg_disabled: rgb(0x54, 0x56, 0x58),
     faint_bg: rgb(0x1A, 0x1C, 0x1F),
     code_bg: rgb(0x1A, 0x1C, 0x1F),
 };
@@ -342,6 +367,10 @@ pub const LIGHT: Palette = Palette {
     // 可编辑下拉 overlay 带聚焦 pressed 槽（同 DARK 注；light
     // ControlAltFillColorQuarternary 截断同法）
     combo_overlay_focused_pressed_bg: rgb(0xE7, 0xE7, 0xE7),
+    // PipsPager 前景三槽（同 DARK 注）
+    pips_pager_fg: rgb(0x8D, 0x8D, 0x8D),
+    pips_pager_fg_active: rgb(0x61, 0x61, 0x61),
+    pips_pager_fg_disabled: rgb(0xAE, 0xAE, 0xAE),
     faint_bg: rgb(0xF0, 0xF1, 0xF3),
     code_bg: rgb(0xF0, 0xF1, 0xF3),
 };

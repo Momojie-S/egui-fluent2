@@ -12,6 +12,12 @@ SelectorBar / NavigationView / TabView 三替代——本库「官方全集驱�
 定位收录，选型时优先考虑三替代，坑注详见下）。选中索引
 `usize` 由调用方持：恒有选中（控件内每帧 clamp）。
 
+键盘方向键语义家族口径（勿互推）：pivot 的 ←/→ = 直接换选 + 焦点随迁
+（官方 OnHeaderKeyDown MoveTo* 直译）；segmented / navigation_bar /
+pips_pager = ←/→ 移焦不换选——四件各随正源（差异面：navigation_bar
+带 Home/End 与回绕（egui 化裁定）、pips_pager 双键双轴无 Home/End
+不回绕（官方无该面）、segmented 仅横轴单键——见各组件页）。
+
 ## 规格
 
 ### 容器
@@ -71,8 +77,7 @@ SelectorBar / NavigationView / TabView 三替代——本库「官方全集驱�
 
 ### 键盘与焦点
 
-- **标题区 ←/→ 直接换选**（官方 OnHeaderKeyDown 直译——**与
-  segmented「方向键移焦不选中」语义相反，两控件各随正源勿互推**）；
+- **标题区 ←/→ 直接换选**（官方 OnHeaderKeyDown 直译）；
   换选 + 焦点随迁新选中项；相邻 disabled 跳过（**←/→ 步进限定**——
   本库 enabled 扩展字段自定语义，官方标题项无 enabled 交互面，申报）；
   **不回绕**（静态标题口径）；到端停（官方「到端走系统移焦」分支

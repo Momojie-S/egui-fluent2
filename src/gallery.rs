@@ -176,6 +176,15 @@ pub struct GalleryState {
     /// 持权威文本；默认空串，与 `editable_combo_choice: None` 同刻各给
     /// = 双轨初始一致契约）
     pub editable_combo_text: String,
+    /// PipsPager 演示当前选中页（迭代㊴——调用方持权威值，官方
+    /// SelectedPageIndex 直译；三载体共用一份——水平溢出/竖直/VOnPO
+    /// 单状态多视图联动 = 演示语义本体，越界每帧 clamp 到 pages−1 即
+    /// 官方 clamp 实机；默认 0 = 官方初始第 0 项直译）
+    pub pager_selected: usize,
+    /// PipsPager 演示页数（迭代㊴——三载体共用页数驱动，加减钮可调
+    /// 1..=12；默认 5 与官方 MaxVisiblePips 默认值同值——开机
+    /// 水平/VOnPO 载体无溢出（可见数 = 页数），调到 >5 才现溢出滚动）
+    pub pager_pages: usize,
 }
 
 impl Default for GalleryState {
@@ -254,6 +263,8 @@ impl Default for GalleryState {
             pill_button_on: true,
             editable_combo_choice: None,
             editable_combo_text: String::new(),
+            pager_selected: 0,
+            pager_pages: 5,
         }
     }
 }
@@ -687,6 +698,65 @@ fn breadcrumb_section(ui: &mut Ui, state: &mut GalleryState) {
             let _ = crate::breadcrumb_bar(ui, &display, None::<fn(usize)>);
         },
     );
+}
+
+/// PipsPager 演示节（迭代㊴装配）。三载体共用 `pager_selected` +
+/// `pager_pages` 两字段（调用方单状态多视图——一份选中值/页数喂三载体，
+/// 换选联动即官方 SelectedPageIndex 写回语义的实机；页数越界每帧
+/// clamp 到 pages−1 亦官方 T11 实机）。人验收载体（40-acceptance）：
+/// P1 滚动动画节奏（0.25s——连续点击 pip / 首页↔末页程序跳页，中途
+/// 快速换选平滑续走；页数调到 >5 现溢出滚动，9 页 = 验收文案值）/
+/// P2 VOnPO 载体指针进出容器钮显隐瞬切利落 / P4 竖直载体上下钮与
+/// 纵向滚动（max_visible 3 < 页数 5——开机即溢出，滚动常驻可验）。
+fn pips_pager_section(ui: &mut Ui, state: &mut GalleryState) {
+    ui.label("PipsPager:");
+    // 页数控制行（页数可调——加减钮钳 1..=12：下限 1 不入空态演示位
+    // （空态归断言面 A6，40-acceptance），上限 12 覆盖 P1 验收文案 9 页
+    // 含余量）+ 程序跳页两钮（直写 selected——官方程序置
+    // SelectedPageIndex 对位，下帧 clamp + 滚动动画播放）
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label(format!("页数：{}（三载体共用）", state.pager_pages));
+        if ui.button("+").clicked() && state.pager_pages < 12 {
+            state.pager_pages += 1;
+        }
+        if ui.button("−").clicked() && state.pager_pages > 1 {
+            state.pager_pages -= 1;
+        }
+        if ui.button("跳首页").clicked() {
+            state.pager_selected = 0;
+        }
+        if ui.button("跳末页").clicked() {
+            state.pager_selected = state.pager_pages - 1;
+        }
+    });
+    // 水平溢出载体（P1）：薄函数官方默认形态（水平 + max_visible 5 +
+    // 双钮 Collapsed）——页数 >5 时视口溢出、选中迁移走 0.25s 滚动动画
+    crate::pips_pager(ui, &mut state.pager_selected, Some(state.pager_pages));
+    // 竖直载体（P4）：页数随 `pager_pages`、max_visible 3 < 页数默认
+    // 5——纵向滚动开机即有；双钮 Visible 恒显（上下 chevron
+    // EDDB/EDDC 竖直基准字形直绘）
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("竖直（双钮恒显，可见 3）：");
+        let mut selected = state.pager_selected;
+        let _ = crate::PipsPager::new(Some(state.pager_pages))
+            .max_visible_pips(3)
+            .orientation(crate::PipsPagerOrientation::Vertical)
+            .previous_button_visibility(crate::PipsPagerButtonVisibility::Visible)
+            .next_button_visibility(crate::PipsPagerButtonVisibility::Visible)
+            .show(ui, &mut selected);
+        state.pager_selected = selected;
+    });
+    // VOnPO 载体（P2）：双钮 VisibleOnPointerOver——指针或键盘焦点入
+    // 容器钮显、出容器即隐（瞬切无渐变；占布局、显隐不抖）
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("双钮 VOnPO（悬停显）：");
+        let mut selected = state.pager_selected;
+        let _ = crate::PipsPager::new(Some(state.pager_pages))
+            .previous_button_visibility(crate::PipsPagerButtonVisibility::VisibleOnPointerOver)
+            .next_button_visibility(crate::PipsPagerButtonVisibility::VisibleOnPointerOver)
+            .show(ui, &mut selected);
+        state.pager_selected = selected;
+    });
 }
 
 /// 渲染 gallery 全部内容；demo 与测试的唯一 UI 入口。
@@ -1509,6 +1579,10 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // ——路径 label 联动）+ 钉宽 200 溢出载体（两载体互异 salt 子 Ui
     // 隔离——BB-19 规避通道库内实证）。详见 breadcrumb_section doc
     breadcrumb_section(ui, state);
+    // PipsPager 演示节（迭代㊴）：三载体共用两字段（水平溢出 + 页数可调
+    // 与程序跳页——滚动动画人验收载体 / 竖直 Visible 双钮——纵向滚动 /
+    // VOnPO 双钮——显隐节奏）。详见 pips_pager_section doc
+    pips_pager_section(ui, state);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项

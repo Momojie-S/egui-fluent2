@@ -24,6 +24,7 @@ mod info_bar_toast;
 mod navigation_bar;
 mod navigation_view;
 mod number_box;
+mod pips_pager;
 mod pivot;
 mod popup;
 mod progress;
@@ -128,6 +129,12 @@ pub use navigation_view::{
 pub use number_box::{
     INLINE_MIN_WIDTH, NumberBox, NumberBoxSpinButtonPlacement, SPIN_BUTTON_GLYPH_SIZE,
     SPIN_BUTTON_MARGIN, SPIN_BUTTON_MIN_WIDTH, SPIN_REPEAT_DELAY, SPIN_REPEAT_RATE, number_box,
+};
+pub use pips_pager::{
+    PIPS_PAGER_NAV_BUTTON_SIZE, PIPS_PAGER_NAV_GLYPH_SIZE, PIPS_PAGER_NAV_PRESSED_SCALE,
+    PIPS_PAGER_PIP_CROSS_SIZE, PIPS_PAGER_PIP_DIAMETER, PIPS_PAGER_PIP_DIAMETER_SELECTED,
+    PIPS_PAGER_PIP_HIT_SIZE, PIPS_PAGER_SCROLL_ANIM_SECS, PipsPager, PipsPagerButtonVisibility,
+    PipsPagerOrientation, pips_pager,
 };
 pub use pivot::{
     PIVOT_FADE_IN_SECS, PIVOT_FLY_IN_DISTANCE, PIVOT_FLY_IN_SECS, PIVOT_HEADER_FONT_SIZE,

@@ -13,6 +13,11 @@
 48 图标列与本件 72 堆叠栏形似不同件。选中索引 `Option<usize>`
 由调用方持：初始无选中是合法态；内容切换归调用方（本件无内容区）。
 
+键盘方向键语义家族口径（勿互推）：本件 ↑/↓ 移焦不换选（Home/End 与
+回绕系 egui 化裁定）；pivot 为换选 + 焦点随迁——四件各随正源
+（pips_pager 双键双轴、无 Home/End 不回绕；segmented 仅横轴单键——
+见各组件页）。
+
 ## 规格
 
 ### 容器
@@ -96,9 +101,8 @@
 ### 键盘与焦点
 
 - ↑/↓ 移焦相邻 enabled 项（跨两区连续序列、回绕、移焦**不换选**
-  ——官方 SelectionFollowsFocus 默认 Disabled 亲缘；与 pivot 的
-  ←/→ 直接换选语义相反，勿互推）；Home/End 移焦首/末 enabled 项
-  （navigation_view 口径）；无聚焦项方向键 no-op
+  ——官方 SelectionFollowsFocus 默认 Disabled 亲缘）；Home/End 移焦
+  首/末 enabled 项（navigation_view 口径）；无聚焦项方向键 no-op
 - Space/Enter 聚焦项合成点击（写回 + 回调恒发）；Tab 项间停靠
   （egui 焦点链白得）；焦点环：家族环（Outside + 圆角 4）
 - 焦点锁：聚焦项逐帧 `set_focus_lock_filter(vertical_arrows)`

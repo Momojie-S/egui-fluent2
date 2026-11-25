@@ -8,6 +8,9 @@
 //! **声明段外条目**（迭代㉕，fonts.md 口径注）：`ATTENTION`(EA38) /
 //! `INFORMATIONAL_ICON`(F13F) / `REVEAL`(E052) 超 E700–E9FF 段——均官方表
 //! 实条目，本机 segmdl2.ttf cmap 三码位实测在案（2026-11-20）。
+//! 迭代㊴增 `PIPS_CHEVRON_UP`(EDDB) / `PIPS_CHEVRON_DOWN`(EDDC) 两枚
+//! 表外条目——官方 WinUI PipsPager 模板 Glyph 直译、learn 表未载（segmdl2
+//! cmap + 轮廓几何实测在案），同口径注。
 //!
 //! 渲染走 Proportional 族（字体链尾命中 segmdl2.ttf，见 [`crate::fonts`]）；
 //! 图标字符**不得**放进 [`crate::fonts::BOLD_FAMILY`] 等命名字体族文本——命名族
@@ -108,6 +111,24 @@ pub mod icon {
     /// RevealButton `Text="&#xE052;"` 直译。码位在 E700 段**之前**——
     /// segmdl2 cmap 实测在案，fonts.md 口径注）
     pub const REVEAL: char = '\u{E052}';
+    /// PipsPager 上小 chevron（消费位：竖直布局 Previous 导航钮；官方
+    /// PipsPager 模板 Glyph EDDB 直译——MDL2 ChevronUpSmall 8px 优选族，
+    /// learn 表未载、segmdl2 cmap + 轮廓几何实测在案（尖顶朝上）；与
+    /// E96D legacy Small 族同名代际不同形，advance 2048 满宽专为 8px
+    /// 小字号设计。码位超 E700–E9FF 声明段——fonts.md 口径注）
+    pub const PIPS_CHEVRON_UP: char = '\u{EDDB}';
+    /// PipsPager 下小 chevron（消费位：竖直布局 Next 导航钮；官方模板
+    /// EDDC 直译——ChevronDownSmall 8px 优选族，几何实测尖顶朝下；
+    /// 口径同 PIPS_CHEVRON_UP）
+    pub const PIPS_CHEVRON_DOWN: char = '\u{EDDC}';
+    /// PipsPager 左小 chevron（消费位：水平布局 Previous 导航钮——官方
+    /// RotateTransform −90° 换向的码位映射对位，视觉终点 = 朝左小
+    /// chevron；MDL2 ChevronLeftSmall E96F，learn 表载段位）
+    pub const PIPS_CHEVRON_LEFT: char = '\u{E96F}';
+    /// PipsPager 右小 chevron（消费位：水平布局 Next 导航钮；MDL2
+    /// ChevronRightSmall E970——勿与 E974（CHEVRON_RIGHT_MED 中箭头）
+    /// 误引，icons.rs 现役注释已区分）
+    pub const PIPS_CHEVRON_RIGHT: char = '\u{E970}';
 }
 
 /// MDL2 图标 → RichText（Proportional 族；图标一律经此构造，禁止放进命名字体族）

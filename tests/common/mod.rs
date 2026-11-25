@@ -541,8 +541,11 @@ pub fn smoke_budget() -> (f32, f32) {
         // EditableComboBox 节（combo 行紧后交互行 + disabled 两档行——自然
         // 高）四调（5218→5322——加节消耗实测恰 104 与 TB/PB 节同值、两模式
         // nav 末项同值 5130.25→5234.25、两窗同调，主控批准；依据见
+        // tests/snapshot.rs 守卫注释）；迭代㊴ PipsPager 节（breadcrumb
+        // 节紧后三载体）五调（5322→5542——加节消耗实测恰 220、两模式
+        // nav 末项同值 5234.25→5454.25、两窗同调，主控批准；依据见
         // tests/snapshot.rs 守卫注释）。
-        FontSource::Builtin => (640.0, 5322.0),
+        FontSource::Builtin => (640.0, 5542.0),
         // S5 实测回填（50-plan S5.1，2026-11-23 本机实测；依据见 10-mechanics
         // §7 与 tests/snapshot.rs smoke 长注）：nav 末项实测 4963.1875（4600/
         // 5010/5300 三窗同值——系统模式下定位窗无关，与内置「随窗走」形态
@@ -553,7 +556,8 @@ pub fn smoke_budget() -> (f32, f32) {
         // 累计漂移非本批面，仅申报，差值 40.94 若后续批次再触 smoke 域复核）；
         // 迭代㊲ PillButton 节两窗同调再 +104（5274→5378——消耗与 TB 节同值，
         // 主控批准）；迭代㊳ EditableComboBox 节两窗同调再 +104（5378→5482
-        // ——消耗与 TB/PB 节同值，主控批准）。
-        FontSource::System => (640.0, 5482.0),
+        // ——消耗与 TB/PB 节同值，主控批准）；迭代㊴ PipsPager 节两窗同调
+        // 再 +220（5482→5702——消耗与内置同值，主控批准）。
+        FontSource::System => (640.0, 5702.0),
     }
 }

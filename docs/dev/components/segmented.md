@@ -9,6 +9,10 @@
 `radio_selected`，收纳型单选用 `combo_box`。选中态 `Option<usize>`
 由调用方持：`None` = 无选中（官方初始态直译）、`Some(i)` = 选中项。
 
+键盘方向键语义家族口径（勿互推）：本件 ←/→ 移焦不换选；pivot 为换选
++ 焦点随迁——四件各随正源（pips_pager 双键双轴、无 Home/End 不回绕；
+navigation_bar 带 Home/End 与回绕（egui 化裁定）——见各组件页）。
+
 ## 规格
 
 ### 容器
