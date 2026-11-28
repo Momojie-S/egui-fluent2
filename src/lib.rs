@@ -37,7 +37,12 @@ pub use icons::{icon, icon_label, icon_text};
 pub use palette::{DARK, LIGHT, Palette, mix_colors, palette};
 pub use spec::{
     BUTTON_PADDING, FONT_SIZE_BODY_LARGE, FONT_SIZE_DISPLAY, FONT_SIZE_SUBTITLE, FONT_SIZE_TITLE,
-    FONT_SIZE_TITLE_LARGE,
+    FONT_SIZE_TITLE_LARGE, SCROLL_ARROW_GLYPH_MARGIN, SCROLL_ARROW_GLYPH_SIZE,
+    SCROLL_ARROW_PRESSED_SCALE, SCROLL_ARROW_SIZE, SCROLL_BAR_CORNER_RADIUS, SCROLL_BAR_HIT_BAND,
+    SCROLL_BAR_MARGIN, SCROLL_BAR_SIZE, SCROLL_BAR_THIN_WIDTH, SCROLL_BAR_THUMB_MIN_LENGTH,
+    SCROLL_BAR_THUMB_OFFSET, SCROLL_CONTRACT_DELAY_SECS, SCROLL_EXPAND_DELAY_SECS,
+    SCROLL_HIDE_DELAY_SECS, SCROLL_REPEAT_SECS, SCROLL_SMALL_CHANGE_DIVISOR,
+    SCROLL_WIDTH_ANIM_SECS,
 };
 pub use style::{apply_preference, install_styles};
 pub use widgets::{
@@ -132,7 +137,8 @@ pub use widgets::{
     ContentDialogButton, ContentDialogResult, EditAction, EditMenuState, EditableComboBoxResponse,
     HeroContentPlacement, InfoBarSeverity, LabelPosition, MenuItem, NavBar, NavBarItem,
     NavigationItem, NumberBox, NumberBoxSpinButtonPlacement, PipsPager, PipsPagerButtonVisibility,
-    PipsPagerOrientation, PivotItem, QuerySubmit, SearchLineEditResponse, Segmented, SegmentedItem,
+    PipsPagerOrientation, PivotItem, QuerySubmit, ScrollViewer, ScrollViewerOutput,
+    ScrollViewerScrollBarVisibility, SearchLineEditResponse, Segmented, SegmentedItem,
     SegmentedStyle, SplitButtonResponse, StateTipState, Suggestion, TabItem, TabWidthMode,
     TailVisibility, TeachingTip, TeachingTipResponse, TextChangeReason, TextSubmit, TipPlacement,
     ToastPosition, auto_suggest_box, breadcrumb_bar, caption_button_at, card, check_box, combo_box,
@@ -146,10 +152,10 @@ pub use widgets::{
     multiline_text_edit_with_width, nav_bar, navigation_view, number_box, paint_focus_ring,
     password_edit, password_edit_with_width, pill_button, pips_pager, pivot,
     primary_push_setting_card, progress_bar, progress_ring, push_setting_card, radio_selected,
-    radio_value, range_setting_card, search_line_edit, search_line_edit_with_width, segmented,
-    separator, separator_vertical, settings_card, settings_expander, settings_expander_item,
-    simple_card, slider, slider_stepped, split_button, standard_button, state_tool_tip,
-    switch_setting_card, tab_view, text_edit, text_edit_with_hint, text_edit_with_width,
-    toggle_button, toggle_switch, toggle_switch_labeled, tooltip, tooltip_bottom,
-    tooltip_bottom_on_disabled, tooltip_on_disabled,
+    radio_value, range_setting_card, scroll_viewer, search_line_edit, search_line_edit_with_width,
+    segmented, separator, separator_vertical, settings_card, settings_expander,
+    settings_expander_item, simple_card, slider, slider_stepped, split_button, standard_button,
+    state_tool_tip, switch_setting_card, tab_view, text_edit, text_edit_with_hint,
+    text_edit_with_width, toggle_button, toggle_switch, toggle_switch_labeled, tooltip,
+    tooltip_bottom, tooltip_bottom_on_disabled, tooltip_on_disabled,
 };

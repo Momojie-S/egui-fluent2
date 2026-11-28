@@ -79,6 +79,11 @@ fn build_style(theme: Theme) -> Style {
     style.spacing.button_padding = Vec2::new(12.0, 6.0);
     style.spacing.item_spacing = Vec2::new(8.0, 8.0);
     style.spacing.interact_size.y = 28.0;
+    // 滚动样式基建（迭代㊵ scroll_viewer）：官方滚动容器无边缘渐晕面（内容
+    // 延伸由滚动条本身指示）——egui 内建 fade 清零（全局通道唯一，fade 无
+    // per-area 开关；scroll_viewer 基建接管该值。连带申报：未迁移 6 使用点
+    // 过渡态失去渐晕，迁移批收口）
+    style.spacing.scroll.fade.strength = 0.0;
     // 界面文字不可选中（egui 默认 true 使所有 Label 悬浮显示 I-beam 编辑光标，
     // chrome 文字像编辑态）；内容区按需显式 `Label::selectable(true)`
     style.interaction.selectable_labels = false;

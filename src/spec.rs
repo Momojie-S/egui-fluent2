@@ -52,6 +52,53 @@ pub(crate) const FOCUS_RING_WIDTH: f32 = 1.5;
 pub(crate) const ANIM_FADE_SECS: f32 = 0.083;
 pub(crate) const PRESS_OFFSET_Y: f32 = 1.0;
 
+// ---- 滚动样式基建（scroll_viewer——17 枚全 pub 公开档，lib.rs 单条
+//      re-export；官方出处逐枚见各 doc 注——mux 模板资源键为主，混含
+//      容器侧资源与代码常量、learn 布局建议）----
+
+/// 滚动条总宽 12（官方 `ScrollBarSize`——= 展开 thumb 宽 = 箭头钮边长）
+pub const SCROLL_BAR_SIZE: f32 = 12.0;
+/// 收起态 thumb 宽 8（官方 `ScrollBarVerticalThumbMinWidth`）
+pub const SCROLL_BAR_THIN_WIDTH: f32 = 8.0;
+/// 收起态 thumb 偏移 2（官方 `ScrollBarThumbOffset`——条带内左隙 2 右隙 2）
+pub const SCROLL_BAR_THUMB_OFFSET: f32 = 2.0;
+/// thumb 最小长 30（官方 `ScrollBarVerticalThumbMinHeight`）
+pub const SCROLL_BAR_THUMB_MIN_LENGTH: f32 = 30.0;
+/// thumb/root 圆角 3（官方 `ScrollBarCornerRadius`；轨道 6 = ×2 官方
+/// converter 口径内联，不另立常量）
+pub const SCROLL_BAR_CORNER_RADIUS: u8 = 3;
+/// 条与视口边距 1（官方 `ScrollViewScrollBarsMargin` Padding 1）
+pub const SCROLL_BAR_MARGIN: f32 = 1.0;
+/// 覆盖命中带 16（learn「overlaid as 16px」布局建议直译——视觉 12 +
+/// 边距 1 + 命中余量 3；唯一非模板几何值）
+pub const SCROLL_BAR_HIT_BAND: f32 = 16.0;
+/// 箭头钮边长 12（官方 `ScrollBarSize` 同值——模板按钮 Width/MinHeight）
+pub const SCROLL_ARROW_SIZE: f32 = 12.0;
+/// 箭头字形字号 8（官方 `ScrollBarButtonArrowIconFontSize`）
+pub const SCROLL_ARROW_GLYPH_SIZE: f32 = 8.0;
+/// 箭头按压缩放 0.875（官方 `ScrollBarButtonArrowScalePressed`——瞬切）
+pub const SCROLL_ARROW_PRESSED_SCALE: f32 = 0.875;
+/// 箭头字形钮内偏移 4（官方 `ScrollBarVerticalDecreaseMargin` 四键族
+/// ——各键单方向 4，字形朝 thumb 侧偏移非几何居中）
+pub const SCROLL_ARROW_GLYPH_MARGIN: f32 = 4.0;
+/// 展开起始延迟 0.40s（官方 `ScrollBarExpandBeginTime`）
+pub const SCROLL_EXPAND_DELAY_SECS: f32 = 0.40;
+/// 收回起始延迟 0.50s（官方 `ScrollBarContractBeginTime`）
+pub const SCROLL_CONTRACT_DELAY_SECS: f32 = 0.50;
+/// 停止滚动全隐延迟 2.0s（官方出处在容器侧——ScrollView 倒计时
+/// `s_noIndicatorCountdown` 与过渡关键帧 `ScrollViewScrollBarsSeparatorContractDelay`
+/// 同为 2s；ScrollBar 资源键 `ScrollBarContractDelay` 同值但仅声明、模板零引用）
+pub const SCROLL_HIDE_DELAY_SECS: f32 = 2.0;
+/// thumb 宽度展开/收起时长 0.167s（官方 `ScrollBarExpandDuration` /
+/// `ScrollBarContractDuration` 双键同值收敛单常量——官方分叉时拆双）
+pub const SCROLL_WIDTH_ANIM_SECS: f32 = 0.167;
+/// 箭头/轨道按住重复间隔 0.05s（官方 RepeatButton `Interval="50"`——
+/// f64 承载 `Duration::from_secs_f64`，SPIN_REPEAT 先例）
+pub const SCROLL_REPEAT_SECS: f64 = 0.05;
+/// 步进档比 8.0（官方 `s_defaultViewportToSmallChangeRatio`——
+/// SmallChange = max(1, viewport/8)）
+pub const SCROLL_SMALL_CHANGE_DIVISOR: f32 = 8.0;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,5 +128,23 @@ mod tests {
         assert_eq!(FOCUS_RING_WIDTH, 1.5);
         assert_eq!(ANIM_FADE_SECS, 0.083);
         assert_eq!(PRESS_OFFSET_Y, 1.0);
+        // 滚动样式常量 17 枚（官方出处逐枚见 doc 注——值源 change 20-api §4）
+        assert_eq!(SCROLL_BAR_SIZE, 12.0);
+        assert_eq!(SCROLL_BAR_THIN_WIDTH, 8.0);
+        assert_eq!(SCROLL_BAR_THUMB_OFFSET, 2.0);
+        assert_eq!(SCROLL_BAR_THUMB_MIN_LENGTH, 30.0);
+        assert_eq!(SCROLL_BAR_CORNER_RADIUS, 3);
+        assert_eq!(SCROLL_BAR_MARGIN, 1.0);
+        assert_eq!(SCROLL_BAR_HIT_BAND, 16.0);
+        assert_eq!(SCROLL_ARROW_SIZE, 12.0);
+        assert_eq!(SCROLL_ARROW_GLYPH_SIZE, 8.0);
+        assert_eq!(SCROLL_ARROW_PRESSED_SCALE, 0.875);
+        assert_eq!(SCROLL_ARROW_GLYPH_MARGIN, 4.0);
+        assert_eq!(SCROLL_EXPAND_DELAY_SECS, 0.40);
+        assert_eq!(SCROLL_CONTRACT_DELAY_SECS, 0.50);
+        assert_eq!(SCROLL_HIDE_DELAY_SECS, 2.0);
+        assert_eq!(SCROLL_WIDTH_ANIM_SECS, 0.167);
+        assert_eq!(SCROLL_REPEAT_SECS, 0.05);
+        assert_eq!(SCROLL_SMALL_CHANGE_DIVISOR, 8.0);
     }
 }

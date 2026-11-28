@@ -29,6 +29,7 @@ mod pivot;
 mod popup;
 mod progress;
 mod radio_button;
+mod scroll_viewer;
 mod segmented;
 mod separator;
 mod setting_card;
@@ -147,6 +148,9 @@ pub use popup::{
 };
 pub use progress::{progress_bar, progress_ring};
 pub use radio_button::{radio_selected, radio_value};
+pub use scroll_viewer::{
+    ScrollViewer, ScrollViewerOutput, ScrollViewerScrollBarVisibility, scroll_viewer,
+};
 pub use segmented::{
     SEGMENTED_BUTTON_ITEM_SPACING, SEGMENTED_DISABLED_OPACITY, SEGMENTED_HOVER_MARGIN_EDGE,
     SEGMENTED_HOVER_MARGIN_INNER, SEGMENTED_HOVER_MARGIN_V, SEGMENTED_ITEM_CONTENT_MARGIN,

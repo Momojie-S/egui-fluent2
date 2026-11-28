@@ -27,6 +27,11 @@
 | `pips_pager_fg` | `#98999A` | `#8D8D8D` | PipsPager 圆点与导航钮 rest·选中前景（官方 ControlStrongFillColorDefault `#8BFFFFFF`/`#72000000` over panel_bg 截断收敛实色——官方同 token 双消费（pip/导航钮）单槽族，迭代㊴） |
 | `pips_pager_fg_active` | `#CBCCCC` | `#616161` | PipsPager 圆点与导航钮 hover·pressed 前景（官方 TextFillColorSecondary `#C5FFFFFF`/`#9E000000` 同法截断——与 `breadcrumb_fg_hover` 同源同值、语义位独立保留互不引用，迭代㊴） |
 | `pips_pager_fg_disabled` | `#545658` | `#AEAEAE` | PipsPager 圆点与导航钮 disabled 前景（官方 ControlStrongFillColorDisabled `#3FFFFFFF`/`#51000000` 同法截断——框架 disabled_alpha 单重承载不另乘，segmented 坑注口径，迭代㊴） |
+| `scrollbar_fg` | `#98999A` | `#8D8D8D` | 滚动条 thumb 全态 + 箭头 rest 前景 + 箭头 pressed 底（官方 ControlStrongFillColorDefault `#8BFFFFFF`/`#72000000` over panel_bg 截断收敛实色——thumb 三态同色单槽族；与 `pips_pager_fg` 同 token 同值语义位独立，迭代㊵） |
+| `scrollbar_fg_active` | `#CBCCCC` | `#616161` | 滚动条箭头 hover·pressed 前景（官方 TextFillColorSecondary `#C5FFFFFF`/`#9E000000` 同法截断——与 `pips_pager_fg_active`/`breadcrumb_fg_hover` 同源同值语义位独立，迭代㊵） |
+| `scrollbar_fg_disabled` | `#545658` | `#AEAEAE` | 滚动条箭头 disabled 前景（官方 ControlStrongFillColorDisabled `#3FFFFFFF`/`#51000000` 同法截断——只在禁用后的收回过渡期内可见（禁用的条随后全隐），迭代㊵） |
+| `scrollbar_track_bg` | `#2C2C2C` | `#F9F9F9` | 滚动条轨道底（官方 AcrylicInAppFillColorDefault FallbackColor 逐字直译——官方无实时模糊环境退化值即本库渲染条件，零换系，迭代㊵） |
+| `scrollbar_button_hover_bg` | `#383838` | `#F0F0F0` | 滚动条箭头 hover 底（官方 SubtleFillColorSecondary `#0FFFFFFF`/`#09000000` over track fallback 截断收敛——dark 44+211×15/255=56.41→56 / light 249×246/255=240.21→240，迭代㊵） |
 | `combo_overlay_focused_pressed_bg` | `#2D2F32` | `#E7E7E7` | 可编辑下拉 overlay 带聚焦 pressed 底（官方 ComboBoxFocusedDropDownBackgroundPointerPressed = ControlAltFillColorQuarternary 同法实算——与 `toggle_off_pressed_bg` 同源同值、语义位独立保留互不引用，TT-8 口径，迭代㊳） |
 | `border_focus` | `#3A3D42` | `#C9CDD3` | 按下态描边 |
 | `border_strong` | `#3A3D42` | `#D0D3D8` | 分隔线/缩进线 |
@@ -69,8 +74,9 @@
 
 ## 共享几何 / 动效常量
 
-非颜色规格值的唯一真源，代码住 `src/spec.rs`（`pub(crate)`），单测逐值钉定
-（AGENTS.md §5.2 第二层）：
+非颜色规格值的唯一真源，代码住 `src/spec.rs`（`pub(crate)` 纪律值；
+公开档常量单条 re-export——`BUTTON_PADDING` / `FONT_SIZE_*` /
+`SCROLL_*` 先例），单测逐值钉定（AGENTS.md §5.2 第二层）：
 
 | 常量 | 类型 | 值 | 语义 |
 |---|---|---|---|
@@ -84,6 +90,33 @@
 | `FOCUS_RING_WIDTH` | f32 | 1.5 | 键盘焦点环宽（逻辑像素） |
 | `ANIM_FADE_SECS` | f32 | 0.083 | hover 淡入时长（秒；官方 Bare-Minimum Fade 83ms 直译） |
 | `PRESS_OFFSET_Y` | f32 | 1.0 | 按下位移（逻辑像素） |
+
+### 滚动样式常量（公开档——lib.rs 单条 re-export）
+
+| 常量 | 类型 | 值 | 语义 |
+|---|---|---|---|
+| `SCROLL_BAR_SIZE` | f32 | 12.0 | 滚动条总宽（= 展开 thumb 宽 = 箭头钮边长；官方 ScrollBarSize） |
+| `SCROLL_BAR_THIN_WIDTH` | f32 | 8.0 | 收起态 thumb 宽（官方 ScrollBarVerticalThumbMinWidth） |
+| `SCROLL_BAR_THUMB_OFFSET` | f32 | 2.0 | 收起态 thumb 偏移（官方 ScrollBarThumbOffset） |
+| `SCROLL_BAR_THUMB_MIN_LENGTH` | f32 | 30.0 | thumb 最小长（官方 ScrollBarVerticalThumbMinHeight） |
+| `SCROLL_BAR_CORNER_RADIUS` | u8 | 3 | thumb/root 圆角（官方 ScrollBarCornerRadius；轨道 6 = ×2 converter） |
+| `SCROLL_BAR_MARGIN` | f32 | 1.0 | 条与视口边距（官方 ScrollViewScrollBarsMargin） |
+| `SCROLL_BAR_HIT_BAND` | f32 | 16.0 | 覆盖命中带（learn「overlaid as 16px」布局建议——唯一非模板几何值） |
+| `SCROLL_ARROW_SIZE` | f32 | 12.0 | 箭头钮边长（官方 ScrollBarSize 同值） |
+| `SCROLL_ARROW_GLYPH_SIZE` | f32 | 8.0 | 箭头字形字号（官方 ScrollBarButtonArrowIconFontSize） |
+| `SCROLL_ARROW_PRESSED_SCALE` | f32 | 0.875 | 箭头按压缩放（官方 ScrollBarButtonArrowScalePressed；Discrete 16ms 跳入保持） |
+| `SCROLL_ARROW_GLYPH_MARGIN` | f32 | 4.0 | 箭头字形钮内偏移（朝 thumb 侧 4px 非几何居中——官方 ScrollBarVerticalDecreaseMargin 等四键族） |
+| `SCROLL_EXPAND_DELAY_SECS` | f32 | 0.40 | 展开起始延迟（官方 ScrollBarExpandBeginTime） |
+| `SCROLL_CONTRACT_DELAY_SECS` | f32 | 0.50 | 收回起始延迟（官方 ScrollBarContractBeginTime） |
+| `SCROLL_HIDE_DELAY_SECS` | f32 | 2.0 | 停止滚动全隐延迟（官方出处在容器侧——ScrollView 倒计时 `s_noIndicatorCountdown` 与过渡关键帧 `ScrollViewScrollBarsSeparatorContractDelay` 同为 2s；ScrollBar 资源键 `ScrollBarContractDelay` 同值但仅声明、模板零引用） |
+| `SCROLL_WIDTH_ANIM_SECS` | f32 | 0.167 | thumb 宽度展开/收起时长（官方 Expand/Contract 双键同值收敛单常量） |
+| `SCROLL_REPEAT_SECS` | f64 | 0.05 | 箭头/轨道按住重复间隔（官方 RepeatButton Interval 50ms） |
+| `SCROLL_SMALL_CHANGE_DIVISOR` | f32 | 8.0 | 步进档比（SmallChange = max(1, viewport/8)——官方 s_defaultViewportToSmallChangeRatio） |
+
+透明度时长 0.083s 复用 `ANIM_FADE_SECS`（官方
+ScrollBarOpacityChangeDuration 恰同值——不另立）。缓动 = 官方
+KeySpline "0,0,0,1" 直译——复用 `progress::key_spline` 求值（非时长
+常量不立值，插值锚住 scroll_viewer.rs）。
 
 ## 指示器共享层常量与 accent 交互档
 

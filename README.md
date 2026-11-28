@@ -84,12 +84,13 @@ let p = palette(ctx.theme());
 | `content_dialog`（+ `ContentDialog` builder / `ContentDialogButton` / `ContentDialogResult`） | 内容对话框：模态浮层（烟层+居中框、标题+内容闭包+三钮命令行、默认钮 accent 档、出入场动画、Esc/Enter/焦点链）（WinUI ContentDialog 规范） |
 | `teaching_tip`（+ `TeachingTip` builder / `TeachingTipResponse` / `TipPlacement` / `TailVisibility` / `HeroContentPlacement`） | 教学气泡：半持久内容丰富指导气泡、显式 open 开合、Target 尾巴锚定 + 14 方位档择位矩阵自动回退、非目标挂窗缘、hero 通栏图 full-bleed 贴边（逐角圆角承接）、头部 ✕ + 底部 action 钮（点击留存）、light dismiss 档 opt-in（WinUI 3 TeachingTip 直译） |
 | `state_tool_tip`（+ `StateTipState`） | 状态浮层：加载（spinner 步进 50ms/20°）→ 完成（对勾驻留 1s）→ 200ms 淡出自毁全周期状态机、✕ 手动关直隐、屏幕坐标定位直给、多实例 Id 内建不撞（qfw StateToolTip 直译——非官方形态 opt-in） |
+| `scroll_viewer` / `ScrollViewer`（+ `ScrollViewerOutput` / `ScrollViewerScrollBarVisibility`） | 滚动样式基建：Fluent 滚动视图容器（egui ScrollArea 封装 + 自绘滚动条三段——shy 细条/展开双形态、三计时器显隐编排、箭头步进/轨道翻页/拖动直动、全浮零占位；规格真源 foundations/scroll-viewer.md）（官方 ScrollViewer 滚动条形态直译） |
 | `paint_focus_ring` | 键盘焦点环原语（Outside accent 环，自绘控件收尾必调） |
 | `palette` / `Palette` / `DARK` / `LIGHT` / `mix_colors` | 深浅色板与插值（accent 系钉官方默认盘观察值，不随用户系统强调色） |
 | `install_styles` / `apply_preference` | 深浅双 Style 装配与偏好生效 |
 | `install_fonts` / `FontFallback` / `BOLD_FAMILY` | Segoe/MDL2 运行时加载 + 打包兜底（含 ui-bold 命名字族名） |
 | `icon::*` / `icon_text` / `icon_label` | MDL2 码位常量与图标文本 |
-| `BUTTON_PADDING` / `FONT_SIZE_SUBTITLE` / `FONT_SIZE_TITLE` / `FONT_SIZE_BODY_LARGE` / `FONT_SIZE_TITLE_LARGE` / `FONT_SIZE_DISPLAY` | 共享规格常量公开档：按钮内距 11,5（官方 ButtonPadding 收敛）/ 字阶九档封装常量（Subtitle 20 / Title 28 / Body Large 18 / Title Large 40 / Display 68） |
+| `BUTTON_PADDING` / `FONT_SIZE_SUBTITLE` / `FONT_SIZE_TITLE` / `FONT_SIZE_BODY_LARGE` / `FONT_SIZE_TITLE_LARGE` / `FONT_SIZE_DISPLAY` / `SCROLL_*`（17 枚滚动样式常量） | 共享规格常量公开档：按钮内距 11,5（官方 ButtonPadding 收敛）/ 字阶九档封装常量（Subtitle 20 / Title 28 / Body Large 18 / Title Large 40 / Display 68）/ 滚动样式常量（条带几何 / 显隐延迟 / 动效——清单见 tokens.md「滚动样式常量」节） |
 | `ACCENT_HOVER_OPACITY` / `ACCENT_PRESSED_OPACITY` | 交互档透明度常量（官方 AccentFillColorSecondary/Tertiary 画刷 Opacity 0.9/0.8 直译——toggle/slider/button 五家混色公式单源） |
 
 ## 破坏性变更申报
@@ -110,7 +111,7 @@ let p = palette(ctx.theme());
 其余 Fluent 控件按官方规范全集逐件补齐（消费方需求优先排期），规格见
 docs/dev/components/。
 
-跑 `cargo run --example demo` 看全部控件的实机渲染（深浅快切在窗口右上）。
+跑 `cargo run --example demo` 看全部控件的实机渲染（demo 固定深色主题，不带主题切换）。
 
 ## 规格文档
 

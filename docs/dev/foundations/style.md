@@ -62,6 +62,17 @@ FOCUSABLE）。
   bg_stroke = border_default 1px、fg_stroke = text_primary 1px、圆角 4——
   hovered/active 同角）
 
+## 滚动样式
+
+- `spacing.scroll.fade.strength = 0.0`：官方滚动容器无边缘渐晕面
+  （内容延伸由滚动条本身指示）——egui 内建 fade 清零（全局通道唯一，
+  scroll_viewer 基建接管该值；迭代㊵）。
+- `spacing.scroll.kinetic` 保留 egui 内建默认（decay 0.5s / stop 0.5pt /
+  rubber band）——拖内容/触控板惯性通道；非官方 InteractionTracker
+  复刻（参数系不同行为域一致，scroll-viewer.md 坑注申报）。
+- `spacing.scroll` 其余槽位不配（内建滚动条由 scroll_viewer 统一关闭
+  ——`AlwaysHidden`；未迁移使用点过渡态跑 floating 预设，迁移批收口）。
+
 ## 几何
 
 控件圆角 `CORNER_CONTROL`、窗口/菜单圆角 `CORNER_WINDOW`（官方参考-1）；间距

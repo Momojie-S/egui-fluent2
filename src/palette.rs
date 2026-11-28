@@ -194,6 +194,32 @@ pub struct Palette {
     /// =86.34→86 / 34+221×(63/255)=88.60→88 = #545658；light
     /// 255×(174/255)=174.0→174 = #AEAEAE）
     pub pips_pager_fg_disabled: Color32,
+    /// 滚动条 thumb 全态 + 箭头 rest 前景 + 箭头 pressed 底（官方
+    /// ControlStrongFillColorDefault `#8BFFFFFF`/`#72000000` α 阶 over
+    /// panel_bg 截断收敛实色——thumb 三态同色（rest/PointerOver/Pressed
+    /// 三键同指 ControlStrong）单槽族，迭代㊵；与 `pips_pager_fg` 同 token
+    /// 同值、语义位独立）
+    pub scrollbar_fg: Color32,
+    /// 滚动条箭头 hover·pressed 前景（官方
+    /// ScrollBarButtonArrowForegroundPointerOver/Pressed = TextFillColorSecondary
+    /// `#C5FFFFFF`/`#9E000000` 同法截断——与 `pips_pager_fg_active` /
+    /// `breadcrumb_fg_hover` 同源同值、语义位独立保留互不引用，迭代㊵）
+    pub scrollbar_fg_active: Color32,
+    /// 滚动条箭头 disabled 前景（官方 ScrollBarButtonArrowForegroundDisabled
+    /// = ControlStrongFillColorDisabled `#3FFFFFFF`/`#51000000` 同法截断
+    /// ——只在禁用后的 0.5s 收回过渡期内可见（禁用的条随后全隐；过渡期内
+    /// 轨道与箭头由框架 disabled_alpha 单重承载），迭代㊵）
+    pub scrollbar_fg_disabled: Color32,
+    /// 滚动条轨道底（官方 AcrylicInAppFillColorDefault 的 FallbackColor
+    /// 逐字直译——[AC] L44 dark `#2C2C2C` / L96 light `#F9F9F9`：官方
+    /// 「无实时模糊环境」退化值即本库渲染条件，零换系申报，迭代㊵）
+    pub scrollbar_track_bg: Color32,
+    /// 滚动条箭头 hover 底（官方 ScrollBarButtonBackgroundPointerOver =
+    /// SubtleFillColorSecondary `#0FFFFFFF`/`#09000000` over track fallback
+    /// 截断收敛实色——基底 = `scrollbar_track_bg`（expanded 态已知底），
+    /// dark 44+211×(15/255)=56.41→56 = `#383838` / light 249×(246/255)
+    /// =240.21→240 = `#F0F0F0`，迭代㊵）
+    pub scrollbar_button_hover_bg: Color32,
     pub faint_bg: Color32,
     pub code_bg: Color32,
 }
@@ -291,6 +317,14 @@ pub const DARK: Palette = Palette {
     pips_pager_fg: rgb(0x98, 0x99, 0x9A),
     pips_pager_fg_active: rgb(0xCB, 0xCC, 0xCC),
     pips_pager_fg_disabled: rgb(0x54, 0x56, 0x58),
+    // 滚动条五槽（迭代㊵——ControlStrong/TextSecondary/ControlStrongDisabled
+    // 前景族 + Acrylic Fallback 轨道底 + Subtle over track 收敛 hover 底，
+    // 实算验算随字段 doc）
+    scrollbar_fg: rgb(0x98, 0x99, 0x9A),
+    scrollbar_fg_active: rgb(0xCB, 0xCC, 0xCC),
+    scrollbar_fg_disabled: rgb(0x54, 0x56, 0x58),
+    scrollbar_track_bg: rgb(0x2C, 0x2C, 0x2C),
+    scrollbar_button_hover_bg: rgb(0x38, 0x38, 0x38),
     faint_bg: rgb(0x1A, 0x1C, 0x1F),
     code_bg: rgb(0x1A, 0x1C, 0x1F),
 };
@@ -371,6 +405,12 @@ pub const LIGHT: Palette = Palette {
     pips_pager_fg: rgb(0x8D, 0x8D, 0x8D),
     pips_pager_fg_active: rgb(0x61, 0x61, 0x61),
     pips_pager_fg_disabled: rgb(0xAE, 0xAE, 0xAE),
+    // 滚动条五槽（同 DARK 注；light 三值均官方盘色截断收敛/退化值直译）
+    scrollbar_fg: rgb(0x8D, 0x8D, 0x8D),
+    scrollbar_fg_active: rgb(0x61, 0x61, 0x61),
+    scrollbar_fg_disabled: rgb(0xAE, 0xAE, 0xAE),
+    scrollbar_track_bg: rgb(0xF9, 0xF9, 0xF9),
+    scrollbar_button_hover_bg: rgb(0xF0, 0xF0, 0xF0),
     faint_bg: rgb(0xF0, 0xF1, 0xF3),
     code_bg: rgb(0xF0, 0xF1, 0xF3),
 };

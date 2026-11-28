@@ -11,6 +11,11 @@
 //! 迭代㊴增 `PIPS_CHEVRON_UP`(EDDB) / `PIPS_CHEVRON_DOWN`(EDDC) 两枚
 //! 表外条目——官方 WinUI PipsPager 模板 Glyph 直译、learn 表未载（segmdl2
 //! cmap + 轮廓几何实测在案），同口径注。
+//! 迭代㊵增 `SCROLL_ARROW_UP`(EDDB) / `SCROLL_ARROW_DOWN`(EDDC)（与
+//! PIPS_CHEVRON 两枚同码位双名——官方 ScrollBar 模板同源码位，消费位
+//! 命名消歧）+ `SCROLL_ARROW_LEFT`(EDDA) / `SCROLL_ARROW_RIGHT`(EDD9)
+//! 两枚新表外条目——官方 ScrollBar 模板 Glyph 直译、learn 表未载
+//! （segmdl2 cmap + 轮廓几何实测锚定通道，EDDB/EDDC 先例），同口径注。
 //!
 //! 渲染走 Proportional 族（字体链尾命中 segmdl2.ttf，见 [`crate::fonts`]）；
 //! 图标字符**不得**放进 [`crate::fonts::BOLD_FAMILY`] 等命名字体族文本——命名族
@@ -129,6 +134,23 @@ pub mod icon {
     /// ChevronRightSmall E970——勿与 E974（CHEVRON_RIGHT_MED 中箭头）
     /// 误引，icons.rs 现役注释已区分）
     pub const PIPS_CHEVRON_RIGHT: char = '\u{E970}';
+    /// 滚动条上箭头（消费位：纵向条 Decrease 端钮；官方 ScrollBar 模板
+    /// VerticalDecrementTemplate Glyph EDDB 直译——与 `PIPS_CHEVRON_UP`
+    /// 同码位双名（官方两控件模板同源码位，消费位命名消歧——TT-8 纪律
+    /// icons 面），迭代㊵）
+    pub const SCROLL_ARROW_UP: char = '\u{EDDB}';
+    /// 滚动条下箭头（消费位：纵向条 Increase 端钮；VerticalIncrementTemplate
+    /// EDDC 直译——与 `PIPS_CHEVRON_DOWN` 同码位双名，口径同上）
+    pub const SCROLL_ARROW_DOWN: char = '\u{EDDC}';
+    /// 滚动条左箭头（消费位：横向条 Decrease 端钮；HorizontalDecrementTemplate
+    /// EDDA 直译——MDL2 8px 小 chevron 族对称位，learn 表未载（E700–E9FF
+    /// 声明段外同 EDDB/EDDC），segmdl2 cmap + 轮廓几何实测锚定通道
+    /// （EDDB/EDDC 先例——尖朝左语义与模板 Decrease 语义互证），fonts.md
+    /// 口径注随 icons.rs 模块 doc）
+    pub const SCROLL_ARROW_LEFT: char = '\u{EDDA}';
+    /// 滚动条右箭头（消费位：横向条 Increase 端钮；HorizontalIncrementTemplate
+    /// EDD9 直译——族对称位 EDDA 对偶，实测通道同上）
+    pub const SCROLL_ARROW_RIGHT: char = '\u{EDD9}';
 }
 
 /// MDL2 图标 → RichText（Proportional 族；图标一律经此构造，禁止放进命名字体族）

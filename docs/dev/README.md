@@ -8,6 +8,7 @@
 - [foundations/tokens.md](foundations/tokens.md) — token 表（全库唯一数值源）
 - [foundations/style.md](foundations/style.md) — Style 槽位映射、几何、字阶、交互状态档总则
 - [foundations/fonts.md](foundations/fonts.md) — 字体栈安装顺序与规则
+- [foundations/scroll-viewer.md](foundations/scroll-viewer.md) — Fluent 滚动视图（滚动条三段视觉与三态显隐、全库滚动面规格真源）
 - [components/](components/) — 每组件一页
 
 ## 定位与范围

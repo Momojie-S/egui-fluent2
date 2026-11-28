@@ -759,6 +759,70 @@ fn pips_pager_section(ui: &mut Ui, state: &mut GalleryState) {
     });
 }
 
+/// ScrollViewer 演示节（迭代㊵装配）。三载体零 GalleryState 增量——滚动
+/// 状态 egui 自持不进状态袋（50-plan T8：纯展示无程序置值通道，与 pips
+/// 批 pager_selected/pager_pages 两字段不同）。人验收载体（40-acceptance
+/// §四）：P1 三延迟手感（纵向长列表——wheel 滚动停 2s 全隐 + 条带入带
+/// 0.4s 展开 / 离带 0.5s 收回）/ P2 拖动跟手度（同载体 thumb 拖动 1:1 +
+/// grab 偏移按下保形）/ P4 横向与双向排布（横向宽条带端部箭头点击通道 +
+/// 双向小载体角部形态）。三载体互异 id_salt（scroll_viewer 同 ui 多实例
+/// 须显式给——scroll_viewer.rs `id_salt` doc）。
+fn scroll_viewer_section(ui: &mut Ui) {
+    // 纵向长列表载体（P1/P2）：钉高 150 视口 + 30 行内容（自然高 ≈750，
+    // 溢出比 ≈5:1——thumb 行程充分，拖动跟手与三延迟手感演示载体）；
+    // auto_shrink 横轴 false——视口横轴拉满可用宽（列表形态，egui
+    // auto_shrink 语义：非滚动轴随内容收缩会窄条化，横向扩满即常规列表）
+    ui.label("ScrollViewer（纵向·长列表）——滚轮 / 条带悬停·拖动：");
+    crate::ScrollViewer::new()
+        .id_salt(egui::Id::unique("gallery-sv-vertical"))
+        .auto_shrink([false, true])
+        .max_height(150.0)
+        .show(ui, |ui| {
+            for i in 1..=30 {
+                ui.label(format!("列表项 {i}"));
+            }
+        });
+    // 横向宽条带载体（P4）：钉宽 340 视口 + 24 钮单行（自然宽 ≈1700，
+    // 溢出比 ≈5:1）；默认 auto_shrink——纵轴随内容自然高（条带形态），
+    // 端部箭头点击通道与条带拖动人验收载体。钮行以下留边 16（命中带宽
+    // SCROLL_BAR_HIT_BAND——条浮于视口下缘内侧，消费方留边建议见
+    // scroll_viewer.rs 模块 doc）：视口随内容高收缩，缺此留边时命中带
+    // 盖住钮行下半 16px，点按钮下半会变成翻页而非点按钮。add_space 从
+    // 游标起算——钮行后的项距已在游标内，补足至带宽须扣去
+    ui.label("横向（宽条带）——端部箭头点击 / 拖动：");
+    crate::ScrollViewer::new()
+        .horizontal()
+        .id_salt(egui::Id::unique("gallery-sv-horizontal"))
+        .max_width(340.0)
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                for i in 1..=24 {
+                    let _ = ui.button(format!("条目 {i}"));
+                }
+            });
+            ui.add_space(crate::SCROLL_BAR_HIT_BAND - ui.spacing().item_spacing.y);
+        });
+    // 双向小载体（P4）：钉 260×130 视口 + 12 行 × 8 列网格（自然尺寸双轴
+    // 溢出）；双条在角部互相让位、角格悬停两条都不展开（scroll_viewer.rs
+    // 模块 doc 坑注「双向条角部让位」）实机。载体自身未留边——横向 thumb
+    // 压第 4 行标签、右带压行尾（留边建议见同模块 doc）
+    ui.label("双向（小窗）——双条角部：");
+    crate::ScrollViewer::new()
+        .both()
+        .id_salt(egui::Id::unique("gallery-sv-both"))
+        .max_width(260.0)
+        .max_height(130.0)
+        .show(ui, |ui| {
+            for row in 1..=12 {
+                ui.horizontal(|ui| {
+                    for col in 1..=8 {
+                        ui.label(format!("{row}×{col}"));
+                    }
+                });
+            }
+        });
+}
+
 /// 渲染 gallery 全部内容；demo 与测试的唯一 UI 入口。
 pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     ui.label("egui-fluent2 — 控件随迭代恢复");
@@ -1583,6 +1647,10 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // 与程序跳页——滚动动画人验收载体 / 竖直 Visible 双钮——纵向滚动 /
     // VOnPO 双钮——显隐节奏）。详见 pips_pager_section doc
     pips_pager_section(ui, state);
+    // ScrollViewer 演示节（迭代㊵）：三载体零状态袋增量（纵向长列表——
+    // wheel 与条带交互 / 横向宽条带——箭头点击通道 / 双向小窗——角部形态
+    // ）。详见 scroll_viewer_section doc
+    scroll_viewer_section(ui);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项
