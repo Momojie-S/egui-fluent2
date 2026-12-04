@@ -58,7 +58,7 @@ let p = palette(ctx.theme());
 | `info_badge_dot` / `info_badge_value` / `info_badge_icon` / `info_badge_at`（+ `BadgeLevel` / `BadgeSpec` / `BadgePosition`） | 徽标族：圆点/数字/图标三形态五档色（attention=accent、informational 中性灰、success/caution/critical 语义盘色）、胶囊保形（宽<高拉正方）、六方位骑缝贴附（目标角/边半嵌、同容器直画）、零 a11y 节点（InfoBadge 直译） |
 | `auto_suggest_box`（+ `Suggestion` / `TextChangeReason` / `AutoSuggestResponse` / `QuerySubmit`） | 自动建议框：文本框 + 建议列表弹层、键入过滤（防抖归调用方）、Down/Up 导航写文本、Escape/Tab 还原键入缓冲、Enter/点击提交（owned 信号）、Reason 三值库内判（Fluent 规格） |
 | `slider` / `slider_stepped` | 滑块：4px 轨 + 双层 thumb、点轨跳转、键盘含 Home/End（Fluent 状态档） |
-| `number_box`（+ `NumberBox` builder） | 数字输入框：`Option<f64>` 无值语义（清空/步进无效/清除即 None）、范围 clamp + 环绕开关、↑↓/PageUp/PageDown 步进、Inline 双钮长按重复、清除钮（Fluent 规格） |
+| `number_box`（+ `NumberBox` builder） | 数字输入框：`Option<f64>` 无值语义（清空/步进无效/清除即 None）、范围 clamp + 环绕开关、↑↓/PageUp/PageDown 步进、步进钮三档（Hidden / Inline 双钮常驻 / Compact 聚焦弹层双钮——qfw CompactSpinBox / CompactDoubleSpinBox 对位，官方 NumberBox SpinButtonPlacementMode 直译）长按重复 + 到端点禁用、清除钮（Fluent 规格） |
 | `progress_bar` / `progress_ring` | 进度指示：3px 条 + 1px 背轨、32px 环、确定性/不确定动画（Fluent 规格） |
 | `flyout` / `menu_flyout`（+ `MenuItem` builder / `menu_item` 族） | 弹层基建：flyout 容器与菜单弹层、light dismiss、Fluent 预设；菜单项四能力（图标位 / 勾选标记 / 快捷键 / 子菜单 400ms 编排）builder 全参数化组合、占位对齐与容器宽自适应 |
 | `edit_menu_flyout`（+ `EditAction` / `EditMenuState`） | 编辑动作菜单预设：剪切/复制/粘贴/撤销/重做/全选右键菜单、条件矩阵库内判（只读/选区/文本/撤销栈）、动作信号面返回、执行权归调用方、光标点锚（Fluent EditMenu 语义直译） |
@@ -95,6 +95,13 @@ let p = palette(ctx.theme());
 
 ## 破坏性变更申报
 
+- **v0.x 破坏性（迭代㊶）**：`NumberBoxSpinButtonPlacement` 枚举新增
+  `Compact` 成员（NumberBox 步进钮第三档——聚焦时弹出双钮，官方
+  SpinButtonPlacementMode 直译）；无删除、无改名、无签名变化，新值经既有
+  re-export 自动可达。迁移：下游若对该枚举做穷尽 `match`（无通配分支）
+  需补 `Compact` 分支，比较式用法不变。申报同时见
+  docs/dev/components/number-box.md 规格（仓库无 CHANGELOG 文件，申报落
+  本行——库惯例）
 - **v0.x 破坏性（迭代㉙）**：`multiline_text_edit` 默认宽 280 → 撑满可用宽
   （egui builder 无 multiline 分支、缺省同单行一样吃 `text_edit_width`=280
   ——多行编辑器撑满是场景预期，本库有意偏离载体缺省）。签名不变零迁移；

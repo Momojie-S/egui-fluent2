@@ -16,6 +16,9 @@
 //! 命名消歧）+ `SCROLL_ARROW_LEFT`(EDDA) / `SCROLL_ARROW_RIGHT`(EDD9)
 //! 两枚新表外条目——官方 ScrollBar 模板 Glyph 直译、learn 表未载
 //! （segmdl2 cmap + 轮廓几何实测锚定通道，EDDB/EDDC 先例），同口径注。
+//! 迭代㊶增 `SCROLL_UP_DOWN`(EC8F)——官方 NumberBox 模板 Glyph 直译、learn
+//! 表实条目（ScrollUpDown），码位超 E700–E9FF 声明段，segmdl2 cmap + 轮廓
+//! 几何实测在案，同口径注。
 //!
 //! 渲染走 Proportional 族（字体链尾命中 segmdl2.ttf，见 [`crate::fonts`]）；
 //! 图标字符**不得**放进 [`crate::fonts::BOLD_FAMILY`] 等命名字体族文本——命名族
@@ -151,6 +154,11 @@ pub mod icon {
     /// 滚动条右箭头（消费位：横向条 Increase 端钮；HorizontalIncrementTemplate
     /// EDD9 直译——族对称位 EDDA 对偶，实测通道同上）
     pub const SCROLL_ARROW_RIGHT: char = '\u{EDD9}';
+    /// 上下双箭头（消费位：NumberBox Compact 档框右缘弹层指示符；官方 NumberBox
+    /// 模板 PopupIndicator Glyph EC8F 直译，Segoe Fluent Icons 名 ScrollUpDown
+    /// ——learn 字形表实条目；码位超 E700–E9FF 声明段，segmdl2 cmap + 轮廓
+    /// 几何实测在案（上 ^ 下 v 两枚 chevron 竖排合一），fonts.md 口径注）
+    pub const SCROLL_UP_DOWN: char = '\u{EC8F}';
 }
 
 /// MDL2 图标 → RichText（Proportional 族；图标一律经此构造，禁止放进命名字体族）

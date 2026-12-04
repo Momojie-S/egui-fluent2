@@ -97,6 +97,9 @@ pub struct GalleryState {
     pub number_box_value: Option<f64>,
     /// number_box Inline 演示行当前值（range+wrap+步进演示载体）
     pub number_box_inline_value: Option<f64>,
+    /// number_box Compact 演示行当前值（迭代㊶——聚焦弹层演示载体：value 5
+    /// 起步，步到上端 10 见弹层上钮端点禁用）
+    pub number_box_compact_value: Option<f64>,
     /// radio_selected 演示行持态（bool 入口演示载体）
     pub radio_bool: bool,
     /// 裸 text_edit 演示行内容（无 hint 形态演示载体）
@@ -226,6 +229,7 @@ impl Default for GalleryState {
             dialog_result: None,
             number_box_value: Some(8080.0),
             number_box_inline_value: Some(1.0),
+            number_box_compact_value: Some(5.0),
             radio_bool: false,
             text_plain: String::new(),
             slider_stepped_value: 50.0,
@@ -269,9 +273,11 @@ impl Default for GalleryState {
     }
 }
 
-/// number_box 两档演示行（stage2 装配）。人验收载体（40-acceptance H1/H2）：
-/// Hidden 键入/清空/非法回退 + None 联动；Inline 步进钮点击与长按重复手感
-/// / wrap 环绕 / 深浅对比。
+/// number_box 三档演示行（stage2 装配；Compact 行迭代㊶ 追加）。人验收载体
+/// （40-acceptance H1/H2）：Hidden 键入/清空/非法回退 + None 联动；Inline
+/// 步进钮点击与长按重复手感 / wrap 环绕 / 深浅对比；Compact 聚焦弹层开合
+/// （迭代㊶ 40 §四 P1-P5：点弹层钮不关 / 长按重复 / 端点禁用 / 弹层盖住
+/// 上一行）。
 fn number_box_section(ui: &mut Ui, state: &mut GalleryState) {
     // Hidden 行：端口数值字段场景（value Some 起步——清空见 None 联动）
     ui.horizontal(|ui: &mut Ui| {
@@ -292,6 +298,17 @@ fn number_box_section(ui: &mut Ui, state: &mut GalleryState) {
             .wrap(true)
             .show(ui, &mut state.number_box_inline_value, "0–10");
         ui.label(format!("value：{:?}", state.number_box_inline_value));
+    });
+    // Compact 行：聚焦弹层演示（range 0–10 不环绕——value 5 起步，步到上端
+    // 10 见弹层上钮端点禁用；未聚焦见右缘指示符）。置于 Inline 行之后：
+    // 聚焦时弹层上伸盖住上一行（官方同构浮层），该节在 gallery 中部不贴窗顶
+    ui.horizontal(|ui: &mut Ui| {
+        ui.label("紧凑：");
+        let _ = crate::NumberBox::new()
+            .range(0.0..=10.0)
+            .spin_button_placement(crate::NumberBoxSpinButtonPlacement::Compact)
+            .show(ui, &mut state.number_box_compact_value, "0–10");
+        ui.label(format!("value：{:?}", state.number_box_compact_value));
     });
 }
 
@@ -1552,9 +1569,9 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         let _ = crate::caption_button_at(ui, rect, glyph, 10.0, caption_hover, is_close);
     }
     ui.add_space(28.0);
-    // number_box 行（stage2）：两档演示——Hidden 端口字段（键入/清空/非法
-    // 回退/None 联动）+ Inline 步进（点击/长按重复/wrap 环绕）；详见
-    // number_box_section doc
+    // number_box 行（stage2）：三档演示——Hidden 端口字段（键入/清空/非法
+    // 回退/None 联动）+ Inline 步进（点击/长按重复/wrap 环绕）+ Compact
+    // 聚焦弹层（迭代㊶）；详见 number_box_section doc
     number_box_section(ui, state);
     // tooltip 行（迭代⑱）：三档演示 + icon_button 换肤核对；详见
     // tooltip_section doc
