@@ -49,7 +49,7 @@ let p = palette(ctx.theme());
 | `filled_button` / `standard_button` / `icon_button` / `flat_text_button` / `caption_button_at` / `drop_down_button` | 按钮家族六件：主操作实底钮（色档公式吃传入 fill）、标准钮（DefaultButtonStyle 档：半透明 control_fill 底 + 1px 描边 + text_primary 文字，官方标准钮形态）、26×26 图标钮（tooltip 兼 a11y label）、扁平文字钮、标题栏钮（绝对坐标、close 红底反白）、下拉按钮（DefaultButtonStyle 档 + chevron，点击开菜单调用方编排）（Fluent 状态档） |
 | `split_button`（+ `SplitButtonResponse`） | 拆分按钮：主半执行 + 次半开层的双命中区按钮（35/35/1 三段、主次 hover·pressed 独立换档、flyoutOpen 两半同 pressed 档）、Alt+Down 键盘开层独立信号、弹层调用方编排锚 primary（Fluent 规格） |
 | `toggle_button` / `pill_button` | 双态开关钮：形态是按钮、语义是开关——未选中域 = standard_button 色面（control_fill 底 + 1px 描边）、选中域 = filled_button 色面（accent 实底 + opacity 阶梯 + 无描边）、Space/Enter 切换（官方双键接受语义）、`Role::Button` + Toggled 双态通道；`pill_button` 为胶囊变体（圆角=高/2、色面键盘无障碍全同表；**qfw 自有形态件——官方无对位控件，非官方形态收录**，选型指引见组件页坑注）（ToggleButton 官方规范） |
-| `check_box` | 两态复选框：整行命中、键盘可切、矢量对勾（Fluent 状态档） |
+| `check_box` / `check_box_two_state` / `check_box_three_state` | 复选框三入口：bool 两态 / 可空布尔两态循环 / 可空布尔三态循环（`None` = 不确定态：accent 实底 + 短横线，官方 IsChecked 可空直译；三态点击序 未选 → 选中 → 不确定态 → 未选；无障碍 Toggled 三值直通；「全选」父框用两态循环入口）、整行命中、键盘可切、矢量对勾（Fluent 状态档，WinUI CheckBox 规范） |
 | `radio_selected` / `radio_value` | 单选钮：bool 与枚举两入口，互斥语义（Fluent 状态档） |
 | `text_edit` / `text_edit_with_hint` / `text_edit_with_width` / `multiline_text_edit` / `multiline_text_edit_with_width` | 文本框：单行（32px 高、聚焦下划线、清除按钮）与多行（默认撑满可用宽、高度自适应+封顶滚动、高度动画、Enter 换行）两形态 + `_with_width` 宽度变体（主函数全参 + width 尾追，desired_width 单点覆盖）（Fluent 状态档） |
 | `password_edit` / `password_edit_with_width` | 密码框（text_edit 家族）：egui 原生圆点掩码 + 聚焦显隐钮（按住临时显明文、释放写回 `reveal_visible=false` 契约——调用方持权威态）、空文本聚焦也有钮（PasswordBox 直译）；`_with_width` 宽度变体同家族口径 |

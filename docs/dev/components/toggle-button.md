@@ -128,8 +128,9 @@ toggle_button 完全同表，唯形与焦点环角随形）。两入口逐参同
 - **Enter 切换是官方语义不是白得偏离**：官方 ToggleButton
   SetAcceptsReturn(true)——与 toggle_switch 的「官方仅 Space」局限
   相反，两件各随正源勿互推。
-- **三态不做**：官方 IsThreeState 存在，本库两态 `&mut bool`（家族
-  口径）；官方 Indeterminate 域视觉与未选中域全同（官方文档明文），
+- **三态不做**：官方 IsThreeState 存在，本库两态 `&mut bool`
+  （toggle 家族口径；复选框另有可空布尔入口，见 check-box.md）；
+  官方 Indeterminate 域视觉与未选中域全同（官方文档明文），
   两态版已覆盖其视觉面。
 - **与 toggle_switch 的键盘语义相反**（上一条对照）：Switch 官方仅
   Space、ToggleButton 双键接受——两件坑注互引。

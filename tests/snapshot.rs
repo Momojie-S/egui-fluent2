@@ -324,3 +324,122 @@ fn smoke_snapshot_matches_baseline() {
     harness.step();
     harness.snapshot("smoke");
 }
+
+/// W1 gallery 复选框行接线（迭代㊷ CheckBox 三态复选框）：首个控件行由整行
+/// 「同步」改横排五格（同步 / 三态循环 / 全选 / 选项甲 / 选项乙）后的三态接线
+/// 实测。载体 = smoke 同款窗与构造（不拍快照）；gallery 有常驻重绘
+/// （indeterminate progress），`run()` 不收敛——`step()` 单步推进，点一次 =
+/// `click()` + `step()`（一次 step 逐事件各跑一帧、消费完全部排队事件，抬键
+/// 帧内状态即到位——行后回算）。
+///
+/// - ⓪ 存在性：四个新标签节点在档。用 `query_by_label(..).is_some()`——红落在
+///   断言失败，不落在查无节点的 panic。
+/// - ①-⑤ 全选接线：子项回算父框（全选 → Some(true) / 全不选 → Some(false) /
+///   其余 → None）；父框点击把新值下发两个子项；父框走两态循环入口——从
+///   不确定态一击到未选、子项一步清空。父框的无障碍状态在子项点击帧仍是
+///   旧值（节点按绘制时的值注册），本测只读 state。
+/// - ⑥-⑦ 三态循环格：连点三次 未选 → 选中 → 不确定态，末态节点报 Mixed。
+#[test]
+fn gallery_checkbox_row_three_state_wiring() {
+    let (w, h) = common::smoke_budget();
+    let mut harness = egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(w, h))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, state| {
+                egui::CentralPanel::default().show(ui, |ui| gallery::gallery_ui(ui, state));
+            },
+            GalleryState::default(),
+        );
+    // 首帧：布局完成、节点在档
+    harness.step();
+
+    // ⓪ 存在性
+    for label in ["三态循环", "全选", "选项甲", "选项乙"] {
+        assert!(
+            harness.query_by_label(label).is_some(),
+            "W1 ⓪ 复选框行新标签「{label}」节点应在档"
+        );
+    }
+    // ① 开机态
+    let s = harness.state();
+    assert_eq!(
+        s.checkbox_three_state, None,
+        "W1 ① 三态循环格开机 = 不确定态"
+    );
+    assert_eq!(s.select_all, Some(false), "W1 ① 全选父框开机 = 未选");
+    assert_eq!(
+        s.select_children,
+        [false, false],
+        "W1 ① 两个子项开机 = 未选"
+    );
+
+    // 点一次 = click() + step()
+    let click = |harness: &mut egui_kittest::Harness<'static, GalleryState>, label: &str| {
+        harness.get_by_label(label).click();
+        harness.step();
+    };
+    // ② 点「选项甲」→ 部分选中 → 父框回算 None
+    click(&mut harness, "选项甲");
+    let s = harness.state();
+    assert_eq!(s.select_children, [true, false], "W1 ② 点「选项甲」");
+    assert_eq!(s.select_all, None, "W1 ② 部分选中 → 父框 = 不确定态");
+    // ③ 点「选项乙」→ 全选 → 父框 Some(true)
+    click(&mut harness, "选项乙");
+    let s = harness.state();
+    assert_eq!(s.select_children, [true, true], "W1 ③ 点「选项乙」");
+    assert_eq!(s.select_all, Some(true), "W1 ③ 全选 → 父框 = 选中");
+    // ④ 点「全选」→ 父框两态循环 Some(true) → Some(false)，新值下发两个子项
+    click(&mut harness, "全选");
+    let s = harness.state();
+    assert_eq!(s.select_all, Some(false), "W1 ④ 点「全选」→ 父框 = 未选");
+    assert_eq!(
+        s.select_children,
+        [false, false],
+        "W1 ④ 父框新值下发两个子项"
+    );
+    // ⑤ 再勾「选项甲」→ 父框 None；点「全选」→ 不确定态一击到未选、子项清空
+    click(&mut harness, "选项甲");
+    assert_eq!(
+        harness.state().select_all,
+        None,
+        "W1 ⑤ 点「选项甲」→ 父框 = 不确定态"
+    );
+    click(&mut harness, "全选");
+    let s = harness.state();
+    assert_eq!(s.select_all, Some(false), "W1 ⑤ 点「全选」→ 父框 = 未选");
+    assert_eq!(
+        s.select_children,
+        [false, false],
+        "W1 ⑤ 不确定态一步清空子项"
+    );
+
+    // ⑥ 点「三态循环」三次：未选 → 选中 → 不确定态
+    click(&mut harness, "三态循环");
+    assert_eq!(
+        harness.state().checkbox_three_state,
+        Some(false),
+        "W1 ⑥ 三态循环格第 1 次"
+    );
+    click(&mut harness, "三态循环");
+    assert_eq!(
+        harness.state().checkbox_three_state,
+        Some(true),
+        "W1 ⑥ 三态循环格第 2 次"
+    );
+    click(&mut harness, "三态循环");
+    assert_eq!(
+        harness.state().checkbox_three_state,
+        None,
+        "W1 ⑥ 三态循环格第 3 次"
+    );
+    // ⑦ 末态「三态循环」节点报 Mixed
+    let toggled = harness.get_by_label("三态循环").accesskit_node().toggled();
+    assert_eq!(
+        toggled,
+        Some(egui::accesskit::Toggled::Mixed),
+        "W1 ⑦ 末态「三态循环」节点 toggled()"
+    );
+}

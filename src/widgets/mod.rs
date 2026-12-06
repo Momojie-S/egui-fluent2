@@ -61,7 +61,7 @@ pub use button::{
     standard_button,
 };
 pub use card::{card, simple_card};
-pub use check_box::check_box;
+pub use check_box::{check_box, check_box_three_state, check_box_two_state};
 pub use combo_box::{
     COMBO_ARROW_COLUMN_WIDTH, COMBO_ARROW_GLYPH_SIZE, COMBO_ARROW_MARGIN_RIGHT,
     COMBO_CONTENT_MARGIN, COMBO_HEIGHT, COMBO_ITEM_CORNER, COMBO_ITEM_MARGIN, COMBO_ITEM_PADDING,

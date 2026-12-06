@@ -188,6 +188,15 @@ pub struct GalleryState {
     /// 1..=12；默认 5 与官方 MaxVisiblePips 默认值同值——开机
     /// 水平/VOnPO 载体无溢出（可见数 = 页数），调到 >5 才现溢出滚动）
     pub pager_pages: usize,
+    /// 三态循环复选框演示当前值（迭代㊷——调用方持 `Option<bool>`，官方
+    /// IsChecked 可空直译；默认 None = 不确定态开机即见）
+    pub checkbox_three_state: Option<bool>,
+    /// 「全选」父框演示当前值（迭代㊷——每帧由两个子项回算：全选 →
+    /// Some(true) / 全不选 → Some(false) / 其余 → None；父框走两态循环
+    /// 入口，用户点击只在 Some(true) / Some(false) 间切换，None 只由回算产生）
+    pub select_all: Option<bool>,
+    /// 「全选」的两个子项复选框持态（迭代㊷——「选项甲」「选项乙」）
+    pub select_children: [bool; 2],
 }
 
 impl Default for GalleryState {
@@ -269,6 +278,9 @@ impl Default for GalleryState {
             editable_combo_text: String::new(),
             pager_selected: 0,
             pager_pages: 5,
+            checkbox_three_state: None,
+            select_all: Some(false),
+            select_children: [false; 2],
         }
     }
 }
@@ -840,10 +852,63 @@ fn scroll_viewer_section(ui: &mut Ui) {
         });
 }
 
+/// 固定宽格子（复选框行五格共用）：给整行命中件一个钉宽子 Ui——整行命中件
+/// 直接横排会把首个撑到剩余全宽、把宿主可用宽推宽（下方 InfoBar 选择器行
+/// 坑注同一失效模式，修法同法：`allocate_ui_with_layout` 钉 宽 × 行高 28）。
+/// 返回格内控件的返回值（复选框的 Response——`changed()` 由此读）
+fn gallery_cell<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.allocate_ui_with_layout(vec2(width, 28.0), Layout::left_to_right(Align::Center), add)
+        .inner
+}
+
 /// 渲染 gallery 全部内容；demo 与测试的唯一 UI 入口。
 pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     ui.label("egui-fluent2 — 控件随迭代恢复");
-    crate::check_box(ui, &mut state.checkbox, "同步");
+    // 复选框行（迭代㊷ 三态复选框）：整行「同步」改横排五格——①「同步」现
+    // 两态 ②「三态循环」三态循环入口（开机即不确定态）③「全选」两态循环
+    // 入口的父框 ④⑤「选项甲」「选项乙」现两态子项；格宽 64 / 96 / 64 / 80 /
+    // 80。横排而非加行：行高仍 28、其后内容零位移——smoke 窗高不调（余量已
+    // 不足再加一行 36）；首格与原整行形态同位（方框、标签像素不变），代价是
+    // 「同步」命中区由整行 608 宽收窄到首格 64 宽。
+    //
+    // 全选接线（官方 SelectAll 示例直译；demo 材质，非库 API）：父框值每帧由
+    // 两个子项回算——全选 → Some(true) / 全不选 → Some(false) / 其余 →
+    // None；父框点击当帧把新值下发两个子项。父框走两态循环入口——从不确定态
+    // 一击到未选并清空子项，用户永远点不出不确定态（官方设计指导）。回算放
+    // 在横排之后：父框先于子项绘制，子项点击当帧父框已按旧值画过——回算
+    // 保证帧末状态一致，子项有变化时请求重绘让父框像素次帧补齐。
+    let mut child_changed = false;
+    ui.horizontal(|ui| {
+        gallery_cell(ui, 64.0, |ui| {
+            crate::check_box(ui, &mut state.checkbox, "同步");
+        });
+        gallery_cell(ui, 96.0, |ui| {
+            crate::check_box_three_state(ui, &mut state.checkbox_three_state, "三态循环");
+        });
+        let parent = gallery_cell(ui, 64.0, |ui| {
+            crate::check_box_two_state(ui, &mut state.select_all, "全选")
+        });
+        if parent.changed() {
+            let checked = state.select_all == Some(true);
+            state.select_children = [checked; 2];
+        }
+        for (i, label) in ["选项甲", "选项乙"].into_iter().enumerate() {
+            let child = gallery_cell(ui, 80.0, |ui| {
+                crate::check_box(ui, &mut state.select_children[i], label)
+            });
+            if child.changed() {
+                child_changed = true;
+            }
+        }
+    });
+    state.select_all = match state.select_children {
+        [true, true] => Some(true),
+        [false, false] => Some(false),
+        _ => None,
+    };
+    if child_changed {
+        ui.request_repaint();
+    }
     // ToggleSwitch 行：双态切换 + text 示例（人验收载体：knob 位移动画 /
     // 悬停按下反馈 / 键盘 Space 切换 / 深浅对比——决策 13）
     crate::toggle_switch_labeled(ui, &mut state.toggle_on, "示例开关");
