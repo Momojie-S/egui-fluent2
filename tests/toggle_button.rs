@@ -1,5 +1,9 @@
 //! toggle_button + pill_button 断言（40-acceptance §一 A/B/C/D 组）+
-//! 快照矩阵（§二表：TB 13 + PB 11 = 24 张）。
+//! 快照矩阵（§二表：TB 13 + PB 11 = 24 张）。图标档（toggle_button_icon /
+//! toggle_button_icon_only / pill_button_icon / pill_button_icon_only）追加
+//! 在文末：断言 G 6 + A 4 + C 2 = 12 条 + 快照 11 张。全文件合计 66 个
+//! `#[test]` = 断言 19 + 12、快照 24 + 11（图标档两枚常量的规格锚住 src
+//! 模块单测，不计入本文件）。
 //!
 //! C 组 a11y 实测结论：`WidgetInfo::selected(Role::Button, …)` 组合框架
 //! 透传成立——`accesskit_node().role()` == Button、`toggled()` ==
@@ -18,6 +22,7 @@ mod common;
 use std::sync::{Mutex, PoisonError};
 
 use egui::FontId;
+use egui::accesskit::Role;
 use egui::accesskit::Toggled;
 use egui_kittest::kittest::{NodeT, Queryable};
 
@@ -1100,5 +1105,572 @@ fn snapshot_pb_light_checked() {
     snap(
         pb_snap_harness(egui::Theme::Light, true, false),
         "pb-light-checked",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// 图标档：toggle_button_icon / toggle_button_icon_only / pill_button_icon /
+// pill_button_icon_only——断言 G 6 + A 4 + C 2 = 12 条 + 快照 11 张。
+//
+// 测试先行口径（断言先于实现落盘）：G2 / G5 / A1 / C1 / C2 五条锚「结构
+// 正确性与行为继承」，最小桩期即绿、不充当新功能的红证据；G1 / G3 /
+// G4 / G6 / A2 / A3 / A4 七条与 11 张快照在最小桩期红（红因 = 宽度缺
+// 图标分量 / 纯图标钉宽缺失 / label 未接 tip / tooltip 未挂 / 缺基线）。
+// 图标档两枚常量（16 / 8）的规格锚住 src 模块单测。
+//
+// 夹具豁免面（三组成面）：kittest 的无名控件检查缺省开启，对无无障碍名
+// 的可交互控件 panic，检查在 run() 收敛后与每次快照前执行、先于断言。
+// 最小桩期纯图标钮按空文本渲染、label 为空，必触 panic——
+// - ① 载体 A 豁免变体：icon-only 条目（G3 / G4 / G6 / A2 / A3 / A4 / C2）
+//   关闭检查。只关检查、不关 a11y 直读断言（A2 / A3 仍直读节点 label
+//   ——kittest 查询直通 accesskit 节点树）；钮有名后豁免不掩盖任何断言
+// - ② 载体 I（内联对照）整体豁免：行内嵌纯图标钮。豁免不掩盖面——G5
+//   只断 rect、无 a11y 直读断言
+// - ③ icon-only 快照（tb-icon-only 三张 + pb-icon-only 两张）关闭检查
+// - 其余夹具（混排条目的载体 A / 载体 W / 混排快照）检查照开
+// **新增或修改夹具须逐一核对豁免面**：凡夹具含 icon-only 钮即须关闭
+// 检查。
+//
+// 驱动口径：icon-only 条目统一 query_by_role(Role::Button) 驱动（节点
+// 在、label 未写，get_by_label 不可用）。query_by_role 遇两个及以上匹配
+// 同样 panic——同框多件的载体（W 两件 / I 三件）rect 由闭包写进 state
+// 取，不走节点查询。
+// ---------------------------------------------------------------------------
+
+/// 图标档夹具的内容形态：四入口 + 混排入口传空文本的退化态。
+#[derive(Clone, Copy)]
+enum IconContent {
+    /// 混排：图标 + 文字「下载」（toggle_button_icon / pill_button_icon）
+    Mixed,
+    /// 纯图标：图标 + tip「刷新」（toggle_button_icon_only /
+    /// pill_button_icon_only）
+    Glyph,
+    /// 混排入口传空文本（退化态）
+    EmptyText,
+}
+
+/// 单件图标档钮的构造闭包（图标档各 harness 共用）：`pill` 选方角 / 胶囊
+/// 家族，内容对与 demo 同款（DOWNLOAD +「下载」/ REFRESH +「刷新」）。
+fn icon_button(
+    pill: bool,
+    content: IconContent,
+) -> impl Fn(&mut egui::Ui, &mut bool) -> egui::Response {
+    move |ui, checked| match (pill, content) {
+        (false, IconContent::Mixed) => {
+            egui_fluent2::toggle_button_icon(ui, checked, egui_fluent2::icon::DOWNLOAD, "下载")
+        }
+        (false, IconContent::Glyph) => {
+            egui_fluent2::toggle_button_icon_only(ui, checked, egui_fluent2::icon::REFRESH, "刷新")
+        }
+        (false, IconContent::EmptyText) => {
+            egui_fluent2::toggle_button_icon(ui, checked, egui_fluent2::icon::DOWNLOAD, "")
+        }
+        (true, IconContent::Mixed) => {
+            egui_fluent2::pill_button_icon(ui, checked, egui_fluent2::icon::DOWNLOAD, "下载")
+        }
+        (true, IconContent::Glyph) => {
+            egui_fluent2::pill_button_icon_only(ui, checked, egui_fluent2::icon::REFRESH, "刷新")
+        }
+        (true, IconContent::EmptyText) => {
+            egui_fluent2::pill_button_icon(ui, checked, egui_fluent2::icon::DOWNLOAD, "")
+        }
+    }
+}
+
+/// 图标档行为 harness（载体 A）：窗 280×80 + install_styles，state =
+/// (checked, changed 帧计数)——现役 `click_harness` 同构。`a11y_check` =
+/// kittest 无名控件检查开关（豁免面：纯图标钮 / 空文本退化钮传 false，
+/// 见节头）。
+fn icon_click_harness(
+    pill: bool,
+    content: IconContent,
+    a11y_check: bool,
+) -> egui_kittest::Harness<'static, (bool, u32)> {
+    let button = icon_button(pill, content);
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .with_accessibility_check(a11y_check)
+        .build_ui_state(
+            move |ui, (checked, changed_count)| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let resp = button(ui, checked);
+                    if resp.changed() {
+                        *changed_count += 1;
+                    }
+                });
+            },
+            (false, 0),
+        )
+}
+
+/// 图标档单态 harness（载体 A）：state = checked（a11y 读回 / 几何 / 键盘
+/// 驱动用）——现役 `keyboard_harness` 同构；`a11y_check` 同上。
+fn icon_state_harness(
+    pill: bool,
+    content: IconContent,
+    a11y_check: bool,
+) -> egui_kittest::Harness<'static, bool> {
+    let button = icon_button(pill, content);
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .with_accessibility_check(a11y_check)
+        .build_ui_state(
+            move |ui, checked| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    button(ui, checked);
+                });
+            },
+            false,
+        )
+}
+
+/// 图标档宽度探针 harness（载体 W）：窗 280×160，item_spacing 归零，同框
+/// 用 `layout_no_wrap` 实量图标 galley 宽（16 号）与文本 galley 宽
+/// （14 号），并建两件混排钮取 rect——现役 `width_probe_harness` 同法
+/// 扩展。字号 16.0 / 14.0 为规格值硬编码（值前置解耦：不从实现常量
+/// 取数）。state = (图标 galley 宽 / 文本 galley 宽 / 混排 tb 宽 / 混排
+/// tb 高 / 混排 pb 宽 / 混排 pb 高)。
+fn icon_width_probe_harness() -> egui_kittest::Harness<'static, (f32, f32, f32, f32, f32, f32)> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 160.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, (icon_w, text_w, tb_w, tb_h, pb_w, pb_h)| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.scope(|ui| {
+                        ui.style_mut().spacing.item_spacing = egui::Vec2::ZERO;
+                        let icon_galley = ui.painter().layout_no_wrap(
+                            egui_fluent2::icon::DOWNLOAD.to_string(),
+                            FontId::proportional(16.0),
+                            egui::Color32::WHITE,
+                        );
+                        *icon_w = icon_galley.size().x;
+                        let text_galley = ui.painter().layout_no_wrap(
+                            "下载".to_owned(),
+                            FontId::proportional(14.0),
+                            egui::Color32::WHITE,
+                        );
+                        *text_w = text_galley.size().x;
+                        let mut a = false;
+                        let tb = egui_fluent2::toggle_button_icon(
+                            ui,
+                            &mut a,
+                            egui_fluent2::icon::DOWNLOAD,
+                            "下载",
+                        );
+                        *tb_w = tb.rect.width();
+                        *tb_h = tb.rect.height();
+                        let mut b = false;
+                        let pb = egui_fluent2::pill_button_icon(
+                            ui,
+                            &mut b,
+                            egui_fluent2::icon::DOWNLOAD,
+                            "下载",
+                        );
+                        *pb_w = pb.rect.width();
+                        *pb_h = pb.rect.height();
+                    });
+                });
+            },
+            (0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        )
+}
+
+/// 内联对照 harness（载体 I）：窗 280×120，CentralPanel 内裸放
+/// `toggle_button(ui, &mut a, "Toggle")`（行 1）+ `ui.horizontal` 三钮行
+/// （行 2：同文本原钮 + 混排 + 纯图标——gallery 交互行同款组成）。
+/// state 记两钮 rect（裸放 / 包裹）。整体豁免无名控件检查（豁免面②：
+/// 行内嵌纯图标钮）。
+fn inline_row_harness() -> egui_kittest::Harness<'static, (egui::Rect, egui::Rect)> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 120.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .with_accessibility_check(false)
+        .build_ui_state(
+            |ui, (bare_rect, wrapped_rect)| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let mut a = false;
+                    *bare_rect = egui_fluent2::toggle_button(ui, &mut a, "Toggle").rect;
+                    ui.horizontal(|ui| {
+                        let mut b = false;
+                        *wrapped_rect = egui_fluent2::toggle_button(ui, &mut b, "Toggle").rect;
+                        let mut c = false;
+                        egui_fluent2::toggle_button_icon(
+                            ui,
+                            &mut c,
+                            egui_fluent2::icon::DOWNLOAD,
+                            "下载",
+                        );
+                        let mut d = false;
+                        egui_fluent2::toggle_button_icon_only(
+                            ui,
+                            &mut d,
+                            egui_fluent2::icon::REFRESH,
+                            "刷新",
+                        );
+                    });
+                });
+            },
+            (egui::Rect::NOTHING, egui::Rect::NOTHING),
+        )
+}
+
+// ---- G 组：几何（断言）----
+
+/// G1：混排档几何（方角件）——高 == 32（BUTTON_HEIGHT）；宽 == 图标
+/// galley 宽 + 文本 galley 宽 + 8（图标-文字间距）+ 22（2×
+/// BUTTON_PADDING.x）。两个 galley 宽由载体 W 运行时实量——断言钉组合
+/// 结构（间距 + 内距），不钉字形 advance（随字体模式变：系统 16.00 /
+/// 内置替换形）。
+#[test]
+fn g1_mixed_width_is_glyph_plus_text_plus_gap_plus_padding() {
+    let mut harness = icon_width_probe_harness();
+    harness.run();
+    let (icon_gal_w, text_gal_w, tb_w, tb_h, _, _) = *harness.state();
+    assert_eq!(tb_h, H, "混排档高 = BUTTON_HEIGHT 32");
+    assert_eq!(
+        tb_w,
+        icon_gal_w + text_gal_w + 8.0 + W_PAD_TOTAL,
+        "混排档宽 = 图标 galley 宽 + 文本 galley 宽 + 图标-文字间距 8 + BUTTON_PADDING.x×2"
+    );
+}
+
+/// G2：混排档两件同构（同 glyph 同文本）——胶囊件 rect 宽高与方角件
+/// 相等（载体 W 同框；胶囊圆角不影响布局，现役 A2 同构锚同法）。结构
+/// 锚：常驻防两件布局漂移。
+#[test]
+fn g2_pill_mixed_same_size_as_toggle_mixed() {
+    let mut harness = icon_width_probe_harness();
+    harness.run();
+    let (_, _, tb_w, tb_h, pb_w, pb_h) = *harness.state();
+    assert_eq!(pb_w, tb_w, "同 glyph 同文本两件 rect 宽相等");
+    assert_eq!(pb_h, tb_h, "同 glyph 同文本两件 rect 高相等");
+}
+
+/// G3：纯图标档几何（方角件）——rect == (38, 32) 逐值。38 是规格值
+/// 字面（16 号图标 + 2×11 水平内距；断言不引用实现常量——否则字号
+/// 变异会被断言跟随而逃逸）。载体 A 豁免变体 + query_by_role 驱动。
+#[test]
+fn g3_pure_glyph_toggle_is_38x32() {
+    let mut harness = icon_state_harness(false, IconContent::Glyph, false);
+    harness.run();
+    let rect = harness.query_by_role(Role::Button).unwrap().rect();
+    assert_eq!(rect.width(), 38.0, "纯图标档宽 = 38（16 号图标 + 2×11）");
+    assert_eq!(rect.height(), H, "纯图标档高 = BUTTON_HEIGHT 32");
+}
+
+/// G4：纯图标档几何（胶囊件）——rect == (38, 32) 逐值（同 G3，胶囊件
+/// 面）。载体 A 豁免变体 + query_by_role 驱动。
+#[test]
+fn g4_pure_glyph_pill_is_38x32() {
+    let mut harness = icon_state_harness(true, IconContent::Glyph, false);
+    harness.run();
+    let rect = harness.query_by_role(Role::Button).unwrap().rect();
+    assert_eq!(
+        rect.width(),
+        38.0,
+        "纯图标档胶囊件宽 = 38（16 号图标 + 2×11）"
+    );
+    assert_eq!(rect.height(), H, "纯图标档胶囊件高 = BUTTON_HEIGHT 32");
+}
+
+/// G5：内联原钮同位（gallery 把图标钮内联进交互行的结构性前提）——
+/// 载体 I 中裸放钮与 horizontal 包裹钮（同文本）left / width / height
+/// 逐值相等，两钮 top 差 == 40.0（32 + 行距 8 = item_spacing.y 家族
+/// 覆盖值——改项距即红，哨兵语义）。结构锚：常驻防 egui 横排布局
+/// 行为变化静默破坏原钮位置。
+#[test]
+fn g5_inline_wrapped_button_keeps_bare_position() {
+    let mut harness = inline_row_harness();
+    harness.run();
+    let (bare, wrapped) = *harness.state();
+    assert_eq!(bare.left(), wrapped.left(), "包裹层不引入 x 偏移");
+    assert_eq!(bare.width(), wrapped.width(), "同文本两钮宽相等");
+    assert_eq!(bare.height(), wrapped.height(), "同文本两钮高相等");
+    assert_eq!(
+        wrapped.top() - bare.top(),
+        40.0,
+        "两行各占一行：top 差 = 32 + item_spacing.y 8（行距恰一行）"
+    );
+}
+
+/// G6：混排入口传空文本的退化态——rect == (38, 32)（退化面与纯图标档
+/// 几何等同），节点 label 为 None（egui 对空 label 不写入节点——读屏
+/// 无名字的节点面真表现，非 Some("")）。载体 A 豁免变体（退化钮无名）
+/// 配 query_by_role 驱动。
+#[test]
+fn g6_empty_text_degrades_to_pure_glyph_geometry() {
+    let mut harness = icon_state_harness(false, IconContent::EmptyText, false);
+    harness.run();
+    let node = harness.query_by_role(Role::Button).unwrap();
+    let rect = node.rect();
+    assert_eq!(rect.width(), 38.0, "空文本退化面宽 = 纯图标档同款 38");
+    assert_eq!(rect.height(), H, "空文本退化面高 = BUTTON_HEIGHT 32");
+    assert!(
+        node.accesskit_node().label().is_none(),
+        "空文本退化钮读屏无名字（节点不写 label）"
+    );
+}
+
+// ---- A 组：a11y / tooltip（断言）----
+
+/// A1：混排档无障碍三面——role == Button；toggled() == Some(False)
+/// （起步读，翻转通道归 C1）；label ==「下载」且不含图标码位
+/// '\u{E896}'（label 通道与显示串分离）。标准载体（混排 label 非空，
+/// 检查照开）。纯净锚：常驻防「label = 显示串」回归。
+#[test]
+fn a_mixed_a11y_role_toggled_label_is_pure_text() {
+    let mut harness = icon_state_harness(false, IconContent::Mixed, true);
+    harness.run();
+    let node = harness.get_by_label("下载").accesskit_node();
+    assert_eq!(node.role(), Role::Button, "混排档 role = Button");
+    assert_eq!(
+        node.toggled(),
+        Some(Toggled::False),
+        "起步未选中 → Toggled::False"
+    );
+    assert_eq!(
+        node.label().as_deref(),
+        Some("下载"),
+        "混排档 label = 纯文字"
+    );
+    assert!(
+        !node.label().as_deref().unwrap().contains('\u{E896}'),
+        "混排档 label 不得混入图标码位"
+    );
+}
+
+/// A2：纯图标档名（方角件）——label == tip「刷新」（tip 直通无障碍名）。
+/// 载体 A 豁免变体 + query_by_role 驱动（豁免只关检查，本条直读节点
+/// label）。
+#[test]
+fn a_pure_glyph_toggle_label_is_tip() {
+    let mut harness = icon_state_harness(false, IconContent::Glyph, false);
+    harness.run();
+    let node = harness.query_by_role(Role::Button).unwrap();
+    assert_eq!(
+        node.accesskit_node().label().as_deref(),
+        Some("刷新"),
+        "纯图标档 label = tip"
+    );
+}
+
+/// A3：纯图标档名（胶囊件抽样）——label == tip「刷新」。
+#[test]
+fn a_pure_glyph_pill_label_is_tip() {
+    let mut harness = icon_state_harness(true, IconContent::Glyph, false);
+    harness.run();
+    let node = harness.query_by_role(Role::Button).unwrap();
+    assert_eq!(
+        node.accesskit_node().label().as_deref(),
+        Some("刷新"),
+        "纯图标档胶囊件 label = tip"
+    );
+}
+
+/// A4：纯图标档 tooltip——hover 后推进 4 帧（tooltip 延迟链收敛，
+/// command_bar 的 a11y_tooltip_label_visibility_rule 同口径）→
+/// Role::Tooltip 节点存在。载体 A 豁免变体 + query_by_role 驱动。
+#[test]
+fn a_pure_glyph_toggle_hover_shows_tooltip() {
+    let mut harness = icon_state_harness(false, IconContent::Glyph, false);
+    harness.run();
+    harness.query_by_role(Role::Button).unwrap().hover();
+    for _ in 0..4 {
+        harness.run();
+    }
+    assert!(
+        harness.query_by_role(Role::Tooltip).is_some(),
+        "纯图标档 hover 应挂 tooltip 节点"
+    );
+}
+
+// ---- C 组：行为（断言）----
+
+/// C1：混排档点击翻转——起步 false，两连点 → true → false；每次翻转帧
+/// changed() 置位（计数 == 2）。标准载体 + get_by_label 驱动（混排
+/// label 非空）。行为继承锚：常驻防变体入口绕过共享内核。
+#[test]
+fn c_mixed_click_toggles_and_counts_changed() {
+    let mut harness = icon_click_harness(false, IconContent::Mixed, true);
+    harness.get_by_label("下载").click();
+    harness.run();
+    assert_eq!(
+        *harness.state(),
+        (true, 1),
+        "混排档第一次点击：翻为 true，changed() 置位"
+    );
+    harness.get_by_label("下载").click();
+    harness.run();
+    assert_eq!(
+        *harness.state(),
+        (false, 2),
+        "混排档第二次点击：翻回 false，changed() 计数 2"
+    );
+}
+
+/// C2：纯图标档点击 + 键盘抽验——click() → true；Tab 聚焦 + Space →
+/// false（驱动序 click → Tab → Space，后两键同帧入队）。载体 A 豁免
+/// 变体 + query_by_role 驱动。行为继承锚：常驻防纯图标入口绕过共享
+/// 内核或键盘链断。
+#[test]
+fn c_pure_glyph_toggle_click_and_space() {
+    let mut harness = icon_state_harness(false, IconContent::Glyph, false);
+    harness.run();
+    harness.query_by_role(Role::Button).unwrap().click();
+    harness.run();
+    assert!(*harness.state(), "纯图标档点击后 checked = true");
+    harness.key_press(egui::Key::Tab);
+    harness.key_press(egui::Key::Space);
+    harness.run();
+    assert!(!*harness.state(), "Tab 聚焦 + Space 后翻回 false");
+}
+
+// ---------------------------------------------------------------------------
+// 图标档快照：TB 混排 4 张 + TB 纯图标 3 张 + PB 混排 2 张 + PB 纯图标
+// 2 张 = 11 张（函数名统一含 icon——更新模式按名字过滤的依据，现役 24
+// 个快照测试名不含该词；本节断言测试名亦不含该词，过滤恰只命中 11 张）。
+// 驱动口径同现役快照矩阵节；纯图标张关闭无名控件检查（豁免面③）。
+// ---------------------------------------------------------------------------
+
+/// 图标档快照 harness：`tb_snap_harness` 同构——`pill` × `icon_only` 选
+/// 四入口之一，内容对 DOWNLOAD +「下载」/ REFRESH +「刷新」；`checked`
+/// 直落初始态 / `disabled` 外层断交互包裹。
+fn icon_snap_harness(
+    theme: egui::Theme,
+    pill: bool,
+    icon_only: bool,
+    checked: bool,
+    disabled: bool,
+) -> egui_kittest::Harness<'static, ()> {
+    let button = icon_button(
+        pill,
+        if icon_only {
+            IconContent::Glyph
+        } else {
+            IconContent::Mixed
+        },
+    );
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_theme(theme)
+        .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .with_accessibility_check(!icon_only)
+        .build_ui_state(
+            move |ui, _| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.add_enabled_ui(!disabled, |ui| {
+                        let mut on = checked;
+                        button(ui, &mut on);
+                    });
+                });
+            },
+            (),
+        )
+}
+
+// ---- TB 混排 4 张 ----
+
+#[test]
+fn snapshot_tb_icon_dark_rest() {
+    snap(
+        icon_snap_harness(egui::Theme::Dark, false, false, false, false),
+        "tb-icon-dark-rest",
+    );
+}
+
+#[test]
+fn snapshot_tb_icon_dark_checked() {
+    snap(
+        icon_snap_harness(egui::Theme::Dark, false, false, true, false),
+        "tb-icon-dark-checked",
+    );
+}
+
+#[test]
+fn snapshot_tb_icon_dark_disabled() {
+    snap(
+        icon_snap_harness(egui::Theme::Dark, false, false, false, true),
+        "tb-icon-dark-disabled",
+    );
+}
+
+#[test]
+fn snapshot_tb_icon_light_rest() {
+    snap(
+        icon_snap_harness(egui::Theme::Light, false, false, false, false),
+        "tb-icon-light-rest",
+    );
+}
+
+// ---- TB 纯图标 3 张 ----
+
+#[test]
+fn snapshot_tb_icon_only_dark_rest() {
+    snap(
+        icon_snap_harness(egui::Theme::Dark, false, true, false, false),
+        "tb-icon-only-dark-rest",
+    );
+}
+
+#[test]
+fn snapshot_tb_icon_only_dark_checked() {
+    snap(
+        icon_snap_harness(egui::Theme::Dark, false, true, true, false),
+        "tb-icon-only-dark-checked",
+    );
+}
+
+#[test]
+fn snapshot_tb_icon_only_light_rest() {
+    snap(
+        icon_snap_harness(egui::Theme::Light, false, true, false, false),
+        "tb-icon-only-light-rest",
+    );
+}
+
+// ---- PB 混排 2 张 ----
+
+#[test]
+fn snapshot_pb_icon_dark_rest() {
+    snap(
+        icon_snap_harness(egui::Theme::Dark, true, false, false, false),
+        "pb-icon-dark-rest",
+    );
+}
+
+#[test]
+fn snapshot_pb_icon_dark_checked() {
+    snap(
+        icon_snap_harness(egui::Theme::Dark, true, false, true, false),
+        "pb-icon-dark-checked",
+    );
+}
+
+// ---- PB 纯图标 2 张 ----
+
+#[test]
+fn snapshot_pb_icon_only_dark_rest() {
+    snap(
+        icon_snap_harness(egui::Theme::Dark, true, true, false, false),
+        "pb-icon-only-dark-rest",
+    );
+}
+
+#[test]
+fn snapshot_pb_icon_only_dark_checked() {
+    snap(
+        icon_snap_harness(egui::Theme::Dark, true, true, true, false),
+        "pb-icon-only-dark-checked",
     );
 }
