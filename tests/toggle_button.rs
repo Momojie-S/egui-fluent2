@@ -1,9 +1,10 @@
 //! toggle_button + pill_button 断言（40-acceptance §一 A/B/C/D 组）+
 //! 快照矩阵（§二表：TB 13 + PB 11 = 24 张）。图标档（toggle_button_icon /
 //! toggle_button_icon_only / pill_button_icon / pill_button_icon_only）追加
-//! 在文末：断言 G 6 + A 4 + C 2 = 12 条 + 快照 11 张。全文件合计 66 个
-//! `#[test]` = 断言 19 + 12、快照 24 + 11（图标档两枚常量的规格锚住 src
-//! 模块单测，不计入本文件）。
+//! 在文末：断言 G 6 + A 4 + C 2 = 12 条 + 补充回归锚 2 条 + 快照 13 张
+//! （定稿 11 张 + 盲区补张 2 张——空文本退化态 / 窄容器截断，t1t2 合审
+//! C-5 / C-6）。全文件合计 70 个 `#[test]` = 断言 19 + 12 + 2、快照
+//! 24 + 11 + 2（图标档两枚常量的规格锚住 src 模块单测，不计入本文件）。
 //!
 //! C 组 a11y 实测结论：`WidgetInfo::selected(Role::Button, …)` 组合框架
 //! 透传成立——`accesskit_node().role()` == Button、`toggled()` ==
@@ -1110,31 +1111,40 @@ fn snapshot_pb_light_checked() {
 
 // ---------------------------------------------------------------------------
 // 图标档：toggle_button_icon / toggle_button_icon_only / pill_button_icon /
-// pill_button_icon_only——断言 G 6 + A 4 + C 2 = 12 条 + 快照 11 张。
+// pill_button_icon_only——断言 G 6 + A 4 + C 2 = 12 条 + 补充回归锚 2 条
+// + 快照 13 张（定稿 11 张 + 盲区补张 2 张，t1t2 合审 C-5 / C-6）。
 //
 // 测试先行口径（断言先于实现落盘）：G2 / G5 / A1 / C1 / C2 五条锚「结构
 // 正确性与行为继承」，最小桩期即绿、不充当新功能的红证据；G1 / G3 /
-// G4 / G6 / A2 / A3 / A4 七条与 11 张快照在最小桩期红（红因 = 宽度缺
-// 图标分量 / 纯图标钉宽缺失 / label 未接 tip / tooltip 未挂 / 缺基线）。
-// 图标档两枚常量（16 / 8）的规格锚住 src 模块单测。
+// G4 / G6 / A2 / A3 / A4 七条与定稿 11 张快照在最小桩期红（红因 = 宽度
+// 缺图标分量 / 纯图标钉宽缺失 / label 未接 tip / tooltip 未挂 / 缺基线）。
+// 图标档两枚常量（16 / 8）的规格锚住 src 模块单测。补充回归锚 2 条
+// （纯图标钮 / 空文本退化钮的 role 与 Toggled 通道）是实现落地后补的
+// 回归锚——单列，不计入图标档新功能条目。盲区补张 2 张同为实现落地后
+// 补（单列）：空文本退化态（图标居中、无幽灵间距——宽度面不可判，只有
+// 像素比对能抓住「退化臂被删」）/ 窄容器截断（文字元件的 shrink 生效
+// ——删掉则无人截断）。
 //
-// 夹具豁免面（三组成面）：kittest 的无名控件检查缺省开启，对无无障碍名
-// 的可交互控件 panic，检查在 run() 收敛后与每次快照前执行、先于断言。
-// 最小桩期纯图标钮按空文本渲染、label 为空，必触 panic——
-// - ① 载体 A 豁免变体：icon-only 条目（G3 / G4 / G6 / A2 / A3 / A4 / C2）
-//   关闭检查。只关检查、不关 a11y 直读断言（A2 / A3 仍直读节点 label
-//   ——kittest 查询直通 accesskit 节点树）；钮有名后豁免不掩盖任何断言
-// - ② 载体 I（内联对照）整体豁免：行内嵌纯图标钮。豁免不掩盖面——G5
-//   只断 rect、无 a11y 直读断言
-// - ③ icon-only 快照（tb-icon-only 三张 + pb-icon-only 两张）关闭检查
-// - 其余夹具（混排条目的载体 A / 载体 W / 混排快照）检查照开
-// **新增或修改夹具须逐一核对豁免面**：凡夹具含 icon-only 钮即须关闭
-// 检查。
+// 夹具豁免面：kittest 的无名控件检查缺省开启，对无无障碍名的可交互
+// 控件 panic，检查在 run() 收敛后与每次快照前执行、先于断言。实现态
+// 只有一类钮无名——混排入口传空文本的退化钮（设计行为：label 空串、
+// egui 不写节点 label）。含它的夹具关闭检查，是唯一的长期豁免面：
+// - G6 / 退化钮回归锚（载体 A：harness 按 IconContent::EmptyText 关闭
+//   检查）
+// - 退化态快照 tb-icon-empty-dark-rest（快照 harness 显式关闭检查）
+// 其余夹具检查照开、走缺省：纯图标钮 label = tip 有名（G3 / G4 / A2 /
+// A3 / A4 / C2 / 纯图标钮回归锚、载体 I 内联行、icon-only 快照 5 张），
+// 混排钮 label = 文字有名。检查开着是第二道防线——label 与 tooltip 都丢
+// （钮落到无名）时才在断言之前就 panic（㊸ t3t4-r1 M-3 实测收窄：只丢
+// label 时名字由 tooltip 通道补上，检查不响）。
+// **新增或修改夹具须逐一核对豁免面**：只有夹具含空文本退化钮才关检查；
+// 钮有名的夹具不得关。
 //
-// 驱动口径：icon-only 条目统一 query_by_role(Role::Button) 驱动（节点
-// 在、label 未写，get_by_label 不可用）。query_by_role 遇两个及以上匹配
-// 同样 panic——同框多件的载体（W 两件 / I 三件）rect 由闭包写进 state
-// 取，不走节点查询。
+// 驱动口径：icon-only 条目统一 query_by_role(Role::Button) 驱动。最小桩期
+// 纯图标钮 label 未写（egui 对空 label 不写节点、get_by_label 查无），
+// 统一按角色驱动是为了桩期与终版驱动一致——现实现 label = tip，按角色
+// 驱动照常成立。query_by_role 遇两个及以上匹配同样 panic——同框多件的
+// 载体（W 两件 / I 三件）rect 由闭包写进 state 取，不走节点查询。
 // ---------------------------------------------------------------------------
 
 /// 图标档夹具的内容形态：四入口 + 混排入口传空文本的退化态。
@@ -1178,20 +1188,17 @@ fn icon_button(
 }
 
 /// 图标档行为 harness（载体 A）：窗 280×80 + install_styles，state =
-/// (checked, changed 帧计数)——现役 `click_harness` 同构。`a11y_check` =
-/// kittest 无名控件检查开关（豁免面：纯图标钮 / 空文本退化钮传 false，
-/// 见节头）。
+/// (checked, changed 帧计数)——现役 `click_harness` 同构。无名控件检查走
+/// 缺省（本 harness 只承载有名钮）。
 fn icon_click_harness(
     pill: bool,
     content: IconContent,
-    a11y_check: bool,
 ) -> egui_kittest::Harness<'static, (bool, u32)> {
     let button = icon_button(pill, content);
     egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         .with_size(egui::vec2(280.0, 80.0))
         .with_context_setup(egui_fluent2::install_styles)
-        .with_accessibility_check(a11y_check)
         .build_ui_state(
             move |ui, (checked, changed_count)| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -1206,26 +1213,27 @@ fn icon_click_harness(
 }
 
 /// 图标档单态 harness（载体 A）：state = checked（a11y 读回 / 几何 / 键盘
-/// 驱动用）——现役 `keyboard_harness` 同构；`a11y_check` 同上。
-fn icon_state_harness(
-    pill: bool,
-    content: IconContent,
-    a11y_check: bool,
-) -> egui_kittest::Harness<'static, bool> {
+/// 驱动用）——现役 `keyboard_harness` 同构。无名控件检查：只有空文本
+/// 退化钮关闭（无名是设计行为——载体 A 的唯一豁免变体，见节头）；纯图标
+/// 钮 label = tip、混排钮 label = 文字，都有名，走 kittest 缺省。
+fn icon_state_harness(pill: bool, content: IconContent) -> egui_kittest::Harness<'static, bool> {
     let button = icon_button(pill, content);
-    egui_kittest::Harness::builder()
+    let builder = egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         .with_size(egui::vec2(280.0, 80.0))
-        .with_context_setup(egui_fluent2::install_styles)
-        .with_accessibility_check(a11y_check)
-        .build_ui_state(
-            move |ui, checked| {
-                egui::CentralPanel::default().show(ui, |ui| {
-                    button(ui, checked);
-                });
-            },
-            false,
-        )
+        .with_context_setup(egui_fluent2::install_styles);
+    let builder = match content {
+        IconContent::EmptyText => builder.with_accessibility_check(false),
+        _ => builder,
+    };
+    builder.build_ui_state(
+        move |ui, checked| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                button(ui, checked);
+            });
+        },
+        false,
+    )
 }
 
 /// 图标档宽度探针 harness（载体 W）：窗 280×160，item_spacing 归零，同框
@@ -1284,14 +1292,13 @@ fn icon_width_probe_harness() -> egui_kittest::Harness<'static, (f32, f32, f32, 
 /// 内联对照 harness（载体 I）：窗 280×120，CentralPanel 内裸放
 /// `toggle_button(ui, &mut a, "Toggle")`（行 1）+ `ui.horizontal` 三钮行
 /// （行 2：同文本原钮 + 混排 + 纯图标——gallery 交互行同款组成）。
-/// state 记两钮 rect（裸放 / 包裹）。整体豁免无名控件检查（豁免面②：
-/// 行内嵌纯图标钮）。
+/// state 记两钮 rect（裸放 / 包裹）。无名控件检查照开——行内三钮都有名
+/// （原钮与混排钮 label = 文字、纯图标钮 label = tip）。
 fn inline_row_harness() -> egui_kittest::Harness<'static, (egui::Rect, egui::Rect)> {
     egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         .with_size(egui::vec2(280.0, 120.0))
         .with_context_setup(egui_fluent2::install_styles)
-        .with_accessibility_check(false)
         .build_ui_state(
             |ui, (bare_rect, wrapped_rect)| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -1355,10 +1362,11 @@ fn g2_pill_mixed_same_size_as_toggle_mixed() {
 
 /// G3：纯图标档几何（方角件）——rect == (38, 32) 逐值。38 是规格值
 /// 字面（16 号图标 + 2×11 水平内距；断言不引用实现常量——否则字号
-/// 变异会被断言跟随而逃逸）。载体 A 豁免变体 + query_by_role 驱动。
+/// 变异会被断言跟随而逃逸）。载体 A 标准形态（纯图标钮 label = tip 有名，
+/// 无名控件检查照开）+ query_by_role 驱动。
 #[test]
 fn g3_pure_glyph_toggle_is_38x32() {
-    let mut harness = icon_state_harness(false, IconContent::Glyph, false);
+    let mut harness = icon_state_harness(false, IconContent::Glyph);
     harness.run();
     let rect = harness.query_by_role(Role::Button).unwrap().rect();
     assert_eq!(rect.width(), 38.0, "纯图标档宽 = 38（16 号图标 + 2×11）");
@@ -1366,10 +1374,10 @@ fn g3_pure_glyph_toggle_is_38x32() {
 }
 
 /// G4：纯图标档几何（胶囊件）——rect == (38, 32) 逐值（同 G3，胶囊件
-/// 面）。载体 A 豁免变体 + query_by_role 驱动。
+/// 面）。载体 A 标准形态 + query_by_role 驱动。
 #[test]
 fn g4_pure_glyph_pill_is_38x32() {
-    let mut harness = icon_state_harness(true, IconContent::Glyph, false);
+    let mut harness = icon_state_harness(true, IconContent::Glyph);
     harness.run();
     let rect = harness.query_by_role(Role::Button).unwrap().rect();
     assert_eq!(
@@ -1406,7 +1414,7 @@ fn g5_inline_wrapped_button_keeps_bare_position() {
 /// 配 query_by_role 驱动。
 #[test]
 fn g6_empty_text_degrades_to_pure_glyph_geometry() {
-    let mut harness = icon_state_harness(false, IconContent::EmptyText, false);
+    let mut harness = icon_state_harness(false, IconContent::EmptyText);
     harness.run();
     let node = harness.query_by_role(Role::Button).unwrap();
     let rect = node.rect();
@@ -1426,7 +1434,7 @@ fn g6_empty_text_degrades_to_pure_glyph_geometry() {
 /// 检查照开）。纯净锚：常驻防「label = 显示串」回归。
 #[test]
 fn a_mixed_a11y_role_toggled_label_is_pure_text() {
-    let mut harness = icon_state_harness(false, IconContent::Mixed, true);
+    let mut harness = icon_state_harness(false, IconContent::Mixed);
     harness.run();
     let node = harness.get_by_label("下载").accesskit_node();
     assert_eq!(node.role(), Role::Button, "混排档 role = Button");
@@ -1447,11 +1455,10 @@ fn a_mixed_a11y_role_toggled_label_is_pure_text() {
 }
 
 /// A2：纯图标档名（方角件）——label == tip「刷新」（tip 直通无障碍名）。
-/// 载体 A 豁免变体 + query_by_role 驱动（豁免只关检查，本条直读节点
-/// label）。
+/// 载体 A 标准形态 + query_by_role 驱动；本条直读节点 label。
 #[test]
 fn a_pure_glyph_toggle_label_is_tip() {
-    let mut harness = icon_state_harness(false, IconContent::Glyph, false);
+    let mut harness = icon_state_harness(false, IconContent::Glyph);
     harness.run();
     let node = harness.query_by_role(Role::Button).unwrap();
     assert_eq!(
@@ -1464,7 +1471,7 @@ fn a_pure_glyph_toggle_label_is_tip() {
 /// A3：纯图标档名（胶囊件抽样）——label == tip「刷新」。
 #[test]
 fn a_pure_glyph_pill_label_is_tip() {
-    let mut harness = icon_state_harness(true, IconContent::Glyph, false);
+    let mut harness = icon_state_harness(true, IconContent::Glyph);
     harness.run();
     let node = harness.query_by_role(Role::Button).unwrap();
     assert_eq!(
@@ -1476,10 +1483,12 @@ fn a_pure_glyph_pill_label_is_tip() {
 
 /// A4：纯图标档 tooltip——hover 后推进 4 帧（tooltip 延迟链收敛，
 /// command_bar 的 a11y_tooltip_label_visibility_rule 同口径）→
-/// Role::Tooltip 节点存在。载体 A 豁免变体 + query_by_role 驱动。
+/// Role::Tooltip 节点存在，且弹层文字 == tip（带「刷新」名的节点 = 钮 +
+/// 弹层标签两处——弹层文字断言是实现落地后补的加固，单列）。载体 A
+/// 标准形态 + query_by_role 驱动。
 #[test]
 fn a_pure_glyph_toggle_hover_shows_tooltip() {
-    let mut harness = icon_state_harness(false, IconContent::Glyph, false);
+    let mut harness = icon_state_harness(false, IconContent::Glyph);
     harness.run();
     harness.query_by_role(Role::Button).unwrap().hover();
     for _ in 0..4 {
@@ -1488,6 +1497,87 @@ fn a_pure_glyph_toggle_hover_shows_tooltip() {
     assert!(
         harness.query_by_role(Role::Tooltip).is_some(),
         "纯图标档 hover 应挂 tooltip 节点"
+    );
+    assert_eq!(
+        harness.query_all_by_label("刷新").count(),
+        2,
+        "tooltip 弹层文字 = tip（钮 + 弹层标签两处带「刷新」名）"
+    );
+}
+
+/// 补充回归锚（纯图标档）：role == Button、Toggled 通道随态——起步
+/// Some(False)，点击后 Some(True)；tooltip 弹层挂在其后不冲掉两者。
+/// 载体 A 标准形态 + query_by_role 驱动。回归锚单列，不计入图标档新
+/// 功能条目。
+#[test]
+fn a_pure_glyph_toggle_role_and_toggled_channel() {
+    let mut harness = icon_state_harness(false, IconContent::Glyph);
+    harness.run();
+    {
+        let node = harness.query_by_role(Role::Button).unwrap();
+        assert_eq!(
+            node.accesskit_node().role(),
+            Role::Button,
+            "纯图标档 role = Button"
+        );
+        assert_eq!(
+            node.accesskit_node().toggled(),
+            Some(Toggled::False),
+            "纯图标档起步未选中 → Toggled::False"
+        );
+    }
+    harness.query_by_role(Role::Button).unwrap().click();
+    harness.run();
+    let node = harness.query_by_role(Role::Button).unwrap();
+    assert_eq!(
+        node.accesskit_node().role(),
+        Role::Button,
+        "点击后 role 仍 = Button"
+    );
+    assert_eq!(
+        node.accesskit_node().toggled(),
+        Some(Toggled::True),
+        "纯图标档点击后 Toggled::True"
+    );
+}
+
+/// 补充回归锚（混排入口传空文本的退化钮）：无名但节点在——role ==
+/// Button、label 为 None、Toggled 通道随态（起步 Some(False)，点击后
+/// Some(True)）。载体 A 豁免变体（退化钮无名——harness 按
+/// IconContent::EmptyText 关检查）+ query_by_role 驱动。回归锚单列。
+#[test]
+fn a_empty_text_toggle_role_and_toggled_channel() {
+    let mut harness = icon_state_harness(false, IconContent::EmptyText);
+    harness.run();
+    {
+        let node = harness.query_by_role(Role::Button).unwrap();
+        assert_eq!(
+            node.accesskit_node().role(),
+            Role::Button,
+            "退化钮 role = Button"
+        );
+        assert!(
+            node.accesskit_node().label().is_none(),
+            "退化钮无名（节点不写 label）"
+        );
+        assert_eq!(
+            node.accesskit_node().toggled(),
+            Some(Toggled::False),
+            "退化钮起步未选中 → Toggled::False"
+        );
+    }
+    harness.query_by_role(Role::Button).unwrap().click();
+    harness.run();
+    let node = harness.query_by_role(Role::Button).unwrap();
+    assert_eq!(
+        node.accesskit_node().role(),
+        Role::Button,
+        "点击后 role 仍 = Button"
+    );
+    assert_eq!(
+        node.accesskit_node().toggled(),
+        Some(Toggled::True),
+        "退化钮点击后 Toggled::True"
     );
 }
 
@@ -1498,7 +1588,7 @@ fn a_pure_glyph_toggle_hover_shows_tooltip() {
 /// label 非空）。行为继承锚：常驻防变体入口绕过共享内核。
 #[test]
 fn c_mixed_click_toggles_and_counts_changed() {
-    let mut harness = icon_click_harness(false, IconContent::Mixed, true);
+    let mut harness = icon_click_harness(false, IconContent::Mixed);
     harness.get_by_label("下载").click();
     harness.run();
     assert_eq!(
@@ -1516,12 +1606,12 @@ fn c_mixed_click_toggles_and_counts_changed() {
 }
 
 /// C2：纯图标档点击 + 键盘抽验——click() → true；Tab 聚焦 + Space →
-/// false（驱动序 click → Tab → Space，后两键同帧入队）。载体 A 豁免
-/// 变体 + query_by_role 驱动。行为继承锚：常驻防纯图标入口绕过共享
-/// 内核或键盘链断。
+/// false（驱动序 click → Tab → Space，后两键同帧入队）。载体 A 标准形态，
+/// query_by_role 驱动。行为继承锚：常驻防纯图标入口绕过共享内核或
+/// 键盘链断。
 #[test]
 fn c_pure_glyph_toggle_click_and_space() {
-    let mut harness = icon_state_harness(false, IconContent::Glyph, false);
+    let mut harness = icon_state_harness(false, IconContent::Glyph);
     harness.run();
     harness.query_by_role(Role::Button).unwrap().click();
     harness.run();
@@ -1534,9 +1624,12 @@ fn c_pure_glyph_toggle_click_and_space() {
 
 // ---------------------------------------------------------------------------
 // 图标档快照：TB 混排 4 张 + TB 纯图标 3 张 + PB 混排 2 张 + PB 纯图标
-// 2 张 = 11 张（函数名统一含 icon——更新模式按名字过滤的依据，现役 24
-// 个快照测试名不含该词；本节断言测试名亦不含该词，过滤恰只命中 11 张）。
-// 驱动口径同现役快照矩阵节；纯图标张关闭无名控件检查（豁免面③）。
+// 2 张 = 定稿 11 张，另盲区补张 2 张（t1t2 合审 C-5 / C-6，只增不占定稿
+// 编号）——合计 13 张。函数名统一含 icon——更新模式按名字过滤的依据
+// （现役 24 个快照测试名不含该词；本节断言测试名亦不含该词）。定稿
+// 11 张名字过滤恰只命中 11 条；补张 2 条随「icon」过滤一并命中，单张
+// 重生须用更长的名字过滤。驱动口径同现役快照矩阵节；无名控件检查走
+// 缺省（定稿 11 张的钮都有名），只有退化态补张关闭（退化钮无名）。
 // ---------------------------------------------------------------------------
 
 /// 图标档快照 harness：`tb_snap_harness` 同构——`pill` × `icon_only` 选
@@ -1565,7 +1658,6 @@ fn icon_snap_harness(
         .with_context_setup(common::context_setup)
         .with_step_dt(1.0 / 60.0)
         .with_max_steps(16)
-        .with_accessibility_check(!icon_only)
         .build_ui_state(
             move |ui, _| {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -1672,5 +1764,91 @@ fn snapshot_pb_icon_only_dark_checked() {
     snap(
         icon_snap_harness(egui::Theme::Dark, true, true, true, false),
         "pb-icon-only-dark-checked",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// 盲区补张 2 张（t1t2 合审 C-5 / C-6——只增，不占定稿编号，单列）：两张
+// 守的都是「几何断言抓不到、只有像素比对能抓住」的实现细节。
+// ---------------------------------------------------------------------------
+
+/// 退化态快照 harness：混排入口传空文本的退化钮（方角件，dark 未选中
+/// 直拍）。退化钮无名是设计行为——关闭无名控件检查（与 G6 / 退化钮回归
+/// 锚同一长期豁免面）。
+fn empty_text_snap_harness() -> egui_kittest::Harness<'static, ()> {
+    let button = icon_button(false, IconContent::EmptyText);
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_theme(egui::Theme::Dark)
+        .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .with_accessibility_check(false)
+        .build_ui_state(
+            move |ui, _| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let mut on = false;
+                    let _ = button(ui, &mut on);
+                });
+            },
+            (),
+        )
+}
+
+/// 窄容器截断快照 harness：混排钮（方角件，dark 未选中直拍）放进宽 46
+/// 的横排子 Ui，全局换行模式设 Truncate——钮自然宽 52 大于容器宽 46，
+/// 文字元件的 shrink 生效、截断落在文字上。不设 Truncate 时这种不换行
+/// 横排子 Ui 的换行模式是 Extend，不触发截断。
+fn narrow_truncate_snap_harness() -> egui_kittest::Harness<'static, ()> {
+    let button = icon_button(false, IconContent::Mixed);
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_theme(egui::Theme::Dark)
+        .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(|ctx| {
+            common::context_setup(ctx);
+            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            ctx.all_styles_mut(|style| style.wrap_mode = Some(egui::TextWrapMode::Truncate));
+        })
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            move |ui, _| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(46.0, 40.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            let mut on = false;
+                            let _ = button(ui, &mut on);
+                        },
+                    );
+                });
+            },
+            (),
+        )
+}
+
+/// 盲区补张 1（C-5）：空文本退化态——图标在 38 宽钮内居中（单图标元件、
+/// 无幽灵间距）。守「退化臂被删（空文本走双元件）」：那种形态下钮宽仍
+/// 恰等 38（替换形 advance 8 + 幽灵间距 8 + 内距 22），G6 的宽度断言抓
+/// 不到，但图标左移 4px——只有像素比对能抓住。
+#[test]
+fn snapshot_tb_icon_empty_dark_rest() {
+    snap(empty_text_snap_harness(), "tb-icon-empty-dark-rest");
+}
+
+/// 盲区补张 2（C-6）：窄容器截断——图标完好、文字换成省略号（文字元件
+/// 显式 shrink 生效，截断落在文字上）。守「文字元件的 shrink 被删」：
+/// 那时 egui 把首个文本元件（图标）标为收缩元件，内置字体链下图标与
+/// 文字都不截、钮保持自然宽 52 溢出容器——画面不同即红。
+#[test]
+fn snapshot_tb_icon_dark_narrow_truncate() {
+    snap(
+        narrow_truncate_snap_harness(),
+        "tb-icon-dark-narrow-truncate",
     );
 }

@@ -172,6 +172,17 @@ pub struct GalleryState {
     /// 统一口径；默认 true = 与 toggle_button_on 异值，两件初始态演示
     /// 面互补——rest 未选中与选中两观感开机即见）
     pub pill_button_on: bool,
+    /// ToggleButton 节图标档混排钮持态（迭代㊸——交互行内联的图标 + 文字
+    /// 钮；默认 false = 未选中观感开机即见）
+    pub tb_icon_on: bool,
+    /// ToggleButton 节图标档纯图标钮持态（迭代㊸——默认 true = 与
+    /// tb_icon_on 异值，未选中 / 选中两观感开机即见）
+    pub tb_icon_only_on: bool,
+    /// PillButton 节图标档混排钮持态（迭代㊸——默认 false）
+    pub pb_icon_on: bool,
+    /// PillButton 节图标档纯图标钮持态（迭代㊸——默认 true = 与
+    /// pb_icon_on 异值，未选中 / 选中两观感开机即见）
+    pub pb_icon_only_on: bool,
     /// EditableComboBox 演示选中值（迭代㊳——双轨值模型之选中轨，调用
     /// 方持权威值；默认 None = placeholder hint 形态开机即见）
     pub editable_combo_choice: Option<ComboChoice>,
@@ -274,6 +285,10 @@ impl Default for GalleryState {
             ],
             toggle_button_on: false,
             pill_button_on: true,
+            tb_icon_on: false,
+            tb_icon_only_on: true,
+            pb_icon_on: false,
+            pb_icon_only_on: true,
             editable_combo_choice: None,
             editable_combo_text: String::new(),
             pager_selected: 0,
@@ -1515,7 +1530,27 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // ——无过渡是有意口径）/ hover 淡入 0.083s / Space/Enter 键盘切换
     // / disabled 两域弱化（未选中灰底 + 选中 accent_disabled_bg 灰档）
     ui.label("ToggleButton:");
-    crate::toggle_button(ui, &mut state.toggle_button_on, "双态开关钮");
+    // 交互行（迭代㊸ 图标档内联）：原钮 + 混排钮 + 纯图标钮横排一行。
+    // 内联而非加行——行高 = max(32, 32, 32) = 32、行 advance 不变，其后
+    // 内容零位移，smoke 窗高不调（tests/snapshot.rs
+    // `gallery_layout_no_overflow` 的窗底守卫余量已不足再加一行，加行
+    // 必触发）。原钮像素位不动的双锁：tests/toggle_button.rs 的 G5 同位
+    // 断言（裸放钮与横排包裹钮 left / width / height 相等）+ smoke 行带
+    // 审计（差异只落在两行带内、原钮区零差）。横排手法沿上方 InfoBar
+    // 选择器行（同款 ui.horizontal 行）；那行坑注的失效模式（整行命中件
+    // 撑满剩余宽 → 推宽宿主可用宽）是本行要避开的——本行三钮按内容宽
+    // 排布、均非整行命中件，无需固定宽 cell（往行内加件先核此条）。
+    // 持态 tb_icon_on / tb_icon_only_on 异值开机即见两观感。
+    ui.horizontal(|ui| {
+        crate::toggle_button(ui, &mut state.toggle_button_on, "双态开关钮");
+        crate::toggle_button_icon(ui, &mut state.tb_icon_on, crate::icon::DOWNLOAD, "下载");
+        crate::toggle_button_icon_only(
+            ui,
+            &mut state.tb_icon_only_on,
+            crate::icon::REFRESH,
+            "刷新",
+        );
+    });
     ui.horizontal(|ui: &mut Ui| {
         ui.label("disabled 两档：");
         ui.add_enabled_ui(false, |ui| {
@@ -1536,7 +1571,15 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // 人验收载体（40-acceptance P1–P4）：胶囊圆端实机观感 / 两件同框
     // 色面一致唯形异 / disabled 两档弱化 / 深浅对比
     ui.label("PillButton:");
-    crate::pill_button(ui, &mut state.pill_button_on, "胶囊开关钮");
+    // 交互行（迭代㊸ 图标档内联）与 ToggleButton 节同构：原钮 + 混排钮
+    // + 纯图标钮横排一行——内联避窗高的理由与可用宽口径见 ToggleButton
+    // 节交互行注。两行同内容对（下载 / 刷新）——tb / pb「唯形异」读图
+    // 判据同屏直读。持态 pb_icon_on / pb_icon_only_on 异值开机即见。
+    ui.horizontal(|ui| {
+        crate::pill_button(ui, &mut state.pill_button_on, "胶囊开关钮");
+        crate::pill_button_icon(ui, &mut state.pb_icon_on, crate::icon::DOWNLOAD, "下载");
+        crate::pill_button_icon_only(ui, &mut state.pb_icon_only_on, crate::icon::REFRESH, "刷新");
+    });
     ui.horizontal(|ui: &mut Ui| {
         ui.label("disabled 两档：");
         ui.add_enabled_ui(false, |ui| {

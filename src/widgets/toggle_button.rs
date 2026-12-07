@@ -1,6 +1,9 @@
-//! Fluent 双态开关钮家族：[`toggle_button`]（官方 ToggleButton 直译）/
-//! [`pill_button`](胶囊变体——qfw 自有形态，官方无对位控件)（正典组件
-//! 页：docs/dev/components/toggle-button.md）。
+//! Fluent 双态开关钮家族（方角 / 胶囊 × 纯文字 / 图标文字混排 / 纯图标，
+//! 六入口）：[`toggle_button`]（官方 ToggleButton 直译）/[`pill_button`]
+//! （胶囊变体——qfw 自有形态，官方无对位控件）+ 图标档四入口
+//! [`toggle_button_icon`] / [`toggle_button_icon_only`] / [`pill_button_icon`]
+//! / [`pill_button_icon_only`]（见下「图标档」块；正典组件页：
+//! docs/dev/components/toggle-button.md）。
 //!
 //! 本质 =「能切换状态的按钮」（官方判据：想立即在两个互斥状态间切换、
 //! 而钮是最佳 UI 形态时用 ToggleButton）：形态是钮、语义是双态开关。
@@ -12,7 +15,7 @@
 //! 判定序（[`indicator_state`] 共享层单源——判定复用、配色本组件自持，
 //! toggle_switch 同法）。`checked` 调用方持 `&mut bool`（家族统一口径），
 //! 点击翻转 + `mark_changed()`（消费方以 `changed()` 感知翻转帧）。
-//! 两入口逐参同构、单实现内核（[`pill_button`] 是纯视觉变体——唯圆角与
+//! 纯文字两入口逐参同构、单实现内核（[`pill_button`] 是纯视觉变体——唯圆角与
 //! 焦点环角随形，色面/键盘/a11y/动效全表共享）。
 //!
 //! 键盘重合申报（官方正源直证的白得）：Tab 聚焦 + **Space/Enter 皆切换**
@@ -20,6 +23,53 @@
 //! 构造器 SetAcceptsReturn(true)、OnClick = 翻转 + Click 事件），**零
 //! 偏离**；toggle_switch 的「官方仅 Space、Enter 白得是偏离」坑注**不
 //! 适用本件**。
+//!
+//! 图标档（[`toggle_button_icon`] / [`toggle_button_icon_only`] /
+//! [`pill_button_icon`] / [`pill_button_icon_only`]——opt-in 变体入口，
+//! 色面 / 几何 / 键盘随本件家族两表，不引 AppBarToggleButton 形态）：
+//!
+//! - **内容通道三臂**：私有枚举 `ToggleContent`——`Text`（现役两入口的
+//!   原样通道，单元件）/ `IconText`（双元件横排：`icon_text` 16 号图标、
+//!   间距与文字）/ `Icon`（单图标元件）；四入口只做参数构造，内核按臂
+//!   组装元件并派生 label
+//! - **16 号与 8 的官方锚**：图标字号 `ICON_SIZE` = 16（官方 AppBar 系
+//!   图标容器高 + qfw 图标尺寸双源锚；MDL2 字体全字形 advance = 1em，
+//!   16 号下恰 16px）、图标-文字间距 `ICON_TEXT_GAP` = 8（官方
+//!   AppBarToggleButton 横排间距直译）。官方 ToggleButton 的图标档锚是
+//!   **内容用法不是专用槽**——模板只有通用 Content 位；带专用图标位的
+//!   AppBarToggleButton 是命令栏组成件（定宽 68、可纵排），与本件形态
+//!   分叉、不是本件的图标档
+//! - **图标与文字逐状态同色**：图标元件与文字元件同吃状态前景一条链
+//!   （官方机制等价——模板对图标容器与文字标签在同一状态设同一颜色
+//!   键；checked 档一起翻 `accent_fg`）；无独立图标前景槽，独立调色
+//!   需求官方无锚、不预设。文字字号随调用方（缺省 Body 字阶），图标
+//!   恒 16 号不随动（容器规格与文字属性语义独立）
+//! - **横排落位与窄容器收缩**：两 galley 各自在 22 内高带垂直居中（16 号
+//!   与 14 号行框高差带来 ≈1.4px 基线差——横排多元件家族语义、
+//!   command_bar 同构，不按 bug 修）；窄容器收缩量落在文字元件上——
+//!   文字元件显式 `atom_shrink(true)`（egui 缺省把首个 Text 元件 = 图标
+//!   标为 shrink）。截断模式下文字换成省略号；换行模式（纵向布局缺省）
+//!   下文字换行、钮高随行数增长，与纯文字钮同表现；图标不截、不换行
+//! - **纯图标钉宽 38×32**：宽 = `ICON_SIZE` + 2×`BUTTON_PADDING`.x 派生
+//!   值，`min_size` 按此钉定（非独立常量）——系统字体模式内容恰满，
+//!   内置字体链的替换形 advance 无契约、由钉值兜住，双字体模式同
+//!   几何；勿改回自然宽。非 `icon_button` 26×26 方形（那是行内动作，
+//!   本件是双态切换）
+//! - **空文本退化**：混排入口传空文本退化为单图标元件（无幽灵间距），
+//!   几何等同纯图标档（同享钉值）；label 为空串——egui 对空 label 不写
+//!   无障碍节点，读屏无名字；纯图标用法必须走 `_icon_only` 入口给 tip
+//! - **无障碍名与 tooltip**：label 按臂派生——混排 = 纯文字（不含图标
+//!   码位：PUA 码位读屏不可读，官方 Icon 与 Label 是独立属性）；纯图标
+//!   = tip（必填，兼 Fluent 弹层 tooltip——icon_button 先例）。
+//!   `Role::Button` + Toggled 通道与文字档同表
+//! - **非官方形态申报**：纯图标档按 opt-in 收录（官方 ToggleButton 页
+//!   零图标示例；最接近的官方示范是 ToggleSplitButton 的纯图标 Content
+//!   用法加 Tooltip——内容自由用法，非专属件）；图标胶囊 = pill 上的
+//!   opt-in 扩展（双重非官方——官方无图标胶囊钮），与方角件成对、共享
+//!   内核零额外面。读图与验收判官方色语言与家族几何
+//! - **内置快照图标为替换形**：内置字体链无 MDL2 字形，图标码位渲染为
+//!   替换形——替换形快照只判几何与配色；字形观感判读走系统模式真字形
+//!   （快照双轨纪律，fonts.md）
 //!
 //! 坑注组（官方偏离与省略申报，随实现留档——与组件页同源）：
 //!
@@ -85,7 +135,9 @@
 //! - **qfw unchecked 底块内缩 1px 不取**（adjusted(1,1,-1,-1) 双手法）：
 //!   描边画内沿即视觉内缩，家族描边直填口径
 
-use egui::{CornerRadius, Frame, Response, Role, Stroke, Ui, Vec2, WidgetInfo, WidgetText};
+use egui::{
+    AtomExt, CornerRadius, Frame, Response, Role, Stroke, Ui, Vec2, WidgetInfo, WidgetText,
+};
 
 use super::button::{
     BUTTON_HEIGHT, button_atom, button_inner_margin, button_min_size, hover_fade_factor,
@@ -95,6 +147,7 @@ use super::indicator::{
     ACCENT_HOVER_OPACITY, ACCENT_PRESSED_OPACITY, IndicatorState, indicator_state,
 };
 use super::paint_focus_ring;
+use crate::icons::icon_text;
 use crate::palette::{mix_colors, palette};
 use crate::spec::{BUTTON_PADDING, CORNER_CONTROL};
 
@@ -107,7 +160,7 @@ use crate::spec::{BUTTON_PADDING, CORNER_CONTROL};
 /// 最佳形态时用本件；一次性动作用 filled_button、多选开关用 check_box /
 /// toggle_switch。
 pub fn toggle_button(ui: &mut Ui, checked: &mut bool, text: impl Into<WidgetText>) -> Response {
-    toggle_button_impl(ui, checked, text.into(), false)
+    toggle_button_impl(ui, checked, ToggleContent::Text(text.into()), false)
 }
 
 /// 双态开关钮胶囊变体（qfw PillButtonBase 对位——非官方形态件，官方无
@@ -115,7 +168,102 @@ pub fn toggle_button(ui: &mut Ui, checked: &mut bool, text: impl Into<WidgetText
 /// 唯圆角与焦点环角随形（半高满圆）。`checked` 语义同 [`toggle_button`]
 /// （qfw Pill 全数 checkable 直译——无 push-only pill）。
 pub fn pill_button(ui: &mut Ui, checked: &mut bool, text: impl Into<WidgetText>) -> Response {
-    toggle_button_impl(ui, checked, text.into(), true)
+    toggle_button_impl(ui, checked, ToggleContent::Text(text.into()), true)
+}
+
+/// 双态开关钮图标档（图标 + 文字混排）：16 号图标（官方 AppBar 系图标
+/// 容器高 + qfw 图标尺寸双源锚）与文字横排，间距 8（官方
+/// AppBarToggleButton 横排图标-文字间距直译）；图标与文字逐状态同色
+/// （官方机制等价——无独立图标前景槽）。无障碍名 = 纯文字（不含图标
+/// 码位）。`text` 传空串时退化为纯图标渲染，且读屏无名字——纯图标用法
+/// 走 [`toggle_button_icon_only`]（`tip` 兼作无障碍名）。`checked` 语义
+/// 同 [`toggle_button`]（点击翻转、Space/Enter 切换）。
+///
+/// 规格见 docs/dev/components/toggle-button.md。
+pub fn toggle_button_icon(
+    ui: &mut Ui,
+    checked: &mut bool,
+    glyph: char,
+    text: impl Into<WidgetText>,
+) -> Response {
+    toggle_button_impl(
+        ui,
+        checked,
+        ToggleContent::IconText(glyph, text.into()),
+        false,
+    )
+}
+
+/// 双态开关钮纯图标档：38×32（16 号图标 + 家族内距合成——非 icon_button
+/// 26×26 方形，两件不同形不同档：行内动作用 icon_button、双态切换用
+/// 本件）。裸图标无文字必须给读法：`tip` 必填、兼作无障碍名与
+/// tooltip（icon_button 先例）。`checked` 语义同 [`toggle_button`]。
+///
+/// 规格见 docs/dev/components/toggle-button.md。
+pub fn toggle_button_icon_only(
+    ui: &mut Ui,
+    checked: &mut bool,
+    glyph: char,
+    tip: &str,
+) -> Response {
+    toggle_button_impl(
+        ui,
+        checked,
+        ToggleContent::Icon(glyph, tip.to_owned()),
+        false,
+    )
+}
+
+/// 双态开关钮胶囊变体 · 图标档（图标 + 文字混排）：内容、色面、键盘、
+/// 无障碍与 [`toggle_button_icon`] 完全同表，唯圆角与焦点环角随形
+/// （半高满圆）。胶囊件本身是非官方形态件（qfw PillButtonBase 对位），
+/// 图标档为其上的扩展——官方无图标胶囊钮。`text` 传空串时退化为纯图标
+/// 渲染，且读屏无名字——纯图标用法走 [`pill_button_icon_only`]（`tip`
+/// 兼作无障碍名）。
+pub fn pill_button_icon(
+    ui: &mut Ui,
+    checked: &mut bool,
+    glyph: char,
+    text: impl Into<WidgetText>,
+) -> Response {
+    toggle_button_impl(
+        ui,
+        checked,
+        ToggleContent::IconText(glyph, text.into()),
+        true,
+    )
+}
+
+/// 双态开关钮胶囊变体 · 纯图标档：内容与义务同 [`toggle_button_icon_only`]
+/// （tip 必填、兼无障碍名与 tooltip），唯圆角与焦点环角随形（半高满圆）。
+/// 图标胶囊 = 非官方形态上的扩展（官方无对位件）。
+pub fn pill_button_icon_only(ui: &mut Ui, checked: &mut bool, glyph: char, tip: &str) -> Response {
+    toggle_button_impl(
+        ui,
+        checked,
+        ToggleContent::Icon(glyph, tip.to_owned()),
+        true,
+    )
+}
+
+/// 图标档字形字号（官方 AppBar 系图标容器高 16 + qfw 图标尺寸 16×16
+/// 双源锚；segmdl2.ttf 全字形 advance = 1em——16 号下字形 advance 恰
+/// 16.00px，系统字体模式纯图标档自然宽 = 16 + 2×11 = 38 精确成立）
+const ICON_SIZE: f32 = 16.0;
+/// 图标-文字间距（官方 AppBarToggleButton 横排图标-文字间距 8 直译）
+const ICON_TEXT_GAP: f32 = 8.0;
+
+/// 图标档内容通道（私有——四入口 × 三形态 → 内核按臂组装元件并派生
+/// label；Text 臂为现役两入口的原样通道）
+enum ToggleContent {
+    /// 纯文字（现役 toggle_button / pill_button）
+    Text(WidgetText),
+    /// 图标 + 文字（双元件横排：图标 16 + 间距 8 + 文字；label = 纯文字，
+    /// 不含码位；空文本退化为纯图标渲染、label 空串——纯图标用法走
+    /// Icon 臂）
+    IconText(char, WidgetText),
+    /// 纯图标（label 由 tip 承担——icon_button 先例）
+    Icon(char, String),
 }
 
 /// 胶囊圆角 = 高/2（u8 地板收敛——info_badge 同式先例；函数语义非常量：
@@ -125,14 +273,29 @@ fn corner_half(height: f32) -> CornerRadius {
     CornerRadius::same((height * 0.5) as u8)
 }
 
-/// 交互内核（两入口共用全量）：色档两域并联 / 判定序 / hover 淡入 /
+/// 交互内核（各入口共用全量）：色档两域并联 / 判定序 / hover 淡入 /
 /// 翻转与 changed / a11y / 焦点环。`pill` = 形差异唯一开关（帧圆角 +
 /// 焦点环角随形，其余全同）。
-fn toggle_button_impl(ui: &mut Ui, checked: &mut bool, text: WidgetText, pill: bool) -> Response {
+fn toggle_button_impl(
+    ui: &mut Ui,
+    checked: &mut bool,
+    content: ToggleContent,
+    pill: bool,
+) -> Response {
     let p = palette(ui.ctx().theme());
     let enabled = ui.is_enabled();
-    // a11y label 取原始文本（着色前的纯文本面——filled/drop_down 先例）
-    let label = text.text().to_owned();
+    // a11y label 按臂派生（着色前的纯文本面——filled/drop_down 先例）：
+    // Text / IconText 臂 = 纯文字（不含图标码位——PUA 码位读屏不可读）；
+    // Icon 臂 = tip（icon_button 先例：tip 兼无障碍名与 tooltip）
+    let label = match &content {
+        ToggleContent::Text(text) | ToggleContent::IconText(_, text) => text.text().to_owned(),
+        ToggleContent::Icon(_, label) => label.clone(),
+    };
+    // 纯图标档 tip 预提取（tooltip 挂在 add 之后——届时 content 已消费）
+    let tip = match &content {
+        ToggleContent::Icon(_, tip) => Some(tip.clone()),
+        _ => None,
+    };
     // hover/pressed 取上一帧 response（真实 id 预读——fill 须在 add 前算好；
     // 1 帧延迟由淡入过渡抹平，filled_button 同款）
     let id = ui.next_auto_id();
@@ -227,9 +390,38 @@ fn toggle_button_impl(ui: &mut Ui, checked: &mut bool, text: WidgetText, pill: b
         corner_radius,
         ..Frame::default()
     };
-    let atom = button_atom(ui, text.color(fg_color))
-        .frame(frame)
-        .min_size(button_min_size(Vec2::new(0.0, BUTTON_HEIGHT), ui));
+    // 纯图标面钉宽：38 = ICON_SIZE + 2×BUTTON_PADDING.x 派生（非独立
+    // 真源）；Icon 臂与 IconText 空文本退化臂同宽（退化面视觉等同纯图标
+    // → 几何等同）。图标字形 advance 随字体源变（系统字体 16.00 / 内置
+    // 字体链替换形无契约）——钉值兜住，双字体模式同几何；勿改回自然宽
+    let icon_only_width = ICON_SIZE + 2.0 * BUTTON_PADDING.x;
+    let min_width = match &content {
+        ToggleContent::Icon(..) => icon_only_width,
+        ToggleContent::IconText(_, text) if text.text().is_empty() => icon_only_width,
+        _ => 0.0,
+    };
+    // 元件组装按臂：图标元件 = 16 号 icon_text，与文字元件同吃状态前景
+    // 链（图标与文字逐状态同色——无独立图标前景槽，官方机制等价）；
+    // Text 臂表达式 = 单元件现役逐字保留
+    let icon_el = |glyph: char| icon_text(glyph, ICON_SIZE).color(fg_color);
+    let atom = match content {
+        ToggleContent::Text(text) => button_atom(ui, text.color(fg_color)),
+        // 空文本退化：单图标元件（空文本元件占一个 gap 槽会产生 8px
+        // 幽灵间距，退化绕开）；label 为空串——egui 对空 label 不写无障碍
+        // 节点，读屏无名字（纯图标用法走 _icon_only 入口给 tip）
+        ToggleContent::IconText(glyph, text) if text.text().is_empty() => {
+            button_atom(ui, icon_el(glyph))
+        }
+        // 双元件横排 + 间距 8：文字元件显式 shrink——窄容器截断落在文字
+        // 上（egui 缺省把首个 Text 元件 = 图标标为 shrink）
+        ToggleContent::IconText(glyph, text) => {
+            button_atom(ui, (icon_el(glyph), text.color(fg_color).atom_shrink(true)))
+                .gap(ICON_TEXT_GAP)
+        }
+        ToggleContent::Icon(glyph, _) => button_atom(ui, icon_el(glyph)),
+    }
+    .frame(frame)
+    .min_size(button_min_size(Vec2::new(min_width, BUTTON_HEIGHT), ui));
     let mut resp = if enabled {
         ui.add(atom)
     } else {
@@ -259,12 +451,24 @@ fn toggle_button_impl(ui: &mut Ui, checked: &mut bool, text: WidgetText, pill: b
         };
         paint_focus_ring(ui, &resp, resp.rect, ring_corner);
     }
+    // 纯图标档 tooltip：tip 兼无障碍名与 Fluent 弹层（icon_button 先例
+    // ——tip 链在组件内单源；首显延迟 / 淡入随 tooltip 档）
+    if let Some(tip) = tip {
+        crate::tooltip(&resp, &tip);
+    }
     resp
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 图标档两枚常量权威值（组件页 / 10-ui §2 逐字——值是决策）。
+    #[test]
+    fn icon_spec_constants() {
+        assert_eq!(ICON_SIZE, 16.0);
+        assert_eq!(ICON_TEXT_GAP, 8.0);
+    }
 
     /// A3：胶囊圆角 = 高/2 u8 地板语义（三行权威值 + 边界值两组）。
     /// 判别力锚 = 奇数高 31.0（15.5 地板截断 15——改 ceil 即失配）与
