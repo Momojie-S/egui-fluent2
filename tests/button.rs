@@ -1,6 +1,6 @@
-//! button 家族行为断言 A1–A13（40-acceptance §一）与状态快照矩阵 30 张
-//! （filled 8 + icon 8 + flat 6 + caption 8，40-acceptance §二 / 10-ui
-//! 权威矩阵）。
+//! button 家族断言 35 条（现役 26 + primary icon 9；40-acceptance §一）与状态
+//! 快照矩阵 43 张（现役 34：filled 8 + icon 8 + flat 6 + caption 8 + standard
+//! 4；另 primary icon 9——40-acceptance §二 / 10-ui 权威矩阵），共 78 个 `#[test]`。
 //!
 //! 确定性来源与 snapshot.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / 钉死 pixels_per_point 与主题）。
@@ -1205,4 +1205,555 @@ fn snapshot_standard_dark_disabled() {
     harness.set_render_cursor(false);
     harness.run();
     harness.snapshot("button-standard-dark-disabled");
+}
+
+// ---------------------------------------------------------------------------
+// primary_icon_button（主色图标钮——行内最重要的那一个动作，点一下触发
+// 一次；与 icon_button 同壳同签名，唯色档为 accent 实底）：断言 9 条
+// （F 4 + K 5）+ 快照 9 张（40-acceptance §一 / §二）。
+//
+// 测试先行口径（断言先于实现落盘）：F1–F4 是主红项——本批新行为是
+// accent 色档（四态底色），最小桩期红（红因 = 桩转调 icon_button、底色
+// 读到标准档色，不等于 accent 系期望值）；K1–K5 是同壳先例锚——锚结构
+// 正确性与行为继承（几何 / 无障碍名与一次性语义 / 键盘 / tooltip / 禁用
+// 口径），经转调白得、最小桩期即绿，不充当新功能的红证据，常驻防回归。
+// 九张快照在最小桩期红（红因 = 缺基线）——基线待实现转绿后生成（次序
+// 是硬约束：桩态下生成会把标准色记成「正确」）。
+//
+// 采样口径（10-ui §9）：底色取双锚——锚 A（中心列、顶缘内 3px）与锚 B
+// （左缘内 3px、中行），两锚都必须等于该格期望字面；钮心不可采样（内置
+// 替换形是空心矩形，正中是空盒内腔）。rest / hover / pressed 是不透明
+// 直填、精确相等；disabled 是框架 0.5 弱化后的合成值、逐通道容差 ±2。
+// 每格另断「不等于标准 icon_button 同态底色字面」——判别锚。
+//
+// 夹具豁免面：零需求。本件 tip 必填、夹具 tip 非空，转调桩亦同——钮
+// 有名，kittest 无名控件检查全部走缺省，不出现 with_accessibility_check
+// (false)。驱动统一按角色（query_by_role(Role::Button)——夹具内只有
+// 一个 Button）；K1 同框载体有两枚钮，rect 走 state 取，不走节点查询。
+// ---------------------------------------------------------------------------
+
+// ==== primary_icon_button 权威值逐字（tokens.md 颜色表 / accent 交互档节；10-ui §9.2）====
+
+// 几何（组件页 icon 节 26×26）
+const PI_HIT_SIZE: f32 = 26.0;
+
+// accent 实底三态——不透明直填，精确相等（dark / light）
+const PI_D_REST: [u8; 3] = [0x00, 0x78, 0xD4]; // accent #0078D4
+const PI_D_HOVER: [u8; 3] = [0x02, 0x6F, 0xC2]; // mix 0.9 截断 #026FC2
+const PI_D_PRESSED: [u8; 3] = [0x05, 0x66, 0xB0]; // mix 0.8 截断 #0566B0
+const PI_L_REST: [u8; 3] = [0x00, 0x5F, 0xB8]; // accent #005FB8
+const PI_L_HOVER: [u8; 3] = [0x19, 0x6F, 0xBF]; // mix 0.9 截断 #196FBF
+const PI_L_PRESSED: [u8; 3] = [0x33, 0x7F, 0xC6]; // mix 0.8 截断 #337FC6
+
+// disabled 档——框架弱化合成值，逐通道容差（accent_disabled_bg × 框架 0.5 弱化
+// over panel_bg；推导与实测见 10-ui §3）
+const PI_D_DISABLED: [u8; 3] = [0x2E, 0x30, 0x33]; // #404244 over #1D1F22 → #2E3033
+const PI_L_DISABLED: [u8; 3] = [0xE3, 0xE3, 0xE3]; // #C8C8C8 over #FFFFFF → #E3E3E3
+const PI_DISABLED_TOL: u8 = 2;
+
+// 判别锚——标准 icon_button 同态底色（转调桩的采样值：桩期必红的原因）
+const STD_D_REST: [u8; 3] = [0x1D, 0x1F, 0x22]; // panel_bg（rest 全透明）
+const STD_D_HOVER: [u8; 3] = [0x26, 0x28, 0x2C]; // hover_bg
+const STD_D_PRESSED: [u8; 3] = [0x2C, 0x2F, 0x33]; // pressed_bg
+const STD_L_REST: [u8; 3] = [0xFF, 0xFF, 0xFF];
+const STD_L_HOVER: [u8; 3] = [0xEC, 0xEE, 0xF0];
+const STD_L_PRESSED: [u8; 3] = [0xE2, 0xE4, 0xE8];
+
+// 夹具内容对（与 demo 同款）
+const PI_GLYPH: char = egui_fluent2::icon::CHECKMARK;
+const PI_FONT_SIZE: f32 = 13.0;
+const PI_TIP: &str = "确认";
+
+/// 像素载体（载体 P）：窗 280×80 + common 快照驱动面（像素断言的字体源
+/// 路由随快照走——兜底模式内置字体链）+ 淡入收敛配置家族口径。state =
+/// 钮 rect（闭包直写，不走节点查询）；`disabled` 外层断交互包裹。
+fn pi_px_harness(theme: egui::Theme, disabled: bool) -> egui_kittest::Harness<'static, egui::Rect> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_theme(theme)
+        .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            move |ui, rect| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.add_enabled_ui(!disabled, |ui| {
+                        let resp =
+                            egui_fluent2::primary_icon_button(ui, PI_GLYPH, PI_FONT_SIZE, PI_TIP);
+                        *rect = resp.rect;
+                    });
+                });
+            },
+            egui::Rect::NOTHING,
+        )
+}
+
+/// 收敛渲染拍：渲染全程持 RENDER_LOCK + 关合成光标，`run()` 足步收敛
+/// 淡入终态；返回（渲染图，state 里的钮 rect）。
+fn pi_render(
+    harness: &mut egui_kittest::Harness<'static, egui::Rect>,
+) -> (image::RgbaImage, egui::Rect) {
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    harness.set_render_cursor(false);
+    harness.run();
+    (harness.render().unwrap(), *harness.state())
+}
+
+/// 双锚采样（10-ui §9.1）：锚 A = 中心列、顶缘内 3px（现役 sb_* 同点）；
+/// 锚 B = 左缘内 3px、中行。两点都在字形墨迹带与圆角带之外。返回
+/// （锚 A，锚 B）的 RGB。
+fn pi_sample(img: &image::RgbaImage, rect: egui::Rect) -> ([u8; 3], [u8; 3]) {
+    let a = img.get_pixel(rect.center().x.round() as u32, (rect.min.y + 3.0) as u32);
+    let b = img.get_pixel((rect.min.x + 3.0) as u32, rect.center().y.round() as u32);
+    ([a[0], a[1], a[2]], [b[0], b[1], b[2]])
+}
+
+/// 像素探针：RGB 三通道各自与期望差 ≤ `tol`（tests/check_box.rs
+/// `assert_px` 同法）——disabled 是框架弱化合成值，要过图形后端的混合
+/// 舍入，不给精确相等。
+#[track_caller]
+fn assert_px_tol(actual: [u8; 3], expect: [u8; 3], tol: u8) {
+    if (0..3).any(|i| actual[i].abs_diff(expect[i]) > tol) {
+        panic!(
+            "像素读到 #{:02X}{:02X}{:02X}，期望 #{:02X}{:02X}{:02X}（逐通道容差 {tol}）",
+            actual[0], actual[1], actual[2], expect[0], expect[1], expect[2]
+        );
+    }
+}
+
+/// 四锚读数留痕——红档逐条红因的对照面（失败输出与 --nocapture 下可见）。
+fn pi_trace(state: &str, dark: ([u8; 3], [u8; 3]), light: ([u8; 3], [u8; 3])) {
+    eprintln!(
+        "[pi {state}] dark A={:02X?} B={:02X?} / light A={:02X?} B={:02X?}",
+        dark.0, dark.1, light.0, light.1
+    );
+}
+
+/// rest：直拍。
+fn pi_rest_px(theme: egui::Theme) -> ([u8; 3], [u8; 3]) {
+    let mut harness = pi_px_harness(theme, false);
+    let (img, rect) = pi_render(&mut harness);
+    pi_sample(&img, rect)
+}
+
+/// hover：按角色 hover 后收敛渲染拍。
+fn pi_hover_px(theme: egui::Theme) -> ([u8; 3], [u8; 3]) {
+    let mut harness = pi_px_harness(theme, false);
+    harness
+        .query_by_role(egui::accesskit::Role::Button)
+        .unwrap()
+        .hover();
+    let (img, rect) = pi_render(&mut harness);
+    pi_sample(&img, rect)
+}
+
+/// pressed：按下不释放（hover_at + drag_at，无对应 drop_at——现役
+/// snap_pressed 同手法）后收敛渲染拍；驱动点取角色节点 rect 的中心。
+fn pi_pressed_px(theme: egui::Theme) -> ([u8; 3], [u8; 3]) {
+    let mut harness = pi_px_harness(theme, false);
+    let center = harness
+        .query_by_role(egui::accesskit::Role::Button)
+        .unwrap()
+        .rect()
+        .center();
+    harness.hover_at(center);
+    harness.drag_at(center);
+    let (img, rect) = pi_render(&mut harness);
+    pi_sample(&img, rect)
+}
+
+/// disabled：add_enabled_ui(false) 包裹，直拍。
+fn pi_disabled_px(theme: egui::Theme) -> ([u8; 3], [u8; 3]) {
+    let mut harness = pi_px_harness(theme, true);
+    let (img, rect) = pi_render(&mut harness);
+    pi_sample(&img, rect)
+}
+
+// ---- F 组：四态底色像素（主红项——载体 P，每条 dark + light）----
+
+/// F1（主红项）：rest 底 == accent（dark #0078D4 / light #005FB8），锚 A、
+/// 锚 B 精确相等；且 != panel_bg（#1D1F22 / #FFFFFF——标准图标钮 rest 全
+/// 透明）。抓：rest 底不是 accent 实底（整函数转调回 icon_button / rest
+/// 底色错档 / 淡入链错用透明度致 rest 全透明）。
+#[test]
+fn pi_rest_fill_is_accent() {
+    let dark = pi_rest_px(egui::Theme::Dark);
+    let light = pi_rest_px(egui::Theme::Light);
+    let (d_a, d_b) = dark;
+    let (l_a, l_b) = light;
+    pi_trace("rest", dark, light);
+    // F1 rest（直拍）
+    assert_eq!(d_a, PI_D_REST);
+    assert_eq!(d_b, PI_D_REST);
+    assert_ne!(d_a, STD_D_REST);
+    assert_eq!(l_a, PI_L_REST);
+    assert_eq!(l_b, PI_L_REST);
+    assert_ne!(l_a, STD_L_REST);
+}
+
+/// F2（主红项）：hover 底 == mix 0.9 截断（dark #026FC2 / light #196FBF，
+/// 淡入收敛终态），锚 A、锚 B 精确相等；且 != hover_bg（#26282C /
+/// #ECEEF0）。抓：hover 档丢、opacity 阶梯系数错或互换。
+#[test]
+fn pi_hover_fill_is_accent_opacity_0_9() {
+    let dark = pi_hover_px(egui::Theme::Dark);
+    let light = pi_hover_px(egui::Theme::Light);
+    let (d_a, d_b) = dark;
+    let (l_a, l_b) = light;
+    pi_trace("hover", dark, light);
+    // F2 hover（淡入收敛终态）
+    assert_eq!(d_a, PI_D_HOVER);
+    assert_eq!(d_b, PI_D_HOVER);
+    assert_ne!(d_a, STD_D_HOVER);
+    assert_eq!(l_a, PI_L_HOVER);
+    assert_eq!(l_b, PI_L_HOVER);
+    assert_ne!(l_a, STD_L_HOVER);
+}
+
+/// F3（主红项）：pressed 底 == mix 0.8 截断（dark #0566B0 / light #337FC6，
+/// 按下不放收敛终态），锚 A、锚 B 精确相等；且 != pressed_bg（#2C2F33 /
+/// #E2E4E8）。抓：pressed 档丢、opacity 阶梯系数错或互换。
+#[test]
+fn pi_pressed_fill_is_accent_opacity_0_8() {
+    let dark = pi_pressed_px(egui::Theme::Dark);
+    let light = pi_pressed_px(egui::Theme::Light);
+    let (d_a, d_b) = dark;
+    let (l_a, l_b) = light;
+    pi_trace("pressed", dark, light);
+    // F3 pressed（按下不放收敛终态）
+    assert_eq!(d_a, PI_D_PRESSED);
+    assert_eq!(d_b, PI_D_PRESSED);
+    assert_ne!(d_a, STD_D_PRESSED);
+    assert_eq!(l_a, PI_L_PRESSED);
+    assert_eq!(l_b, PI_L_PRESSED);
+    assert_ne!(l_a, STD_L_PRESSED);
+}
+
+/// F4（主红项）：disabled 底 == 框架弱化合成值（dark #2E3033 / light
+/// #E3E3E3——accent_disabled_bg 过框架 0.5 弱化盖在 panel_bg 上），锚 A、
+/// 锚 B 逐通道容差 ±2；且 != panel_bg。容差远小于判别间距（合成值与
+/// 面板底差 17 阶 dark / 28 阶 light）。抓：disabled 走了 enabled 链、
+/// 禁用直填色错、框架弱化机制或系数变化（哨兵——红即留档报主控，不放
+/// 宽容差）。
+#[test]
+fn pi_disabled_fill_is_faded_official_gray() {
+    let dark = pi_disabled_px(egui::Theme::Dark);
+    let light = pi_disabled_px(egui::Theme::Light);
+    let (d_a, d_b) = dark;
+    let (l_a, l_b) = light;
+    pi_trace("disabled", dark, light);
+    // F4 disabled（合成值带 ±2 + 判别锚）
+    assert_px_tol(d_a, PI_D_DISABLED, PI_DISABLED_TOL);
+    assert_px_tol(d_b, PI_D_DISABLED, PI_DISABLED_TOL);
+    assert_ne!(d_a, STD_D_REST);
+    assert_px_tol(l_a, PI_L_DISABLED, PI_DISABLED_TOL);
+    assert_px_tol(l_b, PI_L_DISABLED, PI_DISABLED_TOL);
+    assert_ne!(l_a, STD_L_REST);
+}
+
+// ---- K 组：同壳先例锚（最小桩期即绿——载体 B）----
+
+/// 行为载体（载体 B）：窗 280×80 + install_styles——现役 `icon_harness`
+/// 同构。state = 点击计数（resp.clicked() 时 +1）。无名控件检查走缺省
+/// （钮 label = tip，有名）。
+fn pi_click_harness() -> egui_kittest::Harness<'static, u32> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, clicks| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let resp =
+                        egui_fluent2::primary_icon_button(ui, PI_GLYPH, PI_FONT_SIZE, PI_TIP);
+                    if resp.clicked() {
+                        *clicks += 1;
+                    }
+                });
+            },
+            0,
+        )
+}
+
+/// 行为载体·禁用变体（K5）：add_enabled_ui(false) 包裹，state = 点击计数。
+fn pi_disabled_click_harness() -> egui_kittest::Harness<'static, u32> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, clicks| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.add_enabled_ui(false, |ui| {
+                        let resp =
+                            egui_fluent2::primary_icon_button(ui, PI_GLYPH, PI_FONT_SIZE, PI_TIP);
+                        if resp.clicked() {
+                            *clicks += 1;
+                        }
+                    });
+                });
+            },
+            0,
+        )
+}
+
+/// 同框载体（K1）：`ui.horizontal` 内同 glyph 同字号的 icon_button（对照）
+/// 与 primary_icon_button 并排；state = 两钮 rect（对照钮，主色钮）——
+/// 两枚 Button 同框，按角色查会遇多匹配 panic，rect 由闭包写进 state。
+fn pi_same_shell_harness() -> egui_kittest::Harness<'static, (egui::Rect, egui::Rect)> {
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_context_setup(egui_fluent2::install_styles)
+        .build_ui_state(
+            |ui, (std_rect, rect)| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        *std_rect =
+                            egui_fluent2::icon_button(ui, PI_GLYPH, PI_FONT_SIZE, "对照").rect;
+                        let resp =
+                            egui_fluent2::primary_icon_button(ui, PI_GLYPH, PI_FONT_SIZE, PI_TIP);
+                        *rect = resp.rect;
+                    });
+                });
+            },
+            (egui::Rect::NOTHING, egui::Rect::NOTHING),
+        )
+}
+
+/// K1（同壳锚）：rect 宽高 == 26.0 / 26.0，且与同框 icon_button（同 glyph
+/// 同字号）的 rect 宽高逐值相等——26 写字面（不引用实现常量，否则几何
+/// 变异会被断言跟随而逃逸）。最小桩期即绿：转调桩几何即终版；常驻防
+/// 命中区退回 26×28（主题下限）与两件布局漂移。
+#[test]
+fn pi_hit_area_is_26_square_same_shell() {
+    let mut harness = pi_same_shell_harness();
+    harness.run();
+    let (std_rect, rect) = *harness.state();
+    assert_eq!(rect.width(), PI_HIT_SIZE);
+    assert_eq!(rect.height(), PI_HIT_SIZE);
+    assert_eq!(rect.size(), std_rect.size());
+}
+
+/// K2（结构锚）：role == Button、label == tip（tip 必填义务的落地——
+/// 无障碍名 = tip）、toggled() == None（一次性动作无 Toggled 通道——与
+/// 纯图标双态钮的分野）。最小桩期即绿：经转调白得；常驻防 label 非 tip
+/// 与误并双态内核。
+#[test]
+fn pi_role_label_and_one_shot_channel() {
+    let mut harness = pi_click_harness();
+    harness.run();
+    let node = harness
+        .query_by_role(egui::accesskit::Role::Button)
+        .unwrap()
+        .accesskit_node();
+    assert_eq!(node.role(), egui::accesskit::Role::Button);
+    assert_eq!(node.label().as_deref(), Some(PI_TIP));
+    assert_eq!(node.toggled(), None);
+}
+
+/// K3（行为继承锚）：Tab 后钮持焦点（Outside 焦点环的绘制挂点在）；
+/// 随后 Space 激活一次（计数 1）；另一 harness Tab + Enter 激活一次
+/// （计数 1）。最小桩期即绿：键盘链经现役壳白得（button_atom 的
+/// Sense::click() 自带 FOCUSABLE）。
+#[test]
+fn pi_keyboard_space_and_enter_activate() {
+    let mut harness = pi_click_harness();
+    harness.key_press(egui::Key::Tab);
+    harness.run();
+    let focused = harness
+        .query_by_role(egui::accesskit::Role::Button)
+        .unwrap()
+        .is_focused();
+    harness.key_press(egui::Key::Space);
+    harness.run();
+    let clicks = harness.state();
+    assert!(focused);
+    assert_eq!(*clicks, 1);
+    // 另一 harness：Tab + Enter
+    let mut harness = pi_click_harness();
+    harness.key_press(egui::Key::Tab);
+    harness.key_press(egui::Key::Enter);
+    harness.run();
+    let clicks = harness.state();
+    assert_eq!(*clicks, 1);
+}
+
+/// K4（行为继承锚）：hover 后 run() ×4（tooltip 延迟链收敛——
+/// toggle_button `a_pure_glyph_toggle_hover_shows_tooltip` 先例口径）→
+/// Role::Tooltip 节点在，且带 tip 名的节点恰 2 个（钮 + 弹层标签——弹层
+/// 文字 = tip）。最小桩期即绿：tooltip 通道经转调白得。
+#[test]
+fn pi_hover_shows_tooltip() {
+    let mut harness = pi_click_harness();
+    harness.run();
+    harness
+        .query_by_role(egui::accesskit::Role::Button)
+        .unwrap()
+        .hover();
+    for _ in 0..4 {
+        harness.run();
+    }
+    assert!(
+        harness
+            .query_by_role(egui::accesskit::Role::Tooltip)
+            .is_some()
+    );
+    assert_eq!(harness.query_all_by_label(PI_TIP).count(), 2);
+}
+
+/// K5（行为继承锚）：add_enabled_ui(false) 包裹下节点报禁用（启用与否
+/// 走外层——函数无 enabled 参），点击后计数 0（禁用断交互）。最小桩期
+/// 即绿：禁用语义经 ui.add_enabled 白得。
+#[test]
+fn pi_disabled_click_does_not_trigger() {
+    let mut harness = pi_disabled_click_harness();
+    harness
+        .query_by_role(egui::accesskit::Role::Button)
+        .unwrap()
+        .click();
+    harness.run();
+    let disabled = harness
+        .query_by_role(egui::accesskit::Role::Button)
+        .unwrap()
+        .accesskit_node()
+        .is_disabled();
+    let clicks = harness.state();
+    assert!(disabled);
+    assert_eq!(*clicks, 0);
+}
+
+// ---------------------------------------------------------------------------
+// primary icon 快照 9 张：dark 5 态（rest / hover / pressed / disabled /
+// focus）+ light 4 态（rest / hover / pressed / disabled）。函数名统一含
+// snapshot_primary_icon——更新模式按名字过滤的依据（现役 60 个测试名零
+// 命中）。驱动同现役快照矩阵节：hover / pressed 按角色新写（现役
+// snap_hover / snap_pressed 按标签寻址，不改）；focus 复用 snap_focus
+// （只按键、与标签无关）；落盘走现役 snap。
+// ---------------------------------------------------------------------------
+
+/// 快照载体：`icon_snap` 镜像——窗 280×80 + 主题 + common 快照驱动面 +
+/// 淡入收敛配置；`disabled` 外层断交互包裹。
+fn pi_snap(theme: egui::Theme, disabled: bool) -> egui_kittest::Harness<'static, ()> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(280.0, 80.0))
+        .with_theme(theme)
+        .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(common::context_setup)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            move |ui, _| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.add_enabled_ui(!disabled, |ui| {
+                        egui_fluent2::primary_icon_button(ui, PI_GLYPH, PI_FONT_SIZE, PI_TIP);
+                    });
+                });
+            },
+            (),
+        )
+}
+
+/// hover 驱动（按角色）。
+fn pi_snap_hover(
+    harness: egui_kittest::Harness<'static, ()>,
+) -> egui_kittest::Harness<'static, ()> {
+    harness
+        .query_by_role(egui::accesskit::Role::Button)
+        .unwrap()
+        .hover();
+    harness
+}
+
+/// pressed 驱动（按角色，按下不释放）。
+fn pi_snap_pressed(
+    harness: egui_kittest::Harness<'static, ()>,
+) -> egui_kittest::Harness<'static, ()> {
+    let center = harness
+        .query_by_role(egui::accesskit::Role::Button)
+        .unwrap()
+        .rect()
+        .center();
+    harness.hover_at(center);
+    harness.drag_at(center); // 按下不释放：无对应 drop_at
+    harness
+}
+
+// ---- dark 5 态 ----
+
+#[test]
+fn snapshot_primary_icon_dark_rest() {
+    snap(
+        pi_snap(egui::Theme::Dark, false),
+        "button-primary-icon-dark-rest",
+    );
+}
+
+#[test]
+fn snapshot_primary_icon_dark_hover() {
+    snap(
+        pi_snap_hover(pi_snap(egui::Theme::Dark, false)),
+        "button-primary-icon-dark-hover",
+    );
+}
+
+#[test]
+fn snapshot_primary_icon_dark_pressed() {
+    snap(
+        pi_snap_pressed(pi_snap(egui::Theme::Dark, false)),
+        "button-primary-icon-dark-pressed",
+    );
+}
+
+#[test]
+fn snapshot_primary_icon_dark_disabled() {
+    snap(
+        pi_snap(egui::Theme::Dark, true),
+        "button-primary-icon-dark-disabled",
+    );
+}
+
+#[test]
+fn snapshot_primary_icon_dark_focus() {
+    snap(
+        snap_focus(pi_snap(egui::Theme::Dark, false)),
+        "button-primary-icon-dark-focus",
+    );
+}
+
+// ---- light 4 态 ----
+
+#[test]
+fn snapshot_primary_icon_light_rest() {
+    snap(
+        pi_snap(egui::Theme::Light, false),
+        "button-primary-icon-light-rest",
+    );
+}
+
+#[test]
+fn snapshot_primary_icon_light_hover() {
+    snap(
+        pi_snap_hover(pi_snap(egui::Theme::Light, false)),
+        "button-primary-icon-light-hover",
+    );
+}
+
+#[test]
+fn snapshot_primary_icon_light_pressed() {
+    snap(
+        pi_snap_pressed(pi_snap(egui::Theme::Light, false)),
+        "button-primary-icon-light-pressed",
+    );
+}
+
+#[test]
+fn snapshot_primary_icon_light_disabled() {
+    snap(
+        pi_snap(egui::Theme::Light, true),
+        "button-primary-icon-light-disabled",
+    );
 }
