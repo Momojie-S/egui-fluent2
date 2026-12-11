@@ -1,11 +1,14 @@
-# filled_button / standard_button / icon_button / flat_text_button / caption_button_at / drop_down_button
+# filled_button / standard_button / icon_button / primary_icon_button / flat_text_button / caption_button_at / drop_down_button
 
 ## 用途
 
-按钮家族六件：`filled_button` 主操作（新建/保存/确认；fill 裸传
+按钮家族七件：`filled_button` 主操作（新建/保存/确认；fill 裸传
 任意底色，danger 填充钮是本库语义扩展）；`standard_button` 标准钮
 （官方默认钮形态——次级通用操作，push 设置卡内件首个消费方）；
 `icon_button` 行内图标操作（工具条、行尾操作，tooltip 必填）；
+`primary_icon_button` 主色图标钮（accent 实底的行内图标动作——一个
+布局里最重要的那一个动作，点一下触发一次；与 `icon_button` 同壳同
+签名、只换色档，tooltip 必填）；
 `flat_text_button` 轻量次级操作（行内文字命令、对话框次按钮）；
 `caption_button_at` eframe 自绘标题栏的最小化/最大化/关闭钮（绝对
 坐标命中）；`drop_down_button` 下拉按钮（文本 + chevron + 点开菜单）。
@@ -14,10 +17,17 @@
 **standard = DefaultButtonStyle**（半透明 control_fill 底 + 1px 描边
 ——官方标准钮即非 AccentButton 的默认钮，迭代㉖补齐；drop_down_button
 是同档加 flyout 变体）；flat / icon = SubtleButtonStyle（官方无
-IconButton 专属件——icon 是 Subtle + 图标内容的组合用法）；caption =
-WindowCaptionButton。双态开关钮 `toggle_button` 与其胶囊变体
+IconButton 专属件——icon 是 Subtle + 图标内容的组合用法）；primary
+icon = AccentButtonStyle × 图标内容（与 icon 同类的组合用法——官方同样
+无专属件、官方示例对该组合零示范）；caption = WindowCaptionButton。双态开关钮 `toggle_button` 与其胶囊变体
 `pill_button` 是 ToggleButton 同族钮，规格独立成页见
-toggle-button.md（本页六件不收其规格）。
+toggle-button.md（本页七件不收其规格）。
+
+图标钮选型：行内有多个图标动作用 `icon_button`（rest 无底）；其中最重要
+的那一个换成 `primary_icon_button`（accent 实底）——一个布局只放一枚主色
+钮，并列多枚会失去主次（Fluent 2 布局指引）；需要「点了保持」的开关语义
+用 `toggle_button_icon_only`（accent 实底是它的选中态，规格见
+toggle-button.md）。
 
 ## 规格
 
@@ -64,21 +74,30 @@ toggle-button.md（本页六件不收其规格）。
   `mix_colors(danger_press, Color32::BLACK,
   CAPTION_PRESSED_MIX)`；不进键盘 tab 序（`Sense::CLICK` 手绘，
   鼠标操作面）；无 disabled 档
-- 键盘（filled/standard/icon/flat/drop_down）：`.sense(Sense::click())`
+- 键盘（filled/standard/icon/primary icon/flat/drop_down）：`.sense(Sense::click())`
   （含 FOCUSABLE）显式保活——Tab 聚焦 + Space / Enter 激活由 egui
   集中处理（聚焦合成点击）；聚焦画 `paint_focus_ring`（Outside）
 - 无 pressed 位移（Fluent 2 官方 Button 无按下位移）
-- **色档总表（四档）**：accent 实底（filled，hover/pressed 走 opacity
+- **色档总表（四档）**：accent 实底（filled / primary icon，hover/pressed 走 opacity
   阶梯、disabled 官方灰）；Subtle 中性淡底（flat/icon——rest 全透明、
   hover `hover_bg`、pressed `pressed_bg`）；OS 域 caption（无 disabled）；
   **Default 档四态进 Palette `control_fill_*` 四槽**（standard_button 与
   drop_down_button——rest/hover/pressed/disabled 半透明刷收敛实色 + 1px
   描边三态一色，家族带描边成员；详见本页 standard 节与
   drop-down-button.md 色档表——同档同源两成员，色档表共用防漂移）
+- primary icon：`ICON_BUTTON_SIZE` 方形、内容居中、无内距无描边、圆角
+  `CORNER_CONTROL`——几何与 icon 同壳（值见上方 icon 条）；色档 = accent 实底四态，逐态
+  同 filled（fill 取 `accent`）：rest `accent`、hover
+  `mix_colors(panel_bg, accent, ACCENT_HOVER_OPACITY)`、pressed
+  `mix_colors(panel_bg, accent, ACCENT_PRESSED_OPACITY)`、disabled
+  `accent_disabled_bg` 直填不进插值链（禁用态再叠框架 disabled_alpha
+  弱化）；字形 `accent_fg`（disabled `text_muted`），字形字号 = 调用方
+  `size` 参数；tip 悬停 tooltip 且兼作 a11y label；一次性动作
+  （`Role::Button`，无 Toggled 通道）；启用与否读外层 `add_enabled_ui`
 
 ## 使用的 token 与常量
 
-token：`accent_fg`、`text_primary`、`text_secondary`、`text_muted`、
+token：`accent`、`panel_bg`（mix 基）、`accent_fg`、`text_primary`、`text_secondary`、`text_muted`、
 `hover_bg`、`pressed_bg`、`danger_press`、`accent_disabled_bg`、
 `control_fill_default` / `control_fill_hover` / `control_fill_pressed` /
 `control_fill_disabled`、`border_default`（palette——后五槽经
@@ -87,7 +106,9 @@ standard_button 消费）。常量：
 `CORNER_CONTROL`、`BUTTON_PADDING`（spec.rs）、`BUTTON_HEIGHT`、
 `BUTTON_HOVER_ANIM_SECS`、`ICON_BUTTON_SIZE`、`FLAT_BUTTON_PADDING`、
 `CAPTION_PRESSED_MIX`(0.12，button.rs 旁——caption 专有压暗因子，OS 域
-无官方锚，不进 tokens.md)。
+无官方锚，不进 tokens.md)。primary_icon_button 的规格值全部取自上列各项
+（`ICON_BUTTON_SIZE` / `ACCENT_HOVER_OPACITY` /
+`ACCENT_PRESSED_OPACITY` / `BUTTON_HOVER_ANIM_SECS` / `CORNER_CONTROL`）。
 
 ## 坑注
 
@@ -131,7 +152,7 @@ standard_button 消费）。常量：
   不受此限。迁库基线（40-acceptance §五）：v0.1.0 flat 高随内容
   （≈27）→ 常态 28，≈1px 级微变非回归
 - **自拼帧描边直填**（原「载体描边压制」条随载体更换退役改写）：
-  自拼 Frame 无 egui 主题 frame 通道——fill-only 件（filled/icon/
+  自拼 Frame 无 egui 主题 frame 通道——fill-only 件（filled/icon/primary icon/
   flat）状态描边天然不产生（家族状态档只有 fill 档无描边档），
   disabled 亦无描边残留面（描边通道整体不存在）。带描边件
   （standard/drop_down——Default 档定义特征）stroke 1px
@@ -145,7 +166,7 @@ standard_button 消费）。常量：
   `unwrap_or_else(|| ui.layout().align2())`），right_to_left/顶对齐等
   特殊布局环境内容贴顶/漂移、水平位随环境走（icon 定宽件缺省环境即
   水平左贴边 10.5px）；家族钮显式钉 `Align2::CENTER_CENTER`（迭代㉛
-  ——caption 手绘显式居中先例同型）后任何布局环境渲染一致（六件
+  ——caption 手绘显式居中先例同型）后任何布局环境渲染一致（七件
   家族钮全数钉值；content_dialog 的 egui::Button 载体自持横排布局
   免患留档）
 - **icon「内容居中」补兑现（⑧ 批盲区）**：⑧ 批 icon_button 留档
@@ -179,7 +200,7 @@ standard_button 消费）。常量：
   动效逐字对齐，防各自演化漂移）；描边手法家族统一为自拼帧直填——
   两成员 stroke 1px `border_default` 三态一色（原「scope 钉值 vs
   suppress 压制」两手法辨析随 scope 通道退役收口，见「自拼帧描边
-  直填」条）；本页其余四钮维持 fill-only（官方 Subtle rest 描边全透明、
+  直填」条）；本页其余五钮维持 fill-only（官方 Subtle rest 描边全透明、
   hover 现描边的偏离随旧条留档不变）
 - **standard 三条随件坑注**：① 与 filled_button 的分野——filled =
   accent 底 accent_fg 字、hover/pressed 走 accent opacity 阶梯；
@@ -189,10 +210,52 @@ standard_button 消费）。常量：
   固有限度（hover #FCFCFC / pressed 与 disabled #FDFDFD 同值收敛，
   light rest #FFFFFF 形态由 1px 描边承担——drop_down_button 同款），
   勿按 bug 修；③ 同档同源先例声明见上条
+- **primary icon 的官方身份是组合用法**（现象：在官方控件清单里找不到
+  「主色图标钮」专属件，官方示例应用的按钮页里带强调色样式的例子只有
+  文字钮。根因：官方 Button 的内建样式里 AccentButtonStyle 是「强调色
+  实底」档，「把文字换成图标」是官方明文合法的内容用法——两样各自有官方
+  定义，同框官方零示范；命令栏系的 AppBarButton 只有 Subtle 底、没有
+  accent 档。解法：按 icon 的同口径收录——AccentButtonStyle 的四态画刷
+  × 图标内容，色面取 filled_button 现役公式；选型守 Fluent 2 布局指引
+  「一个布局只用一枚主色钮」）
+- **与纯图标双态钮画面相近、语义不同**（现象：本件 rest 态与
+  `toggle_button_icon_only` 的选中态都是 accent 实底 + 白图标。根因：两者
+  同属官方 accent 色语言——AccentButtonStyle 四态与 ToggleButton 选中域
+  的画刷同源；差别只在语义，一个点一下动一下、一个点了保持。解法：一次性
+  动作用本件（`ICON_BUTTON_SIZE` 方形、无 Toggled 通道），开关语义用
+  双态钮（几何见 toggle-button.md、带 Toggled 通道）；两件不是彼此的
+  冗余，勿合并、勿互替）
+- **前景、描边、pressed 前景的三处官方偏离**（现象：图标恒白、pressed 时
+  图标不变淡、没有描边。根因：官方深色主题的 accent 底较浅故前景用黑、
+  pressed 把前景压到半透明档、rest / hover 的描边是纵向渐变画刷（渐变跨
+  3 个单位高、线宽沿默认 1）；本库 accent
+  钉得较深（白对比度优）、egui 单色 stroke 画不出纵向渐变。解法：三处都随
+  filled_button 的既有坑注（见上方「官方偏离：accent 钮文字槽」与「自拼
+  帧描边直填」两条），本件不另立偏离面；日后「对齐官方」时两件同改）
+- **淡入载体是颜色插值、不是透明度**（现象：照抄 icon 的淡入写法会让本件
+  rest 态整钮透明。根因：icon 的 rest 底全透明，淡入用 alpha 当因子；本件
+  rest 是不透明 accent，rest → 目标档的过渡必须在两个不透明色之间走。
+  解法：`mix_colors(accent, target, factor)`——filled_button 同式，勿改回
+  透明度因子链）
+- **禁用态钮内像素是框架弱化合成值**（现象：禁用态钮内采样读到的不是
+  `accent_disabled_bg` 的槽值。根因：egui 对禁用 Ui 整体做 0.5 不透明弱化
+  （`multiply_opacity(disabled_alpha)`），底色以半透明盖在面板底上，像素
+  是两者的合成——dark `#2E3033` / light `#E3E3E3`。解法：像素断言钉合成值
+  并给逐通道容差 ±2（合成要过图形后端的混合舍入，换后端可差 1 阶）；槽值
+  本体由色板断言钉，两者分工）
+- **底色采样点要避开字形墨迹带与圆角带**（现象：拿钮心正中当底色采样点，
+  内置字体下恰好读到的是底色。根因：钮心落在字形的方框里——内置替换形
+  的内腔、系统真字形的笔画间隙都可能恰好是底色，换一个字形就是墨迹——
+  不能当底色采样点；四角 4px 圆角的抗锯齿混色占钮内四角。解法：底色采样
+  取两点——中心列顶缘内 3px、左缘内 3px 中行，两点都在墨迹带与圆角带
+  之外；内置字体源下实测成立，系统字体源下亦实测成立——实测对象只有
+  夹具用的 13 号对勾这一个字形（墨迹包围盒钮内相对 x[8,18] × y[10,17]，
+  离采样矩形 A 4 行、离采样矩形 B 2 列——采样矩形 = 以采样点为中心的
+  5×5 邻域），不外推其他字形）
 
 ## 验收标准
 
-- **断言**（13 面 + standard 9 面——四态 4 / 描边 1 / clicked 1 / disabled 不触发 1 / 高 1 / 宽 1）：filled 高 32 / disabled 点击不触发；icon 命中 26×26 方形 +
+- **断言**（13 面 + standard 9 面 + primary icon 9 面——standard：四态 4 / 描边 1 / clicked 1 / disabled 不触发 1 / 高 1 / 宽 1；primary icon：四态底色像素 4 / 同壳锚 5）：filled 高 32 / disabled 点击不触发；icon 命中 26×26 方形 +
   a11y label == tip 文本；flat 无 32 下限（同文本 flat 高 < BUTTON_HEIGHT——轻量
   档差）；caption 命中区 == 传入 rect 逐值相等 + close hover 红底像素断言
   （#C42B1C）；三钮键盘 Space/Enter 激活；聚焦 `has_focus()` 挂点（Outside 环）；
@@ -206,20 +269,32 @@ standard_button 消费）。常量：
   control_fill_pressed+字收敛 text_secondary / disabled 槽值本体
   control_fill_disabled+text_muted——底色像素采样 + 前景存在性扫描）+
   描边 border_default + clicked() + disabled 点击不触发 + 高 32 + 宽 =
-  文本+2×11；全套绿门槛
-- **快照**：34 张（filled 8：dark rest/hover/pressed/disabled/focus + light 三态；
+  文本+2×11；primary icon：四态底色像素（dark / light 逐态、两点
+  采样——rest / hover / pressed 精确相等、disabled 框架弱化合成值逐通道
+  容差 ±2，且不等于标准图标钮同态底色）+ 同壳锚（命中区为
+  `ICON_BUTTON_SIZE` 方形、与同框 icon_button 等宽高，`Role::Button` +
+  label = tip + 无 Toggled 通道、
+  Tab 聚焦后 Space / Enter 各触发一次、hover 弹 tooltip 且弹层文字 =
+  tip、禁用时点击不触发 + 无障碍节点报禁用）；全套绿门槛
+- **快照**：43 张（primary icon 9：dark rest/hover/pressed/disabled/focus +
+  light 四态；filled 8：dark rest/hover/pressed/disabled/focus + light 三态；
   standard 4：dark rest/hover/pressed/disabled——家族惯例含 disabled 张；
   icon 8：dark 五态 + light rest/hover/disabled；flat 6：dark 四态 + light 两态；
   caption 8：dark min/close × rest/hover/pressed + light 两张 hover）裸跑绿；
   家规：RENDER_LOCK 串行、`set_render_cursor(false)`、`with_step_dt(1/60)` 淡入
-  收敛、icon/caption 字形替换形
-- **agent 读图**（8 条）：四钮 hover 与 rest 区分得开；standard 与 filled
+  收敛、icon/primary icon/caption 字形替换形
+- **agent 读图**（8 条 + primary icon 7 条）：四钮 hover 与 rest 区分得开；standard 与 filled
   同框可辨（两档色系分野——control_fill 灰系+描边 vs accent 实底）；filled pressed 比 hover 深；
   聚焦 Outside 环在 accent 底上可见；disabled 三钮弱化可辨且 icon/flat 底无残留；
   caption close hover 红底白字形「像 Win11 标题栏关闭钮」；深浅双主题 filled 白字
-  对比度；caption pressed 比 hover 再进一档（Subtle 递进型——caption 是 Subtle 系）且非 close/close 两档可辨
-- **人验收**（3 条）：demo 按钮区深浅快切过目（含 standard 新档各态）；hover 淡入 0.083s 手感（实机）；
-  消费方迁库实机对照——留消费方批次
+  对比度；caption pressed 比 hover 再进一档（Subtle 递进型——caption 是 Subtle 系）且非 close/close 两档可辨；primary icon 7 条——accent 实底与白图标观感
+  （系统模式真字形轨）、hover / pressed 阶梯递进（dark 深 / light 浅）、
+  禁用灰底弱化、Outside 焦点环与实底间有面板底间隙（左上 1px、右下 2px）
+  可辨、与 icon_button 同 26×26 几何、深浅对比、smoke 两排新钮与原钮像素位
+- **人验收**（3 条 + primary icon 4 条）：demo 按钮区深浅快切过目（含 standard 新档各态）；hover 淡入 0.083s 手感（实机）；
+  消费方迁库实机对照——留消费方批次；primary icon 4 条——demo 按钮区两排
+  主色图标钮观感与同位、hover / pressed 手感（无常驻动画宿主）、tooltip
+  与键盘聚焦、禁用排弱化且不弹提示
 - **迁库预期差异基线**（非回归，消费方对照用）：danger 填充钮 hover 随
   官方 opacity 阶梯向深收敛（原 v0.1.0 dark 反向偏离已随迭代㉑换轨
   消解）；焦点环 Inside→Outside；filled padding (12,6)→(11,5)

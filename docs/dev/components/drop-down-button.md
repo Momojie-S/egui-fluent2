@@ -74,7 +74,7 @@ tokens.md）、`text_primary`、`text_secondary`、`text_muted`、
 
 - **本件是家族首个带描边成员**：Default 档定义特征就是半透明底 +
   1px 描边——自拼帧 stroke 1px `border_default` 直填（三态一色）；
-  家族 fill-only 件（filled/icon/flat）无主题 frame 通道、描边天然
+  家族 fill-only 件（filled/icon/primary icon/flat）无主题 frame 通道、描边天然
   不产生，两形态同走自拼帧直填通道（差异仅在填不填描边——button.rs
   家族「自拼帧描边直填」坑注同源）
 - **描边画在内沿、不扩外沿**（实测）：inner_margin 按描边补偿公式

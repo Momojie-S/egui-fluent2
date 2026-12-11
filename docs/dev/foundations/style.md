@@ -19,7 +19,7 @@ drop_down_button 走 control_fill 专槽、dark 下 pressed 反向走深——
 逐档变暗 / light 逐档变浅，两主题同型反向「接近背景」）；与底块各
 型并立。第四型——**accent opacity 阶梯系**（check_box /
 radio_button / toggle_switch / segmented / slider / filled_button /
-content_dialog / toggle_button / pill_button 等 accent 交互面）：
+content_dialog / toggle_button / pill_button / primary_icon_button 等 accent 交互面）：
 底 = 不定底向 accent（或传入 fill）色插值的 opacity 阶梯
 （`ACCENT_HOVER_OPACITY` 0.9 / `ACCENT_PRESSED_OPACITY` 0.8 单源
 ——数值真源住 tokens.md「accent 交互档」节，本型只承载方向

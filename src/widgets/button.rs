@@ -1,6 +1,7 @@
-//! Fluent 按钮家族五钮：[`filled_button`]（实底主操作）/[`standard_button`]
+//! Fluent 按钮家族六钮：[`filled_button`]（实底主操作）/[`standard_button`]
 //! （标准钮——官方 DefaultButtonStyle 档，迭代㉖补齐）/[`icon_button`]
-//! （行内图标操作）/[`flat_text_button`](扁平次级操作)/[`caption_button_at`]
+//! （行内图标操作）/[`primary_icon_button`]（主色图标钮）/
+//! [`flat_text_button`](扁平次级操作)/[`caption_button_at`]
 //! （标题栏钮）（规格真源：button-family change 10-ui.md + 预装档迭代
 //! 10-preset-cards.md standard_button 节，正典回写归
 //! docs/dev/components/button.md）。
@@ -9,7 +10,9 @@
 //! （半透明 control_fill 底 + 1px 描边——官方标准钮即非 AccentButton 的
 //! 默认钮；drop_down_button 是同档加 flyout 变体，规格独立成页）；
 //! flat / icon = SubtleButtonStyle（官方无 IconButton 专属件——icon 是
-//! Subtle + 图标内容的组合用法）；caption = WindowCaptionButton。
+//! Subtle + 图标内容的组合用法）；primary icon = AccentButtonStyle ×
+//! 图标内容（与 icon 同类的组合用法——官方同样无专属件）；caption =
+//! WindowCaptionButton。
 //!
 //! 载体（迭代㉛手法）：[`egui::WidgetAtom`] 直构 + 显式
 //! `.align2(CENTER_CENTER)`（家族前缀 [`button_atom`]）+ **fill 每帧按
@@ -59,7 +62,7 @@
 //!   天然不受此限
 //! - **自拼帧描边直填**（原「载体描边压制」条随 egui::Button 载体退役
 //!   改写）：自拼帧无 egui 主题 frame 通道——fill-only 件（filled/icon/
-//!   flat/hyperlink）状态描边天然不产生（家族状态档总表只有 fill 档无
+//!   primary icon/flat/hyperlink）状态描边天然不产生（家族状态档总表只有 fill 档无
 //!   描边档：官方 Subtle rest 是含描边在内的全透明、**hover 现描边**——
 //!   本库按状态档总表 fill-only 实现，官方偏离随条留档防未来「对齐官方」
 //!   时误当回归；Accent elevation 描边是 egui 单色 stroke 无法表达的纵向
@@ -95,6 +98,19 @@
 //!   ——常量 `Sense::CLICK` 纯 click 非 focusable（`Sense::click()`
 //!   方法自带 FOCUSABLE 会进 Tab 链）；官方 caption 同为鼠标操作面
 //!   （IsTabStop False）；nav 汉堡钮/chevron 口径同源
+//! - **primary icon 是组合用法，与纯图标双态钮画面相近、语义不同**：官方
+//!   无「主色图标钮」专属件，Gallery 对「AccentButtonStyle × 图标内容」
+//!   零示范；本件按 icon_button 同口径收录（AccentButtonStyle 四态画刷 ×
+//!   图标内容），色面取 filled_button 现役公式——前景恒白 / pressed 前景
+//!   不降档 / 无描边三处官方偏离随上方「官方偏离：accent 钮文字槽」等
+//!   既有条目，不新增申报面。rest 态与 toggle_button_icon_only 的选中态
+//!   同为 accent 实底 + 白图标（两处画刷同源），差别在语义：本件点一下
+//!   动一下（Role::Button、无 Toggled 通道），双态钮点了保持——不是
+//!   重复件。选型守 Fluent 2 布局指引：一个布局只放一枚主色钮
+//! - **primary icon 的淡入载体是颜色插值**：rest 底是不透明 accent，
+//!   rest → 目标档的过渡走 `mix_colors(accent, target, factor)`
+//!   （filled_button 同式）；照抄 icon_button 的 `with_alpha(target,
+//!   factor)` 会让 rest 态整钮透明
 
 use egui::{
     Align2, Color32, Context, CornerRadius, Frame, Id, IntoAtoms, Margin, Rect, Response, Role,
@@ -338,6 +354,72 @@ pub fn icon_button(ui: &mut Ui, glyph: char, size: f32, tip: &str) -> Response {
         crate::tooltip(&resp, tip);
         // tip 即 label：覆盖默认字形码位串 label（info_bar 关闭钮先例；
         // egui::Button 时代载体给 Role::Button 码位串 label，现直接自设）
+        resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), tip));
+        if resp.has_focus() {
+            paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);
+        }
+        resp
+    })
+    .inner
+}
+
+/// 主色图标钮（AccentButtonStyle + 图标内容的组合用法——官方无专属件）：
+/// 行内最重要的那一个动作，点一下触发一次。与 [`icon_button`] 同壳同签名
+/// （26×26 方形，`tip` 必填、兼作无障碍名与 tooltip），唯色档为 accent
+/// 实底——四态底色同 [`filled_button`]：rest `accent`、hover / pressed 走
+/// opacity 阶梯 0.9 / 0.8、disabled 官方静态灰直填；图标 `accent_fg`
+/// （disabled `text_muted`）。`size` 是图标字形字号。启用与否走外层
+/// `add_enabled_ui`。
+///
+/// 选型：一个布局只放一枚主色钮——其余行内图标动作用 [`icon_button`]；
+/// 需要「点了保持」的开关语义用 `toggle_button_icon_only`。
+///
+/// 规格见 docs/dev/components/button.md。
+pub fn primary_icon_button(ui: &mut Ui, glyph: char, size: f32, tip: &str) -> Response {
+    let p = palette(ui.ctx().theme());
+    let enabled = ui.is_enabled();
+    // 前景槽：accent 底上反白（icon_button 取 text_primary）
+    let text: WidgetText = icon_text(glyph, size)
+        .color(if enabled { p.accent_fg } else { p.text_muted })
+        .into();
+    ui.scope(|ui| {
+        // scope 覆盖 interact_size.y = 26 压过主题下限 28（icon_button 同手法——
+        // 不覆盖则命中区 26×28，见模块坑注「自拼 min_size 的主题下限」）
+        ui.style_mut().spacing.interact_size.y = ICON_BUTTON_SIZE;
+        let id = ui.next_auto_id();
+        let (hovered, pressed) = prev_pointer_state(ui.ctx(), id);
+        // 底色：accent 实底四态（filled_button 家族公式，fill ≡ accent）。
+        //   rest 是不透明 accent——淡入走颜色插值，不是 icon_button 的透明度
+        //   因子链（那条链在 rest 态会让整钮透明）
+        let fill = if enabled {
+            let target = if pressed {
+                mix_colors(p.panel_bg, p.accent, ACCENT_PRESSED_OPACITY)
+            } else if hovered {
+                mix_colors(p.panel_bg, p.accent, ACCENT_HOVER_OPACITY)
+            } else {
+                p.accent
+            };
+            let factor = hover_fade_factor(ui.ctx(), id, hovered || pressed);
+            mix_colors(p.accent, target, factor)
+        } else {
+            // disabled 档直落：官方静态灰直填，不进插值链
+            p.accent_disabled_bg
+        };
+        // 自拼帧：内距零 + fill-only 无描边（同 icon_button）
+        let frame = Frame {
+            fill,
+            inner_margin: button_inner_margin(Vec2::ZERO, Stroke::NONE),
+            corner_radius: CornerRadius::same(CORNER_CONTROL),
+            ..Frame::default()
+        };
+        let resp = ui.add_enabled(
+            enabled,
+            button_atom(ui, text.clone())
+                .frame(frame)
+                .min_size(button_min_size(Vec2::splat(ICON_BUTTON_SIZE), ui)),
+        );
+        crate::tooltip(&resp, tip);
+        // tip 即 label（覆盖默认字形码位串）；Role::Button、无 Toggled 通道
         resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), tip));
         if resp.has_focus() {
             paint_focus_ring(ui, &resp, resp.rect, CORNER_CONTROL);

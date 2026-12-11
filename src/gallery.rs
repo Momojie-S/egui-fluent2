@@ -1501,18 +1501,23 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
         }),
     );
     state.dialog_open = dialog_open;
-    // 按钮区（button 家族 P1-1）：四钮 rest 排 + disabled 排 + caption
-    // 独立小节。人验收载体（40-acceptance H1/H2）：四钮形态 / hover 淡入
+    // 按钮区（button 家族 P1-1）：五钮 rest 排 + disabled 排 + caption
+    // 独立小节。人验收载体（40-acceptance H1/H2）：五钮形态 / hover 淡入
     // 0.083s 手感 / disabled 弱化 / caption 三钮贴边排布与 close 红底反
-    // 白。gallery 展示材质——五钮无状态需求，响应丢弃（progress 行同款
+    // 白。gallery 展示材质——六钮无状态需求，响应丢弃（progress 行同款
     // 口径）。standard_button（迭代㉖）：标准钮档与 filled 同框可辨
     // （control_fill 灰系底 + 描边 vs accent 实底——读图核对点）
+    // primary_icon_button（迭代㊹）：主色图标钮排两排末位（26 矮于实底
+    // 钮 32、行高不变、窗高不调；tip「确认」避开已占用名）——与同排
+    // 图标钮同壳只差色档；与实底钮并排只为对照，实际布局一个布局只放
+    // 一枚主色钮（组件页选型指引）
     ui.horizontal(|ui| {
         let p = crate::palette(ui.ctx().theme());
         let _ = crate::filled_button(ui, "保存", p.accent, true);
         let _ = crate::standard_button(ui, "标准钮");
         let _ = crate::icon_button(ui, crate::icon::ADD, 13.0, "新增");
         let _ = crate::flat_text_button(ui, "取消");
+        let _ = crate::primary_icon_button(ui, crate::icon::CHECKMARK, 13.0, "确认");
     });
     ui.horizontal(|ui| {
         let p = crate::palette(ui.ctx().theme());
@@ -1521,6 +1526,7 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
             let _ = crate::standard_button(ui, "标准钮");
             let _ = crate::icon_button(ui, crate::icon::ADD, 13.0, "新增");
             let _ = crate::flat_text_button(ui, "取消");
+            let _ = crate::primary_icon_button(ui, crate::icon::CHECKMARK, 13.0, "确认");
         });
     });
     // ToggleButton 行（迭代㊲）：交互件持字段态 + disabled 两档行。

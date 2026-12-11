@@ -58,7 +58,7 @@ pub use breadcrumb_bar::{
 pub use button::{
     BUTTON_HEIGHT, BUTTON_HOVER_ANIM_SECS, CAPTION_PRESSED_MIX, FLAT_BUTTON_PADDING,
     ICON_BUTTON_SIZE, caption_button_at, filled_button, flat_text_button, icon_button,
-    standard_button,
+    primary_icon_button, standard_button,
 };
 pub use card::{card, simple_card};
 pub use check_box::{check_box, check_box_three_state, check_box_two_state};
