@@ -39,8 +39,12 @@
 //! - **light 档三态差异 ≤2 阶**：官方半透明刷在白底上的固有限度（hover
 //!   #FCFCFC / pressed 与 disabled #FDFDFD 同值收敛）——light rest #FFFFFF
 //!   形态由 1px 描边承担（官方原样）
-//! - **弹层位置坑注**（split_button / ASB 同文）：egui align_alternatives
-//!   在下方无空间时翻屏向上——官方 Placement 语义无此翻转，偏差留档
+//! - **弹层回退与官方的差别**（split_button 同口径）：下方无空间时按
+//!   egui 缺省备选链换档；官方 BottomEdgeAlignedLeft（WinUI Gallery
+//!   下拉按钮页的显式设置）同样会回退（首选、对侧、剩下两侧），差别
+//!   在回退顺序与沿缘滑动——按官方规则落位用
+//!   `menu_flyout_with_placement`（间距取官方常量，数值见 popup.rs 的
+//!   `FLYOUT_MARGIN`；规则见该文件模块坑注）
 //! - **ExpandCollapse a11y 语义无通道**（DD-6 尽力面结论）：官方
 //!   IExpandCollapseProvider 直译期望落空——egui/accesskit 通道的 WidgetInfo
 //!   字段表无 expand/collapse 状态位（combo_box ComboBox role 同源核销），

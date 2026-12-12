@@ -33,6 +33,9 @@
 //!   正确）。锚 secondary → 弹层偏右半；自定义 id / 不经 flyout() 的弹层 →
 //!   open 视觉与 `open` 字段**静默失效**（不报错——契约偏离无运行时防护）。
 //!   开合判定滞后一帧（弹层 show 发生在本体之后的同帧——combo 同口径）
+//!   带方位的 `flyout_with_placement` 弹层 id 同样从 primary 派生——锚
+//!   primary 时开合检测同样成立；选右侧档的弹层从主半右缘起算、会盖住次
+//!   半边（调用方选档责任）
 //! - **视觉态收敛 7 态 + chevron 前景 2 档**（SB-3）：rest / primary hover /
 //!   primary pressed / secondary hover / secondary pressed / flyoutOpen /
 //!   disabled，判定序照抄官方（disabled → flyoutOpen → pressed → over →
@@ -62,9 +65,12 @@
 //! - **elevation 3px 渐变不可表达**（button 家族省略先例）：官方 rest/hover
 //!   边框是 ControlElevationBorderBrush 纵向渐变，egui 单色 Stroke 收敛
 //!   `border_default`（SB-8；官方实算 #2D2F32 近现役值）
-//! - **弹层翻屏偏差**（r1-M7）：egui 默认 align_alternatives 在下方无空间时
-//!   翻屏向上——官方 placement（BottomEdgeAlignedLeft「不可覆盖」）语义无此
-//!   翻转，视觉差异小、留档
+//! - **回退与官方的差别**：现役编排（`flyout` 锚 primary）下方无空间时
+//!   按 egui 缺省备选链换档；官方 placement（拆分按钮硬编码
+//!   BottomEdgeAlignedLeft）同样会回退（首选、对侧、剩下两侧），差别在
+//!   回退顺序、沿缘滑动与间距（官方值见 popup.rs 的 `FLYOUT_MARGIN`，
+//!   现役值是 `POPUP_GAP`）——视觉差异小、留档；
+//!   按官方规则落位用 `flyout_with_placement`（仍锚 primary）
 //! - **键盘焦点语义**：单一 Tab 停靠点（主半 id 承载 focus——官方本体
 //!   IsTabStop=True + 内层钮 AccessibilityView=Raw 直译）；次半
 //!   `Sense::CLICK` 常量显式 sense 构造不入 Tab 序（caption_button_at

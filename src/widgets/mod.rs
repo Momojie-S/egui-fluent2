@@ -146,7 +146,8 @@ pub use pivot::{
     PIVOT_PIPE_BOTTOM_MARGIN, PIVOT_PIPE_HEIGHT, PivotItem, pivot,
 };
 pub use popup::{
-    EditAction, EditMenuState, MenuItem, edit_menu_flyout, flyout, menu_flyout, menu_item,
+    EditAction, EditMenuState, FlyoutPlacement, MenuItem, edit_menu_flyout, flyout,
+    flyout_with_placement, menu_flyout, menu_flyout_with_placement, menu_item,
     menu_item_accelerator, menu_separator,
 };
 pub use progress::{progress_bar, progress_ring};

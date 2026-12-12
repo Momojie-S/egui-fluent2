@@ -57,8 +57,11 @@ standard Button with a flyout (only the appearance is different)」）。
 - 键盘：无专有键处理（DD-5——官方无 Alt+Down/Space 分流）；Space/Enter
   走 `.sense(Sense::click())`（含 FOCUSABLE）保活的 egui 聚焦合成点击
   → clicked() 同路径（调用方分支不区分输入源）
-- 弹层位置：BOTTOM_START 贴底 gap 0；egui align_alternatives 在下方
-  无空间时翻屏向上（官方 Placement 语义无此翻转，偏差留档）
+- 弹层位置：BOTTOM_START 贴底 gap 0；下方无空间时按 egui 缺省备选链
+  换档。官方 `BottomEdgeAlignedLeft` 同样会回退（首选、对侧、剩下两侧），
+  差别在回退顺序与沿缘滑动；要按官方规则落位用
+  `menu_flyout_with_placement(ui, &resp, open, FlyoutPlacement::BottomEdgeAlignedLeft, …)`
+  （间距取 `FLYOUT_MARGIN`，规则见 popup.md「方位」节）
 
 ## 使用的 token 与常量
 

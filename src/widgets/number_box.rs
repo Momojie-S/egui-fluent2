@@ -136,7 +136,8 @@
 //!   圆角 4 无边框）。左上角落位 = (框右缘 − [`COMPACT_POPUP_OFFSET_X`],
 //!   框顶 − [`COMPACT_POPUP_OFFSET_Y`])——弹层左缘 = 框内边 1 + 指示符列
 //!   20，恰好盖住指示符整列；上伸 27 / 下伸 31 / 右伸 29。开合只看焦点
-//!   （`Popup::open(response.has_focus())`——无持态），无动画；Compact
+//!   （`Popup::open(response.has_focus())`——无持态），本库无开合动画
+//!   （egui 弹层自带的淡入仍在，见 popup.rs 模块坑注）；Compact
 //!   不设框最小宽（官方 Compact 态不设 InputBox.MinWidth）
 //! - **指示符**：字形 [`icons::icon::SCROLL_UP_DOWN`]（官方 PopupIndicator
 //!   Glyph 直译）12 号、色 `text_secondary`；字形槽 12×12 居框高中央、右

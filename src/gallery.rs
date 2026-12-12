@@ -48,6 +48,9 @@ pub struct GalleryState {
     pub slider_value: f32,
     /// flyout 演示层开关（调用方持态）
     pub flyout_open: bool,
+    /// flyout 演示当前档位（带方位入口的五档演示——调用方持态；默认下方左缘
+    /// 对齐，与现役 flyout 的落位对照）
+    pub flyout_placement: crate::FlyoutPlacement,
     /// menu_flyout 演示层开关（调用方持态）
     pub menu_open: bool,
     /// menu 勾选项演示持态（迭代⑳——MenuItem .checked 翻转态实机）
@@ -224,6 +227,7 @@ impl Default for GalleryState {
             ml_text: String::new(),
             slider_value: 0.0,
             flyout_open: false,
+            flyout_placement: crate::FlyoutPlacement::BottomEdgeAlignedLeft,
             menu_open: false,
             menu_checked: false,
             drop_down_open: false,
@@ -876,6 +880,33 @@ fn gallery_cell<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R
         .inner
 }
 
+/// flyout 方位演示的五档循环：下方左缘对齐 → 下方居中 → 上方居中 → 左侧居中
+/// → 右侧居中 → 回首档。八个缘对齐档里只有「下方左缘对齐」进演示；落在其余
+/// 七个上时回首档。
+fn flyout_placement_next(placement: crate::FlyoutPlacement) -> crate::FlyoutPlacement {
+    match placement {
+        crate::FlyoutPlacement::BottomEdgeAlignedLeft => crate::FlyoutPlacement::Bottom,
+        crate::FlyoutPlacement::Bottom => crate::FlyoutPlacement::Top,
+        crate::FlyoutPlacement::Top => crate::FlyoutPlacement::Left,
+        crate::FlyoutPlacement::Left => crate::FlyoutPlacement::Right,
+        _ => crate::FlyoutPlacement::BottomEdgeAlignedLeft,
+    }
+}
+
+/// flyout 方位演示的切档钮标签里的档位名（五档；其余缘对齐档不在演示里，
+/// 如实报「缘对齐」）。切档钮文本带「Flyout 」前缀——教学气泡行已占用
+/// 「方位（上 / 下 / 左 / 右）」四个按钮文本，前缀让两者不重名。
+fn flyout_placement_label(placement: crate::FlyoutPlacement) -> &'static str {
+    match placement {
+        crate::FlyoutPlacement::BottomEdgeAlignedLeft => "下方左对齐",
+        crate::FlyoutPlacement::Bottom => "下方居中",
+        crate::FlyoutPlacement::Top => "上方居中",
+        crate::FlyoutPlacement::Left => "左侧居中",
+        crate::FlyoutPlacement::Right => "右侧居中",
+        _ => "缘对齐",
+    }
+}
+
 /// 渲染 gallery 全部内容；demo 与测试的唯一 UI 入口。
 pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     ui.label("egui-fluent2 — 控件随迭代恢复");
@@ -1067,17 +1098,39 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
             }
         }),
     );
-    // 弹层基建行：flyout 锚钮 + menu 锚钮（menu 演示含一项 disabled 菜单项——
-    // 人验收 disabled 呈现的载体）
-    let flyout_anchor = ui.button("Flyout 锚件");
-    if flyout_anchor.clicked() {
-        state.flyout_open = !state.flyout_open;
-    }
-    let _ = crate::flyout(ui, &flyout_anchor, &mut state.flyout_open, |ui| {
-        ui.label("flyout 内容");
-        if ui.button("层内按钮").clicked() {
-            state.checkbox = !state.checkbox;
+    // 弹层基建行：flyout 方位切档钮 + flyout 锚钮（带方位入口的五档演示——
+    // 切档钮在前、锚件在后：锚件离窗口左缘足够远，四个方向都真落位；
+    // 左侧居中档的弹层会盖住切档钮：内置字体下整盖、点不动（先按 Esc 或
+    // 点弹层外面关层再切档）；真字形下只盖大部分、左侧约 52 逻辑点露出，
+    // 点那一小条一次完成关层和切档）+ menu 锚钮（menu
+    // 演示含一项 disabled 菜单项——人验收 disabled 呈现的载体）
+    ui.horizontal(|ui| {
+        let placement = state.flyout_placement;
+        if ui
+            .button(format!(
+                "Flyout 方位（{}）",
+                flyout_placement_label(placement)
+            ))
+            .clicked()
+        {
+            state.flyout_placement = flyout_placement_next(placement);
         }
+        let flyout_anchor = ui.button("Flyout 锚件");
+        if flyout_anchor.clicked() {
+            state.flyout_open = !state.flyout_open;
+        }
+        let _ = crate::flyout_with_placement(
+            ui,
+            &flyout_anchor,
+            &mut state.flyout_open,
+            placement,
+            |ui| {
+                ui.label("flyout 内容");
+                if ui.button("层内按钮").clicked() {
+                    state.checkbox = !state.checkbox;
+                }
+            },
+        );
     });
     let menu_anchor = ui.button("Menu 锚件");
     if menu_anchor.clicked() {

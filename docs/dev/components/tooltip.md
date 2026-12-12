@@ -17,9 +17,11 @@ disabled 控件的 opt-in 变体（非官方形态——见规格与坑注）。
   padding `TOOLTIP_PADDING`(9,6,9,8)、最大宽 `TOOLTIP_MAX_WIDTH`(320)
   （内容闭包 `ui.set_max_width` 上限）、文字 `FONT_SIZE_SMALL`(12)
   `text_primary` 自动换行、无阴影
-- 开启淡入 0.083s（`TOOLTIP_FADE_SECS`——家族唯一带动画的弹层成员；
-  官方 FadeInThemeAnimation 直译、时长家族精确档）；关闭即移除无
-  淡出（egui 弹层是数据态，官方「等 FadeOut 完才真关」不可达）
+- 开启淡入 0.083s（`TOOLTIP_FADE_SECS`——本库自实现的淡入，官方
+  FadeInThemeAnimation 直译、时长家族精确档）；egui 弹层另自带一条淡入
+  叠在上面（`style.animation_time`，egui 缺省 0.2 秒，`Popup` 没有关它
+  的开关——弹层家族共性，见 popup.md 坑注）；关闭即移除无淡出（egui
+  弹层是数据态，官方「等 FadeOut 完才真关」不可达）
 - 定位：默认上方居中于锚件（`RectAlign::TOP`，放不下显式翻下方）；
   `tooltip_bottom` 下方居中（`RectAlign::BOTTOM`，放不上翻上方）；
   锚点是 widget 矩形非指针（egui 惯性——官方 Top 档居中于指针，小

@@ -64,9 +64,11 @@ SB-Q4）。
   `SplitButtonResponse.open_requested = true`（SB-11 独立字段——键盘来源
   与 `secondary.clicked()` 指针源并行独立、互不混流；F4 不做——非官方
   独占键位消费习惯）
-- **弹层位置**：BOTTOM_START 贴底 gap 0（官方 BottomEdgeAlignedLeft 直译
-  ——锚 primary 时恰对齐）；egui align_alternatives 在下方无空间时翻屏
-  向上（官方 placement「不可覆盖」语义无此翻转，偏差留档）
+- **弹层位置**：BOTTOM_START 贴底 gap 0（对齐方式同官方硬编码的
+  BottomEdgeAlignedLeft——锚 primary 时恰对齐）；下方无空间时按 egui
+  缺省备选链换档——官方同样会回退（首选、对侧、剩下两侧），差别在回退
+  顺序、沿缘滑动与间距（数值见 popup.md 常量名单）；要按官方规则落位用
+  `flyout_with_placement`（仍锚 primary）
 
 ## 使用的 token 与常量
 
@@ -103,9 +105,13 @@ token：`control_fill_default` / `control_fill_hover` / `control_fill_pressed`
   实现期修正（评审追认）：不用 `Popup::is_id_open`——它读 Memory 的弹层
   开合登记表，而该表只有 open_memory 路线写入，`flyout()` 走 open_bool
   路线从不登记（恒 false 实测）；改 `read_response(primary 默认 id)` 判
-  上帧弹层在场——egui `Popup::show` 自身同通道，语义不变
-- **翻屏偏差**（r1-M7）：egui align_alternatives 下方无空间翻屏向上——
-  官方 placement 不可覆盖语义有此一偏差，视觉差异小、留档
+  上帧弹层在场——egui `Popup::show` 自身同通道，语义不变。带方位的
+  `flyout_with_placement` 弹层 id 同样从 primary 派生——锚 primary 时开合
+  检测同样成立；选右侧档的弹层从主半右缘起算、会盖住次半边（调用方选档
+  责任）
+- **回退与官方的差别**：现役 `flyout` 下方无空间时按 egui 缺省备选链
+  换档——官方 placement（拆分按钮硬编码 BottomEdgeAlignedLeft）同样会
+  回退，差别在回退顺序、沿缘滑动与间距；视觉差异小、留档
 - **SecondaryButtonSpan 不做**（SB-4）：官方键盘 Space/Enter 按住期间次钮
   跨三列全钮化（m_isKeyDown + ColumnSpan=3）——egui 逐帧键盘查询成本 >
   视觉收益；**Command 双路径砍**（SB-6）：官方鼠标通道 Command 内层 Button

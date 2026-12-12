@@ -61,7 +61,8 @@ None）；快捷函数覆盖最小消费面，`NumberBox` builder 承载范围/�
     间距 4 + 钮 36）、`layer_bg` 底、1px `border_default`、圆角
     `CORNER_WINDOW`；
     左上角落位（框右缘 − 21，框顶 − 27）——盖住指示符整列，上伸 27 /
-    下伸 31 / 右伸 29；开合只看焦点、无动画
+    下伸 31 / 右伸 29；开合只看焦点、本库无开合动画（egui 弹层自带的
+    淡入仍在，见 popup.md 坑注）
   - 弹层钮：36×36 竖排、字形 E70E/E70D 字号 16、圆角 4 无边框；色档
     同内联钮（rest 透明底 `text_secondary` / hover `hover_bg` /
     pressed `pressed_bg` + `text_muted` / disabled 透明底 `text_muted`），

@@ -58,6 +58,33 @@
 //!   直译（项↔分隔线 3px = item margin 2 + sep padding 1）
 //! - **弹层内容含 TextEdit 时按 Escape 关层**（TextEdit 不消费 Escape）——与
 //!   WinUI light dismiss 行为一致
+//! - **方位变体：选侧在本库、落位交回 egui**：`flyout_with_placement` /
+//!   `menu_flyout_with_placement` 按官方两轴判据自己算「哪一侧」（四序
+//!   回退），只把选中的那一档对齐交给 egui、备选传空；沿缘滑动与贴窗口
+//!   边由 egui Area 的四边推回承担——把官方四序直接塞进 egui 备选列表
+//!   会在锚件贴窗口边时换侧甚至压锚（egui 要整个矩形落进窗口才算装得
+//!   下，官方只要主轴空档够）。选侧的锚矩形 / 窗口必须取
+//!   `Popup::get_anchor_rect()` / `ctx.content_rect()`——与 egui 落位
+//!   读同一个量；尺寸取 `get_expected_size()`
+//! - **egui 弹层自带 0.2 秒淡入**：egui Area 默认 `fade_in`，时长取
+//!   `style.animation_time`（缺省 0.2 秒），`Popup` 没有关它的开关；
+//!   egui_kittest 构建时把 `animation_time` 钉成 0——真机上每个弹层都
+//!   有这条淡入、测试里看不到。本库不做方位滑入动画（官方时长未开源），
+//!   陈述弹层动效时以这条框架事实为准
+//! - **菜单首次开层：再量一帧**：带占位项或快捷键项的菜单，容器宽在测量帧
+//!   按基宽量、次帧才加宽，而 egui 给次帧定位置发生在内容排版之前、手里
+//!   只有基宽——第一个可见帧按基宽定位置：现役 `menu_flyout` 在锚件贴着
+//!   窗口边时第一个可见帧会伸出窗口，下一帧才换角档；带方位的入口只量
+//!   一次时会按基宽选错侧、越出窗口。带方位的菜单入口
+//!   `menu_flyout_with_placement` 在首次开层的测量帧之后让 egui 再量一帧
+//!   （`Popup::sizing_pass`，同样不可见；一次性标记触发，标记读到即消），
+//!   选侧与定位用的都是量出来的终宽——首个可见帧即终位。代价是首次开层
+//!   多一帧不可见、内容闭包多跑一次；不加宽的菜单同样多等这一帧；淡入
+//!   从测量帧起算，再量帧占掉淡入的头一段——弹层晚一帧出现、一出来就比
+//!   不再量时更实一些。关层期间菜单内容没变的再次开层不多量；内容变了
+//!   （勾选或图标占位、快捷键项增减）的再次开层，第一个可见帧按上次的
+//!   宽度定位置、下一帧才到终位。标记必须读到即消：连着再量会让弹层一直
+//!   不可见。现役 `menu_flyout` 不做这一步，现象原样留着
 //!
 //! 关闭判定当帧弹层仍渲染、容器函数仍返回 `Some`（内容闭包多跑一帧），`None`
 //! 从下一帧起——调用方勿在内容闭包里做依赖开合态的副作用。
@@ -67,7 +94,7 @@ use std::time::Duration;
 use egui::{
     Align, Color32, Context, CornerRadius, Frame, Id, Key, Layout, Margin, Popup, PopupAnchor,
     PopupCloseBehavior, PopupKind, Pos2, Rect, RectAlign, Response, Role, Sense, Stroke, TextStyle,
-    TextWrapMode, Ui, WidgetInfo, WidgetText, containers::menu::MenuState, pos2, vec2,
+    TextWrapMode, Ui, Vec2, WidgetInfo, WidgetText, containers::menu::MenuState, pos2, vec2,
 };
 
 use crate::palette::{Palette, palette};
@@ -85,6 +112,8 @@ const FLYOUT_PADDING: Margin = Margin {
 /// 两容器共用的官方 MinWidth 数值（FlyoutThemeMinWidth）；方向随容器：
 /// flyout 作内容下限、menu 作固定宽基值（见模块坑注）
 const FLYOUT_MIN_WIDTH: f32 = 96.0;
+/// 带方位的两个入口与锚件的间距（官方 FlyoutBase::FlyoutMargin）
+const FLYOUT_MARGIN: f32 = 4.0;
 /// menu presenter padding（官方 MenuFlyoutPresenterThemePadding "0,2,0,2"）
 const MENU_PRESENTER_PADDING: Margin = Margin::symmetric(0, 2);
 /// menu_item padding（官方窄档 MenuFlyoutItemThemePadding Narrow "11,4,11,5"——
@@ -110,7 +139,9 @@ const MENU_ACCELERATOR_MARGIN: Margin = Margin {
 };
 /// 分隔线高（官方 MenuFlyoutSeparatorHeight；全宽通边见模块坑注）
 const MENU_SEPARATOR_HEIGHT: f32 = 1.0;
-/// 弹层与锚件间距（官方无数值出处，取 egui menu 先例 0 紧贴）
+/// 弹层与锚件的间距——现役档取 0（egui menu 先例，紧贴）；官方值是
+/// `FlyoutBase::FlyoutMargin`，带方位的两个入口用它（[`FLYOUT_MARGIN`]，
+/// 数值见该常量）
 /// `pub(crate)`：command_bar_view 浮层容器构造共用（r3-M21——同一条构造
 /// 路径的两半同批提权，家族共享先例：button.rs pub(crate) 家族共享）
 pub(crate) const POPUP_GAP: f32 = 0.0;
@@ -310,6 +341,9 @@ fn timing_store(ctx: &Context, row_id: Id, t: SubmenuTiming) {
 /// `open` 由调用方持态（多 flyout 并存语义）；返回层内容产出。
 /// 关闭判定当帧弹层仍渲染、本函数仍返回 `Some`（内容闭包多跑一帧），
 /// `None` 从下一帧起——调用方勿在内容闭包里做依赖开合态的副作用。
+///
+/// 方位固定：下方左缘对齐、间距 0、备选对齐取 egui 缺省链；要指定方位用
+/// [`flyout_with_placement`]。
 pub fn flyout<R>(
     ui: &mut Ui,
     anchor: &Response,
@@ -332,10 +366,235 @@ pub fn flyout<R>(
         .map(|response| response.inner)
 }
 
+/// 官方 `FlyoutPlacementMode` 的十二个几何方位（不含 `Full` 与 `Auto`）。
+///
+/// 每个档位由两件事组成：弹层出现在锚件的哪一侧，以及沿锚件那条边怎么
+/// 对齐。不带后缀的四档是居中对齐；带 `EdgeAligned` 的八档是边缘对齐——
+/// `Left` / `Right` 在上、下两侧指左缘 / 右缘对齐，`Top` / `Bottom` 在
+/// 左、右两侧指顶缘 / 底缘对齐。
+///
+/// 档位是闭合集合。官方另外两个值不收：`Full`（弹层占满可用区并居中，
+/// 与「贴锚件哪一侧」不是一类）、`Auto`（官方源码里只表示「单次打开不
+/// 覆盖」，写进方位属性过不了校验）。
+///
+/// 落位规则见 [`flyout_with_placement`]；规格见
+/// docs/dev/components/popup.md。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FlyoutPlacement {
+    /// 上方，居中
+    Top,
+    /// 下方，居中
+    Bottom,
+    /// 左边，居中
+    Left,
+    /// 右边，居中
+    Right,
+    /// 上方，弹层左缘对齐锚件左缘
+    TopEdgeAlignedLeft,
+    /// 上方，弹层右缘对齐锚件右缘
+    TopEdgeAlignedRight,
+    /// 下方，弹层左缘对齐锚件左缘
+    BottomEdgeAlignedLeft,
+    /// 下方，弹层右缘对齐锚件右缘
+    BottomEdgeAlignedRight,
+    /// 左边，弹层顶缘对齐锚件顶缘
+    LeftEdgeAlignedTop,
+    /// 左边，弹层底缘对齐锚件底缘
+    LeftEdgeAlignedBottom,
+    /// 右边，弹层顶缘对齐锚件顶缘
+    RightEdgeAlignedTop,
+    /// 右边，弹层底缘对齐锚件底缘
+    RightEdgeAlignedBottom,
+}
+
+// ---- 带方位入口的选侧（官方 FlyoutBase 择位算法直译；选侧在本库、落位交回 egui）----
+
+/// 选侧用的「哪一侧」（派生 Debug——模块内单测的断言失败信息要打印）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Side {
+    Top,
+    Bottom,
+    Left,
+    Right,
+}
+
+/// 沿锚件那条边的对齐方式（回退到左、右两侧时换轴：左缘→顶缘、右缘→底缘）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Justification {
+    Center,
+    Start,
+    End,
+}
+
+impl FlyoutPlacement {
+    /// 出现在锚件的哪一侧（官方 GetMajorPlacementFromPlacement）
+    fn side(self) -> Side {
+        match self {
+            Self::Top | Self::TopEdgeAlignedLeft | Self::TopEdgeAlignedRight => Side::Top,
+            Self::Bottom | Self::BottomEdgeAlignedLeft | Self::BottomEdgeAlignedRight => {
+                Side::Bottom
+            }
+            Self::Left | Self::LeftEdgeAlignedTop | Self::LeftEdgeAlignedBottom => Side::Left,
+            Self::Right | Self::RightEdgeAlignedTop | Self::RightEdgeAlignedBottom => Side::Right,
+        }
+    }
+
+    /// 沿锚件那条边怎么对齐（官方 GetJustificationFromPlacementMode）
+    fn justification(self) -> Justification {
+        match self {
+            Self::Top | Self::Bottom | Self::Left | Self::Right => Justification::Center,
+            Self::TopEdgeAlignedLeft
+            | Self::BottomEdgeAlignedLeft
+            | Self::LeftEdgeAlignedTop
+            | Self::RightEdgeAlignedTop => Justification::Start,
+            Self::TopEdgeAlignedRight
+            | Self::BottomEdgeAlignedRight
+            | Self::LeftEdgeAlignedBottom
+            | Self::RightEdgeAlignedBottom => Justification::End,
+        }
+    }
+}
+
+/// 官方四序：首选 → 对侧 → 剩下两侧
+fn fallback_sides(preferred: Side) -> [Side; 4] {
+    match preferred {
+        Side::Top => [Side::Top, Side::Bottom, Side::Left, Side::Right],
+        Side::Bottom => [Side::Bottom, Side::Top, Side::Left, Side::Right],
+        Side::Left => [Side::Left, Side::Right, Side::Top, Side::Bottom],
+        Side::Right => [Side::Right, Side::Left, Side::Top, Side::Bottom],
+    }
+}
+
+/// 某一侧装不装得下——官方两轴判据，不含间距
+fn side_fits(window: Rect, target: Rect, size: Vec2, side: Side) -> bool {
+    match side {
+        Side::Top | Side::Bottom => {
+            let room = if side == Side::Bottom {
+                window.bottom() - target.bottom()
+            } else {
+                target.top() - window.top()
+            };
+            room >= size.y && window.height() > size.y
+        }
+        Side::Left | Side::Right => {
+            let room = if side == Side::Right {
+                window.right() - target.right()
+            } else {
+                target.left() - window.left()
+            };
+            room >= size.x && window.width() > size.x
+        }
+    }
+}
+
+/// 选侧：四序里第一个装得下的侧；都不行回首选（官方此后缩小弹层——本库不做）
+fn official_side(window: Rect, target: Rect, size: Vec2, preferred: Side) -> Side {
+    fallback_sides(preferred)
+        .into_iter()
+        .find(|side| side_fits(window, target, size, *side))
+        .unwrap_or(preferred)
+}
+
+/// 侧别 × 对齐方式 → egui 对齐常量
+fn placement_align(side: Side, justification: Justification) -> RectAlign {
+    match (side, justification) {
+        (Side::Top, Justification::Center) => RectAlign::TOP,
+        (Side::Top, Justification::Start) => RectAlign::TOP_START,
+        (Side::Top, Justification::End) => RectAlign::TOP_END,
+        (Side::Bottom, Justification::Center) => RectAlign::BOTTOM,
+        (Side::Bottom, Justification::Start) => RectAlign::BOTTOM_START,
+        (Side::Bottom, Justification::End) => RectAlign::BOTTOM_END,
+        (Side::Left, Justification::Center) => RectAlign::LEFT,
+        (Side::Left, Justification::Start) => RectAlign::LEFT_START,
+        (Side::Left, Justification::End) => RectAlign::LEFT_END,
+        (Side::Right, Justification::Center) => RectAlign::RIGHT,
+        (Side::Right, Justification::Start) => RectAlign::RIGHT_START,
+        (Side::Right, Justification::End) => RectAlign::RIGHT_END,
+    }
+}
+
+/// 选侧在本库、落位交回 egui：只传选中的那一档对齐，备选传空（egui 无条件
+/// 用它），窗口钳制由 Area 的四边推回承担。锚矩形与窗口跟 egui 落位读同一组量。
+/// 选侧用的弹层尺寸取 egui 上一帧回写的值（测量帧没有尺寸，按零算）。
+fn with_placement<'a>(popup: Popup<'a>, placement: FlyoutPlacement) -> Popup<'a> {
+    let preferred = placement.side();
+    let size = popup.get_expected_size().unwrap_or(Vec2::ZERO);
+    let side = popup
+        .get_anchor_rect()
+        .map(|anchor| official_side(popup.ctx().content_rect(), anchor, size, preferred))
+        .unwrap_or(preferred);
+    popup
+        .align(placement_align(side, placement.justification()))
+        .align_alternatives(&[])
+        .gap(FLYOUT_MARGIN)
+}
+
+/// 带方位的 Fluent flyout：外观、关闭语义、返回值与 [`flyout`] 相同，
+/// 弹层出现在锚件的哪一侧由 `placement` 指定。
+///
+/// 落位规则照官方 `FlyoutBase`：
+/// - **首选方位装得下就落首选。** 装不下的判定分两个轴：弹层出现的
+///   那一侧，锚件边到窗口边的空档不小于弹层厚度；另一个轴上窗口比弹层长。
+/// - **装不下按四序回退**：首选 → 对侧 → 剩下两侧（上、下的剩下两侧是
+///   左、右；左、右的剩下两侧是上、下）。回退时对齐方式跟着走——
+///   「左缘对齐」回退到左侧时变成「顶缘对齐」，「右缘对齐」变成「底缘
+///   对齐」。
+/// - **沿缘滑动**：首选一侧装得下、另一个轴放不下时不换侧，弹层保持在
+///   这一侧、沿锚件的边平移到整个进窗口。
+/// - **与锚件间距 4px**（官方 `FlyoutMargin`），只加在弹层出现的那一侧。
+///
+/// 与官方的差异（egui 的弹层只能画在本窗口内）：
+/// - 收敛之后弹层整个矩形在窗口内——官方先定位置再加 4px 间距、只钳左上
+///   两边，弹层贴窗口右缘或下缘时可能伸出 4px；本库由 egui 四边推回
+///   （egui 把弹层左上角位置取整到像素，宽度不是整数像素时贴边一侧可能
+///   差不到半像素）。内容尺寸在测量帧之后才变化时，首个可见帧可能不在
+///   这一处，见下面的时序。
+/// - 四侧都放不下时不缩小弹层（官方 `ResizeToFit`）：取首选侧再由 egui
+///   推回，弹层比窗口大时可能盖住锚件。
+///
+/// 时序：选侧与定位用的弹层尺寸是 egui 上一帧回写的值。开层头一帧是不
+/// 可见的测量帧；内容尺寸在测量帧之后不再变化时，首个可见帧起落位就是
+/// 终位。内容尺寸在测量帧之后才变化时（宽度或高度要等上一帧的布局结果
+/// 才定得下来），首个可见帧按旧尺寸选侧、定位——可能先落一侧再换到另一
+/// 侧、越出窗口或位置偏移，下一帧到终位；开层期间内容尺寸变化时同样晚
+/// 一帧跟上。带方位的菜单入口首次开层时会再量一帧
+/// （[`menu_flyout_with_placement`]），这一条对它只出现在内容尺寸于测量
+/// 帧之后变化的时候——开层期间变了，或关层期间菜单内容变了再开。
+///
+/// 弹层 id 与无障碍父节点同 [`flyout`]（都从锚件派生）——拆分按钮的
+/// 开合检测（锚 primary 的默认弹层 id）对 [`flyout`] 与本函数同样成立。
+///
+/// `open` 由调用方持态；返回层内容产出。关闭判定当帧弹层仍渲染、本函数
+/// 仍返回 `Some`（内容闭包多跑一帧），`None` 从下一帧起——调用方勿在
+/// 内容闭包里做依赖开合态的副作用。
+pub fn flyout_with_placement<R>(
+    ui: &mut Ui,
+    anchor: &Response,
+    open: &mut bool,
+    placement: FlyoutPlacement,
+    add_contents: impl FnOnce(&mut Ui) -> R,
+) -> Option<R> {
+    let frame = popup_frame(palette(ui.ctx().theme()), FLYOUT_PADDING);
+    with_placement(Popup::from_response(anchor), placement) // 方位 + 间距；尺寸取上一帧回写值
+        .open_bool(open)
+        .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
+        .frame(frame)
+        .show(|ui| {
+            // 内容最小宽 = 官方 presenter MinWidth（同 flyout：官方 96 为总宽
+            // 含 padding，封装施加在内容层，实际总宽 ≥130）；无 justify 无
+            // 整行 allocate，min_width 自锁稳定
+            ui.set_min_width(FLYOUT_MIN_WIDTH);
+            add_contents(ui)
+        })
+        .map(|response| response.inner)
+}
+
 /// Fluent 菜单弹层（MenuFlyout 预设：同 [`flyout`] 视觉 + presenter padding
 /// 0,2,0,2 + 项距 4px）。点击任意处关闭（项点执行即关）；
 /// 链含子菜单行时关闭语义由编排接管（见 [`orchestrate_submenu`]）。
 /// 边角语义同 [`flyout`]（层外控件照常触发、关闭当帧仍 Some）。
+///
+/// 方位固定（同 [`flyout`]）；要指定方位用 [`menu_flyout_with_placement`]。
 pub fn menu_flyout<R>(
     ui: &mut Ui,
     anchor: &Response,
@@ -380,6 +639,96 @@ pub fn menu_flyout<R>(
     result
 }
 
+/// 带方位的 Fluent 菜单弹层：外观、关闭语义（点任意处关、项点执行即关、
+/// 链含子菜单行时由编排接管）、容器宽、返回值与 [`menu_flyout`] 相同，
+/// 弹层出现在锚件的哪一侧由 `placement` 指定。
+///
+/// 落位规则与差异同 [`flyout_with_placement`]（四序回退、沿缘滑动、与
+/// 锚件间距 4px、收敛后弹层在窗口内、四侧都放不下不缩小）。另有一处
+/// 载体差异：官方 `MenuFlyout` 以独立窗口打开、可以越出应用窗口；本库
+/// 菜单只能画在本窗口内——贴着窗口底边时回退到上方，不伸出窗口。
+///
+/// 首次开层的时序：菜单容器宽要等上一帧的扫描结果才定得下来，egui 开层
+/// 头一帧（不可见的测量帧）只能按基宽量——带占位项（勾选、图标）或快捷
+/// 键项的菜单这时还没加宽。所以本函数在这一帧之后**再量一帧**（同样
+/// 不可见；不带占位项与快捷键项的菜单也量，事先判断不了要不要加宽）：
+/// 选侧与定位用的都是量出来的终宽，**首个可见帧起落位就是终位**——不会
+/// 先落错侧，也不会偏一帧。
+///
+/// 代价：首次开层多一帧不可见（60 赫兹下约 16.7 毫秒），内容闭包多跑
+/// 一次；淡入从测量帧起算、再量帧也占淡入时间——弹层晚一帧出现，一
+/// 出来就比不再量时更实一些（不透明度是按 egui 0.37 的淡入式子从时钟算
+/// 出来的、不是从像素读出来的：60 赫兹下首个可见帧约 0.37，不再量约
+/// 0.23），到完全不透明的时刻不变。
+///
+/// 再次开层：关层期间菜单内容没变时不多量——尺寸都还在，首个可见帧即
+/// 终位。关层期间内容变了（勾选或图标占位、快捷键项增减）时，第一个
+/// 可见帧按上次的宽度定位置——可能落错一侧或越出窗口，下一帧才到终
+/// 位；开层期间内容尺寸变化时同样晚一帧跟上。
+///
+/// 内容闭包因此会在不可见的帧里连续跑两次（测量帧、再量帧）：闭包里的
+/// 副作用要与跑几次无关——这一要求本来就有，测量帧也会跑一遍。
+///
+/// 子菜单层不随 `placement` 变——恒在父行右侧展开（与 [`menu_flyout`]
+/// 相同）。弹层 id 与 [`menu_flyout`] 相同。
+pub fn menu_flyout_with_placement<R>(
+    ui: &mut Ui,
+    anchor: &Response,
+    open: &mut bool,
+    placement: FlyoutPlacement,
+    add_contents: impl FnOnce(&mut Ui) -> R,
+) -> Option<R> {
+    let ctx = ui.ctx().clone();
+    let popup_id = anchor.id.with("menu_flyout");
+    // 两帧自锁应用值（上帧扫描）：容器宽与 close_behavior 档均次帧起生效
+    let stored = scan_applied_load(&ctx, popup_id); // 与下一行合起来是现役的一行——后面要用「存档在不在」
+    let applied = stored.unwrap_or_default();
+    // 根层 close_behavior 分档：链含子菜单行 → IgnoreClicks（关链由编排
+    // 接管）；不含 → CloseOnClick（与 menu_flyout 同一处规则）
+    let close_behavior = if applied.has_submenu {
+        PopupCloseBehavior::IgnoreClicks
+    } else {
+        PopupCloseBehavior::CloseOnClick
+    };
+    let was_open_last_frame = ctx.read_response(popup_id).is_some();
+
+    // 再量一遍：本帧是「首次开层的测量帧」（层开着、上一帧没有弹层、扫描还
+    // 没存档）就登记一次性标记；标记读到即消，读到标记的这一帧强制再量
+    // （不可见）——选侧与定位用的都是 egui 上一帧回写的终宽
+    let first_open_measure = *open && !was_open_last_frame && stored.is_none();
+    let remeasure_id = popup_id.with("menu_first_open_remeasure");
+    let remeasure = ctx.data_mut(|d| {
+        let pending = d.remove_temp::<()>(remeasure_id).is_some();
+        if first_open_measure {
+            d.insert_temp(remeasure_id, ());
+        }
+        pending
+    });
+
+    // 先设 id 再选侧：选侧读的是这个 id 下上一帧回写的尺寸——id 设在选侧之后
+    // 的话读到的恒为空、回退全没了
+    let result = menu_popup_shell(
+        ui,
+        with_placement(
+            Popup::from_response(anchor)
+                .id(popup_id)
+                .open_bool(open)
+                .sizing_pass(remeasure), // 同 id + 再量
+            placement, // 方位 + 间距
+        )
+        .kind(PopupKind::Menu)
+        .close_behavior(close_behavior)
+        .layout(Layout::top_down(Align::LEFT)),
+        add_contents,
+    );
+
+    // 链收尾编排（几何路由 + Escape 逐层仲裁）——仅链含子菜单行接管
+    if applied.has_submenu {
+        menu_chain_close_orchestration(&ctx, popup_id, open, was_open_last_frame);
+    }
+    result
+}
+
 /// menu 弹层壳（[`menu_flyout`] / [`edit_menu_flyout`] 共用）：Fluent frame
 /// 壳、Menu kind、容器宽公式 = 基宽 96 + 占位增量 + Δ（Q11 两帧自锁——宽度
 /// 过渡落在不可见首帧，用户无感；项距全由 item margin 上下 2+2 承担，勿叠
@@ -400,8 +749,9 @@ fn menu_popup_shell<R>(
             let layer_id = ui.layer_id().id;
             // 链根登记（本层即链根——子层豁免位/Escape 位写回此键）
             ctx.data_mut(|d| d.insert_temp(layer_id.with("menu_chain_root"), layer_id));
-            // 容器固定宽 = min = max（窄条稳定；BOTTOM_START 左锚下宽度向右
-            // 延展、锚定边不动）= 基宽 96 + 占位增量 + Δ（Q11——上帧扫描值，
+            // 容器固定宽 = min = max（窄条稳定——宽度与方位无关，锚定边
+            // 随档位走：menu_flyout 的下方左对齐档下向右延展、左缘不动）
+            // = 基宽 96 + 占位增量 + Δ（Q11——上帧扫描值，
             // 首帧按基宽收集、次帧起终态）；项距归零
             let applied = scan_applied_load(&ctx, layer_id).unwrap_or_default();
             ui.set_width(FLYOUT_MIN_WIDTH + placeholder_band(applied) + accelerator_delta(applied));
@@ -1345,5 +1695,283 @@ pub(crate) fn popup_frame(p: &Palette, inner_margin: Margin) -> Frame {
         stroke: Stroke::new(1.0, p.border_default),
         corner_radius: CornerRadius::same(CORNER_WINDOW),
         ..Frame::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 取矩形（值前置块原名单字 `r`——断言语句逐字照抄的前提）
+    fn r(min_x: f32, min_y: f32, max_x: f32, max_y: f32) -> Rect {
+        Rect::from_min_max(pos2(min_x, min_y), pos2(max_x, max_y))
+    }
+
+    /// L1 间距常量（10-ui §3.5）
+    #[test]
+    fn flyout_placement_margin_is_4() {
+        assert_eq!(FLYOUT_MARGIN, 4.0);
+    }
+
+    /// L2 十二档拆成「哪一侧 + 对齐方式」（10-ui §2 前三列）
+    #[test]
+    fn flyout_placement_side_and_justification_table() {
+        let table = [
+            (FlyoutPlacement::Top, Side::Top, Justification::Center),
+            (FlyoutPlacement::Bottom, Side::Bottom, Justification::Center),
+            (FlyoutPlacement::Left, Side::Left, Justification::Center),
+            (FlyoutPlacement::Right, Side::Right, Justification::Center),
+            (
+                FlyoutPlacement::TopEdgeAlignedLeft,
+                Side::Top,
+                Justification::Start,
+            ),
+            (
+                FlyoutPlacement::TopEdgeAlignedRight,
+                Side::Top,
+                Justification::End,
+            ),
+            (
+                FlyoutPlacement::BottomEdgeAlignedLeft,
+                Side::Bottom,
+                Justification::Start,
+            ),
+            (
+                FlyoutPlacement::BottomEdgeAlignedRight,
+                Side::Bottom,
+                Justification::End,
+            ),
+            (
+                FlyoutPlacement::LeftEdgeAlignedTop,
+                Side::Left,
+                Justification::Start,
+            ),
+            (
+                FlyoutPlacement::LeftEdgeAlignedBottom,
+                Side::Left,
+                Justification::End,
+            ),
+            (
+                FlyoutPlacement::RightEdgeAlignedTop,
+                Side::Right,
+                Justification::Start,
+            ),
+            (
+                FlyoutPlacement::RightEdgeAlignedBottom,
+                Side::Right,
+                Justification::End,
+            ),
+        ];
+        for (placement, side, justification) in table {
+            assert_eq!(placement.side(), side, "{placement:?}");
+            assert_eq!(placement.justification(), justification, "{placement:?}");
+        }
+    }
+
+    /// L3 四条回退顺序（10-ui §3.1）
+    #[test]
+    fn flyout_placement_fallback_orders() {
+        assert_eq!(
+            fallback_sides(Side::Top),
+            [Side::Top, Side::Bottom, Side::Left, Side::Right]
+        );
+        assert_eq!(
+            fallback_sides(Side::Bottom),
+            [Side::Bottom, Side::Top, Side::Left, Side::Right]
+        );
+        assert_eq!(
+            fallback_sides(Side::Left),
+            [Side::Left, Side::Right, Side::Top, Side::Bottom]
+        );
+        assert_eq!(
+            fallback_sides(Side::Right),
+            [Side::Right, Side::Left, Side::Top, Side::Bottom]
+        );
+    }
+
+    /// L4 侧别 × 对齐方式 → egui 对齐常量（10-ui §2「首选」列，12 行）
+    #[test]
+    fn flyout_placement_align_table() {
+        assert_eq!(
+            placement_align(Side::Top, Justification::Center),
+            RectAlign::TOP
+        );
+        assert_eq!(
+            placement_align(Side::Top, Justification::Start),
+            RectAlign::TOP_START
+        );
+        assert_eq!(
+            placement_align(Side::Top, Justification::End),
+            RectAlign::TOP_END
+        );
+        assert_eq!(
+            placement_align(Side::Bottom, Justification::Center),
+            RectAlign::BOTTOM
+        );
+        assert_eq!(
+            placement_align(Side::Bottom, Justification::Start),
+            RectAlign::BOTTOM_START
+        );
+        assert_eq!(
+            placement_align(Side::Bottom, Justification::End),
+            RectAlign::BOTTOM_END
+        );
+        assert_eq!(
+            placement_align(Side::Left, Justification::Center),
+            RectAlign::LEFT
+        );
+        assert_eq!(
+            placement_align(Side::Left, Justification::Start),
+            RectAlign::LEFT_START
+        );
+        assert_eq!(
+            placement_align(Side::Left, Justification::End),
+            RectAlign::LEFT_END
+        );
+        assert_eq!(
+            placement_align(Side::Right, Justification::Center),
+            RectAlign::RIGHT
+        );
+        assert_eq!(
+            placement_align(Side::Right, Justification::Start),
+            RectAlign::RIGHT_START
+        );
+        assert_eq!(
+            placement_align(Side::Right, Justification::End),
+            RectAlign::RIGHT_END
+        );
+    }
+
+    /// L5 side_fits 真值表（10-ui §3.2；窗 320×200、弹层 130×50）
+    #[test]
+    fn flyout_placement_side_fits_truth_table() {
+        let window = r(0.0, 0.0, 320.0, 200.0);
+        let size = vec2(130.0, 50.0);
+        let mid = r(110.0, 86.0, 210.0, 114.0);
+        // 常规四侧
+        assert!(side_fits(window, mid, size, Side::Top)); // 上空档 86 ≥ 50
+        assert!(side_fits(window, mid, size, Side::Bottom)); // 下空档 86 ≥ 50
+        assert!(!side_fits(window, mid, size, Side::Left)); // 左空档 110 < 130
+        assert!(!side_fits(window, mid, size, Side::Right)); // 右空档 110 < 130
+        // 边界·主轴恰等于厚度 → 真（纵向）
+        assert!(side_fits(
+            window,
+            r(110.0, 50.0, 210.0, 78.0),
+            size,
+            Side::Top
+        )); // 50 ≥ 50
+        // 边界·主轴差一点 → 假（纵向）
+        assert!(!side_fits(
+            window,
+            r(110.0, 49.5, 210.0, 77.5),
+            size,
+            Side::Top
+        )); // 49.5 < 50
+        // 边界·主轴恰等于厚度 → 真（横向）
+        assert!(side_fits(
+            window,
+            r(90.0, 8.0, 190.0, 36.0),
+            size,
+            Side::Right
+        )); // 130 ≥ 130
+        // 边界·主轴差一点 → 假（横向）
+        assert!(!side_fits(
+            window,
+            r(90.5, 8.0, 190.5, 36.0),
+            size,
+            Side::Right
+        )); // 129.5 < 130
+        // 边界·窗口长度恰等于厚度 → 假（纵向：窗高 50；锚在窗口下方、上空档够）
+        assert!(!side_fits(r(0.0, 0.0, 320.0, 50.0), mid, size, Side::Top)); // 50 > 50 不成立
+        assert!(side_fits(r(0.0, 0.0, 320.0, 50.5), mid, size, Side::Top)); // 对照：多 0.5 → 真
+        // 边界·窗口长度恰等于厚度 → 假（横向：窗宽 130；锚在窗口右方、左空档够）
+        assert!(!side_fits(
+            r(0.0, 0.0, 130.0, 200.0),
+            r(150.0, 86.0, 250.0, 114.0),
+            size,
+            Side::Left
+        )); // 130 > 130 不成立
+        assert!(side_fits(
+            r(0.0, 0.0, 130.5, 200.0),
+            r(150.0, 86.0, 250.0, 114.0),
+            size,
+            Side::Left
+        )); // 对照：多 0.5 → 真
+        // 超大弹层 434×334：四侧皆假（G11 场景）
+        let big = vec2(434.0, 334.0);
+        for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
+            assert!(!side_fits(window, mid, big, side), "{side:?}");
+        }
+    }
+
+    /// L6 official_side 取四序里第一个装得下的侧（窗 320×200、弹层 130×50）
+    #[test]
+    fn flyout_placement_official_side_first_that_fits() {
+        let window = r(0.0, 0.0, 320.0, 200.0);
+        let size = vec2(130.0, 50.0);
+        let mid = r(110.0, 86.0, 210.0, 114.0);
+        // 首选装得下 → 首选
+        assert_eq!(official_side(window, mid, size, Side::Top), Side::Top);
+        assert_eq!(official_side(window, mid, size, Side::Bottom), Side::Bottom);
+        // 第二步回退（对侧）：上装不下 → 下；下装不下 → 上；左装不下 → 右；右装不下 → 左
+        assert_eq!(
+            official_side(window, r(204.0, 16.0, 304.0, 44.0), size, Side::Top),
+            Side::Bottom
+        );
+        assert_eq!(
+            official_side(window, r(8.0, 8.0, 108.0, 36.0), size, Side::Top),
+            Side::Bottom
+        );
+        assert_eq!(
+            official_side(window, r(110.0, 150.0, 210.0, 178.0), size, Side::Bottom),
+            Side::Top
+        );
+        assert_eq!(
+            official_side(window, r(16.0, 16.0, 116.0, 44.0), size, Side::Left),
+            Side::Right
+        );
+        assert_eq!(
+            official_side(window, r(150.0, 86.0, 250.0, 114.0), size, Side::Right),
+            Side::Left
+        );
+        // 第三步回退（对侧也不行 → 剩下两侧）：左 / 右首选时左右都装不下 → 上
+        assert_eq!(official_side(window, mid, size, Side::Left), Side::Top);
+        assert_eq!(official_side(window, mid, size, Side::Right), Side::Top);
+        assert_eq!(
+            official_side(window, r(80.0, 75.0, 240.0, 125.0), size, Side::Left),
+            Side::Top
+        );
+        assert_eq!(
+            official_side(window, r(80.0, 75.0, 240.0, 125.0), size, Side::Right),
+            Side::Top
+        );
+        // 第三步回退：上 / 下首选时上下都装不下、左右都装得下 → 左（G14 场景，弹层 130×100）
+        assert_eq!(
+            official_side(
+                window,
+                r(134.0, 86.0, 190.0, 114.0),
+                vec2(130.0, 100.0),
+                Side::Bottom
+            ),
+            Side::Left
+        );
+        assert_eq!(
+            official_side(
+                window,
+                r(134.0, 86.0, 190.0, 114.0),
+                vec2(130.0, 100.0),
+                Side::Top
+            ),
+            Side::Left
+        );
+        // 四侧皆不装得下 → 回首选
+        assert_eq!(
+            official_side(window, mid, vec2(434.0, 334.0), Side::Top),
+            Side::Top
+        );
+        assert_eq!(
+            official_side(window, mid, vec2(434.0, 334.0), Side::Right),
+            Side::Right
+        );
     }
 }

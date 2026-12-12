@@ -14,8 +14,11 @@
 //!   [`TOOLTIP_PADDING`](9,6,9,8) + 内容 [`TOOLTIP_MAX_WIDTH`](320)
 //!   上限 + 文字 [`FONT_SIZE_SMALL`](crate::spec::FONT_SIZE_SMALL)(12)
 //!   `text_primary` 自动换行；无阴影
-//! - 动画：开启淡入 [`TOOLTIP_FADE_SECS`](0.083s)（家族唯一带动画的
-//!   弹层成员）；关闭即移除无淡出（egui 数据态）
+//! - 动画：开启淡入 [`TOOLTIP_FADE_SECS`](0.083s)——本库自实现的淡入
+//!   （官方 FadeInThemeAnimation 直译）；egui 弹层另自带一条淡入叠在
+//!   上面（`style.animation_time`，egui 缺省 0.2 秒，`Popup` 没有关它
+//!   的开关——弹层家族共性，见 popup.rs 模块坑注）；关闭即移除无淡出
+//!   （egui 数据态）
 //! - 定位：上方居中于锚件（放不下显式翻下方）/ 下方居中（放不上翻
 //!   上方）——`align_alternatives` 显式对侧切片，勿留 None（None 默认
 //!   回退 15 档全参与，越出上下两档定义）；锚点是 widget 矩形非指针
