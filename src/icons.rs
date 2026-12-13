@@ -13,7 +13,7 @@
 //! cmap + 轮廓几何实测在案），同口径注。
 //! 迭代㊵增 `SCROLL_ARROW_UP`(EDDB) / `SCROLL_ARROW_DOWN`(EDDC)（与
 //! PIPS_CHEVRON 两枚同码位双名——官方 ScrollBar 模板同源码位，消费位
-//! 命名消歧）+ `SCROLL_ARROW_LEFT`(EDDA) / `SCROLL_ARROW_RIGHT`(EDD9)
+//! 命名消歧）+ `SCROLL_ARROW_LEFT`(EDD9) / `SCROLL_ARROW_RIGHT`(EDDA)
 //! 两枚新表外条目——官方 ScrollBar 模板 Glyph 直译、learn 表未载
 //! （segmdl2 cmap + 轮廓几何实测锚定通道，EDDB/EDDC 先例），同口径注。
 //! 迭代㊶增 `SCROLL_UP_DOWN`(EC8F)——官方 NumberBox 模板 Glyph 直译、learn
@@ -146,14 +146,17 @@ pub mod icon {
     /// EDDC 直译——与 `PIPS_CHEVRON_DOWN` 同码位双名，口径同上）
     pub const SCROLL_ARROW_DOWN: char = '\u{EDDC}';
     /// 滚动条左箭头（消费位：横向条 Decrease 端钮；HorizontalDecrementTemplate
-    /// EDDA 直译——MDL2 8px 小 chevron 族对称位，learn 表未载（E700–E9FF
+    /// EDD9 直译——MDL2 8px 小 chevron 族对称位，learn 表未载（E700–E9FF
     /// 声明段外同 EDDB/EDDC），segmdl2 cmap + 轮廓几何实测锚定通道
-    /// （EDDB/EDDC 先例——尖朝左语义与模板 Decrease 语义互证），fonts.md
-    /// 口径注随 icons.rs 模块 doc）
-    pub const SCROLL_ARROW_LEFT: char = '\u{EDDA}';
+    /// （EDDB/EDDC 先例；字体轮廓实测尖朝左）；出处
+    /// `ScrollBar_themeresources.xaml` L301，TabView 左滚动钮同码位
+    /// （`TabView.xaml` L159）；fonts.md 口径注随 icons.rs 模块 doc）
+    pub const SCROLL_ARROW_LEFT: char = '\u{EDD9}';
     /// 滚动条右箭头（消费位：横向条 Increase 端钮；HorizontalIncrementTemplate
-    /// EDD9 直译——族对称位 EDDA 对偶，实测通道同上）
-    pub const SCROLL_ARROW_RIGHT: char = '\u{EDD9}';
+    /// EDDA 直译——族对称位 EDD9 对偶，实测通道同上；字体轮廓实测尖朝右；
+    /// 出处 `ScrollBar_themeresources.xaml` L258，TabView 右滚动钮同码位
+    /// （`TabView.xaml` L165））
+    pub const SCROLL_ARROW_RIGHT: char = '\u{EDDA}';
     /// 上下双箭头（消费位：NumberBox Compact 档框右缘弹层指示符；官方 NumberBox
     /// 模板 PopupIndicator Glyph EC8F 直译，Segoe Fluent Icons 名 ScrollUpDown
     /// ——learn 字形表实条目；码位超 E700–E9FF 声明段，segmdl2 cmap + 轮廓

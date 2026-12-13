@@ -74,7 +74,7 @@ let p = palette(ctx.theme());
 | `label_caption` ~ `label_display` | 字阶九档薄函数族：官方 Typography ramp 全档（Caption 12 / Body 14 / Body Strong / Body Large 18 / Body Large Strong / Subtitle 20 / Title 28 / Title Large 40 / Display 68），Semibold 档 ui-bold 映射、色不预设 |
 | `toggle_switch` / `toggle_switch_labeled` | 开关：纯开关件（40×30 独立命中，卡片/行内装配）与整行带 label 两形态、40×20 胶囊轨道 + 圆 knob 双态、On accent 底 + 位移动画（Fluent 规格） |
 | `settings_expander`（+ `settings_expander_item`） | 设置卡展开器：header 行 + 可展开子项区、平移+裁切展开动画、子项档卡（WCT SettingsExpander 规范） |
-| `tab_view`（+ `TabItem` / `TabWidthMode`） | 标签视图：tab 条区（图标+标题+关闭钮、可选 Add 钮）+ 内容区一体、选中底翼片形状、Equal/SizeToContent 两宽度档（WinUI TabView 规范） |
+| `tab_view`（+ `TabItem` / `TabWidthMode`） | 标签视图：tab 条区（图标+标题+关闭钮、可选 Add 钮）+ 内容区一体、选中底翼片形状、Equal/SizeToContent 两宽度档；页签放不下时两端滚动钮 + 横向滚动（WinUI TabView 规范） |
 | `segmented`（+ `Segmented` builder / `SegmentedItem` / `SegmentedStyle`） | 分段控件：2-5 项互斥单选全可见钮组（选中态 `Option<usize>` 调用方持、None=官方初始无选态）、Default 档（底块+描边+accent pill 伸缩三层选中指示、hover 三档 margin、167ms 伸缩+83ms 淡变+按下 0.96、恒等宽两布局）与 Button 档（filled accent 按钮组、uniform padding 11）两样式、方向键移焦不选中（官方 SingleSelectionFollowsFocus 语义）、滑动指示 opt-in（Toolkit Segmented 规范；滑动档 qfw 形态 opt-in） |
 | `pivot`（+ `PivotItem`） | 页顶分区切换容器（WinUI Pivot 规范；**官方 Win11 指南层不推荐**——选型指引见组件页坑注）：标题头（48px 行高/24px 大字/前景灰化四阶 + 2px accent 下划线横贯项全宽瞬切）+ 内容面板（12px 侧距、FlyIn 滑入 767ms 单页方案）、恒有选中（初始第 0 项）、键盘标题区方向键直接换选 + Home/End、Ctrl+PageUp/Down 换页（与 segmented 的「方向键移焦不选中」语义相反，各随正源） |
 | `pips_pager` / `PipsPager` | 分页圆点指示器（选中页大圆点 + 溢出居中滚动 + 三档显隐导航钮；无限模式） |
@@ -95,6 +95,20 @@ let p = palette(ctx.theme());
 
 ## 破坏性变更申报
 
+- **v0.x 破坏性（迭代㊻）**：`icon::SCROLL_ARROW_LEFT` 值 EDDA→EDD9、
+  `icon::SCROLL_ARROW_RIGHT` 值 EDD9→EDDA（与官方 ScrollBar / TabView
+  两套模板对齐——此前两个常量的码位与官方对调，横向滚动条展开态的
+  左右箭头方向相反）。名字不变、无签名变化；直接引用这两个常量的调用
+  方画出的箭头方向会反过来（变对）。同批另有两处：`tab_view` 之后的
+  控件与 `tab_view` 内容闭包里的控件自动 id 后移一格（条区两条路径的
+  自动 id 对齐——滚动路径多一个载体子界面，直排路径推进一格补齐），
+  排在 `tab_view` 之后或在它的内容闭包里、靠自动 id 把状态存进 egui
+  内存的控件升级后会重置一次（egui 自带的勾选框、数值拖拽框、按钮都
+  算），显式给 id 的不受影响；
+  关页签时指针还在条区内，页签宽度等指针离开才重算（放得下、放不下
+  都一样；旧版放得下时当帧变宽）——官方 TabView 行为。申报同时见
+  docs/dev/components/tab-view.md、docs/dev/foundations/scroll-viewer.md
+  （仓库无 CHANGELOG 文件，申报落本行——库惯例）
 - **v0.x 破坏性（迭代㊶）**：`NumberBoxSpinButtonPlacement` 枚举新增
   `Compact` 成员（NumberBox 步进钮第三档——聚焦时弹出双钮，官方
   SpinButtonPlacementMode 直译）；无删除、无改名、无签名变化，新值经既有

@@ -500,12 +500,14 @@ fn b2_palette_five_slots_ten_values() {
 }
 
 /// B3 icons 4 码位（icons.rs——T2 落地前「常量不存在级」红：E0425）。
+/// 横向两枚码位迭代㊻ 勘正：官方 ScrollBar 模板 Decrease = EDD9（L301）、
+/// Increase = EDDA（L258），TabView 左 / 右滚动钮同码位。
 #[test]
 fn b3_scroll_arrow_four_codepoints() {
     assert_eq!(egui_fluent2::icon::SCROLL_ARROW_UP as u32, 0xEDDB);
     assert_eq!(egui_fluent2::icon::SCROLL_ARROW_DOWN as u32, 0xEDDC);
-    assert_eq!(egui_fluent2::icon::SCROLL_ARROW_LEFT as u32, 0xEDDA);
-    assert_eq!(egui_fluent2::icon::SCROLL_ARROW_RIGHT as u32, 0xEDD9);
+    assert_eq!(egui_fluent2::icon::SCROLL_ARROW_LEFT as u32, 0xEDD9);
+    assert_eq!(egui_fluent2::icon::SCROLL_ARROW_RIGHT as u32, 0xEDDA);
 }
 
 // ---------------------------------------------------------------------------
@@ -2158,8 +2160,8 @@ fn snapshot_sv_dark_v_drag() {
 }
 
 /// S5 `sv-dark-h-expanded`（40 §二表逐字）：横向载体（宽内容）入带悬停
-/// settled 直拍。覆盖面：横向几何 / EDDA/EDD9 朝向 / 下缘条带（读图 R3
-/// 横向朝向 / R4）。
+/// settled 直拍。覆盖面：横向几何 / EDD9（左）/ EDDA（右）朝向 / 下缘
+/// 条带（读图 R3 横向朝向 / R4）。
 /// 载体申报：表行未指定内容尺寸——取 900×300（宽 900 > 视口 344 溢出
 /// → max_offset_x 556；高 300 < 视口高 464 纵向零溢出零条——横向单轴
 /// 形态纯净）。
@@ -2185,7 +2187,7 @@ fn snapshot_sv_dark_h_expanded() {
         );
         assert!(
             harrow_area_max_alpha(&img, r) > 0,
-            "settled 判据：左箭头判别区非透明（EDDA 位在——A7 镜像）"
+            "settled 判据：左箭头判别区非透明（EDD9 位在——A7 镜像）"
         );
     }
     harness.snapshot("sv-dark-h-expanded");

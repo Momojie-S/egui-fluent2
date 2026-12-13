@@ -4,7 +4,7 @@
 //! 断言十条（40-acceptance #1/#2/#3/#4/#5/#6/#7/#8/#15 + palette #9 经
 //! tests/palette.rs）+ 规格值断言（二十三常量值前置块照 50-plan == 40
 //! 同源逐字）+ 快照矩阵 9 张（dark×6 + light×3，#10）。迭代㊻ 追加：溢出滚动
-//! 断言 36 条（前缀 `tso_`，其中读字形色的六条带 `tso_glyph_` 前缀）+ 快照 8 张
+//! 断言 38 条（前缀 `tso_`，其中读字形色的六条带 `tso_glyph_` 前缀）+ 快照 8 张
 //! （`tab-view-overflow-*`）；关页签、加页签相关的断言由测试自己换页签集。
 //!
 //! 确定性来源与 setting_expander.rs 相同（内置字体 / allow_missing_glyphs /
@@ -1515,7 +1515,8 @@ fn tso_repaint_delay<S>(h: &egui_kittest::Harness<'static, S>) -> Duration {
 }
 
 /// N1 单次步进 50（载体 A）：点右钮三次「标签0」左缘依次 16 / −34 / −84；再点
-/// 左钮一次回到 −34
+/// 左钮一次回到 −34。第二段：按下与松开落在同一帧的点击也走一步——「标签0」左缘
+/// 16（真窗口里一帧长于一次点击时，egui 把两帧之间到达的事件并在同一帧处理）
 #[test]
 fn tso_step_fifty() {
     let mut harness = tso_build_a(None);
@@ -1536,6 +1537,25 @@ fn tso_step_fifty() {
         tso_tab_left(&harness, "标签0"),
         -34.0,
         "N1：再点左钮一次后「标签0」左缘"
+    );
+
+    // 第二段（整体级评审探针转写）：按下与松开落在同一帧的点击也要步进一次。真窗口
+    // 的一帧长于点击时长时（卡顿、低帧率、远程桌面），egui 把两帧之间到达的事件并在
+    // 下一帧一起处理。`h.event()` 是排队、每个事件各出一帧，凑不成同帧；按下与松开
+    // 两个事件直接塞进下一帧的原始输入（X5 同法）
+    let mut harness = tso_build_a(None);
+    harness.run();
+    let pos = tso_inc_rect(&harness, true).center();
+    harness
+        .input_mut()
+        .events
+        .extend([tso_button(pos, true), tso_button(pos, false)]);
+    harness.step();
+    harness.run();
+    assert_eq!(
+        tso_tab_left(&harness, "标签0"),
+        16.0,
+        "N1 第二段：按下与松开落在同一帧的点击后「标签0」左缘"
     );
 }
 
@@ -1792,7 +1812,9 @@ fn tso_repeat_rhythm() {
 
 /// N8 按住期间靠重画预约续帧（载体 G、步长 5 毫秒）：到下一次重复前逐帧预约，
 /// 到点帧立即重画，松开并收敛后回到零请求。第三段（载体 C、步长 5 毫秒）：按住
-/// 右钮按到头之后不再预约——钮转禁用，按住状态随之取消
+/// 右钮按到头之后不再预约——钮转禁用，按住状态随之取消。第四段（载体 P、步长 5
+/// 毫秒）：钮到头转禁用后、在点击窗口内加一项让它重新启用——重新起头的那一帧请求
+/// 立即重画（这一帧没有别的重画来源）
 #[test]
 fn tso_hold_repaint_scheduling() {
     let ms50 = Duration::from_millis(50);
@@ -1867,6 +1889,54 @@ fn tso_hold_repaint_scheduling() {
         tso_tab(&harness, "标签3"),
         at_end,
         "N8：末项贴右端后第 40 帧「标签3」矩形"
+    );
+
+    // 第四段（载体 P：窗 300×120、按内容定宽、短标题 A–F 六项、选中倒数第二项 E、无
+    // 回调、步长 5 毫秒）：按住右钮按到头（钮转禁用），在 egui 的 0.8 秒点击窗口内由
+    // 程序加一项（没有输入事件）——钮重新启用、按住重新起头。到头后选中项 E 加宽 5 仍
+    // 完整落在视区里：滚入请求发了，滚动区看到目标已在视区内就不滚、也不请求重画；
+    // 这一帧也没有输入事件——让下一帧立即到来的是按下沿那一句请求立即重画（没有它，
+    // 下一帧改由按住期间的预约调度，要等 50 毫秒）。判到头：重画预约连续两帧「没有
+    // 预约」（钮转禁用、按住判定断开、不再预约）
+    let mut harness = tso_build(
+        vec2(300.0, 120.0),
+        Theme::Dark,
+        TabWidthMode::SizeToContent,
+        tso_short_tabs(6),
+        4,
+        false,
+        false,
+        Some(TSO_STEP_DT),
+    );
+    harness.run();
+    let pos = tso_inc_rect(&harness, false).center();
+    harness.hover_at(pos);
+    harness.step();
+    tso_press_at(&mut harness, pos); // 第 0 帧
+    let mut reached = false;
+    let mut idle = 0;
+    for _ in 0..200 {
+        harness.step();
+        if tso_repaint_delay(&harness) == Duration::MAX {
+            idle += 1;
+            if idle == 2 {
+                reached = true;
+                break;
+            }
+        } else {
+            idle = 0;
+        }
+    }
+    assert!(
+        reached,
+        "N8：载体 P 按住右钮，200 帧内应按到头（钮转禁用后连续两帧没有重画预约）"
+    );
+    harness.state_mut().tabs.push(TabItem::new("G"));
+    harness.step();
+    assert_eq!(
+        tso_repaint_delay(&harness),
+        Duration::ZERO,
+        "N8 第四段：钮到头后加一项、钮重新启用的那一帧的重画预约（按住重新起头，请求立即重画）"
     );
 }
 

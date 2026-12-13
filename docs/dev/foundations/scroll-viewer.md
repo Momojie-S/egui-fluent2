@@ -134,7 +134,7 @@ a11y：条带单节点 `Role::ScrollBar`（官方 ScrollBarAutomationPeer 单
 透明度时长复用 `ANIM_FADE_SECS`（0.083 同值）。
 
 图标码位（icons::icon）：`SCROLL_ARROW_UP`（EDDB）/ `SCROLL_ARROW_DOWN`
-（EDDC）/ `SCROLL_ARROW_LEFT`（EDDA）/ `SCROLL_ARROW_RIGHT`（EDD9）。
+（EDDC）/ `SCROLL_ARROW_LEFT`（EDD9）/ `SCROLL_ARROW_RIGHT`（EDDA）。
 
 ## 坑注
 
