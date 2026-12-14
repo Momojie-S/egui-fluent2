@@ -4,11 +4,18 @@
 //! （案 B 点击分流，焦点恒留框内）+ disabled 不可编辑；快照矩阵 12 张
 //! （dark×8 + light×4，40-acceptance #5）。
 //!
+//! 迭代㊼ 按钮显示门槛（.temp/changes/2026-12-13-text-edit-affix/，断言在
+//! 文末「按钮显示门槛」一节）：清除钮 / 密码显隐钮 / 搜索清除钮的宽度门槛
+//! （框宽严格大于 5 倍字号才显示）+ 密码显隐钮的内容条件（本次聚焦期间由
+//! 输入造成的从空变非空才出钮）。密码段依赖钮在档的摆拍改走键入路径。
+//!
 //! 确定性来源与 check_box.rs 相同（内置字体 / allow_missing_glyphs /
 //! with_context_setup / 钉死 pixels_per_point 与主题），另加
 //! `text_cursor.blink = false`：光标闪烁相位不进快照。
 mod common;
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::sync::{Mutex, PoisonError};
 
 use egui::accesskit::Role;
@@ -361,10 +368,13 @@ fn snapshot_light_disabled_typed() {
 // PasswordLineEdit（迭代㉕——text_edit 家族成员，测试落点同家族文件）
 //
 // 规格真源：.temp/changes/2026-11-19-badge-hyperlink-password/
-// 20-hyperlink-password.md。断言面：REVEAL E052、显隐钮 34 宽几何（右
-// inset 0 / 上下 4）、label「显示密码」、可见性谓词 PW-6（enabled 且聚焦
-// ——空文本聚焦也有钮）、按住显/释放隐 + 释放写回契约（PW-1：预置 true
-// 释放后 == false）、gate 未聚焦首点不误触。
+// 20-hyperlink-password.md；显隐钮可见性自迭代㊼ 起收口官方（规格
+// .temp/changes/2026-12-13-text-edit-affix/10-ui.md §3.4–§3.5）。断言面：
+// REVEAL E052、显隐钮 34 宽几何（右 inset 0 / 上下 4）、label「显示密码」、
+// 可见性谓词（可编辑 + 本次聚焦期间由输入造成的从空变非空 + 聚焦 + 框宽
+// 大于 5 倍字号——空文本聚焦无钮，预填后聚焦也无钮）、按住显/释放隐 +
+// 释放写回契约（PW-1：预置 true 释放后 == false）、gate 未聚焦首点不误触。
+// 依赖钮在档的摆拍一律从空框起步、键入内容后再操作（预填后聚焦拍不到钮）。
 // ===========================================================================
 
 /// password 持态：文本 + 显隐钮持久档（调用方持权威态——PW-1）。
@@ -420,10 +430,16 @@ fn reveal_icon_code_matches_official() {
 
 #[test]
 fn reveal_button_geometry_34_wide_at_right_edge() {
-    let mut harness = pw_harness(pw_state("密码123", false));
-    harness.get_by_role(Role::PasswordInput).click(); // 聚焦（PW-6：有钮）
+    // 摆拍走键入路径（内容条件收口后预填聚焦不出钮）；几何断言的值不动
+    let mut harness = pw_harness(pw_state("", false));
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦
     harness.run();
     harness.run(); // 收敛可见性
+    harness
+        .get_by_role(Role::PasswordInput)
+        .type_text("密码123");
+    harness.run();
+    harness.run(); // 键入帧的下一帧起钮在档
     let node = harness.get_by_label("显示密码");
     let frame = harness.get_by_role(Role::PasswordInput).rect();
     let zone = node.rect();
@@ -453,7 +469,8 @@ fn pw_role(reveal_visible: bool) -> Role {
 
 #[test]
 fn reveal_button_visibility_predicate() {
-    // PW-6：enabled 且聚焦，与文本内容无关
+    // 显隐钮可见性（迭代㊼ 收口官方）：未聚焦无钮 / 空框聚焦无钮 / 键入后
+    // 有钮 / 失焦消失——本次聚焦期间由输入造成的从空变非空才出钮
     let mut harness = pw_harness(pw_state("", false));
     harness.run();
     assert!(
@@ -464,8 +481,15 @@ fn reveal_button_visibility_predicate() {
     harness.run();
     harness.run();
     assert!(
+        harness.query_by_label("显示密码").is_none(),
+        "空文本聚焦无钮（内容条件——键入才出钮）"
+    );
+    harness.get_by_role(Role::PasswordInput).type_text("a");
+    harness.run();
+    harness.run();
+    assert!(
         harness.query_by_label("显示密码").is_some(),
-        "空文本聚焦仍有钮（PW-6 与内容无关——清除钮谓词不套用）"
+        "键入后有钮（从空变非空由输入造成）"
     );
     // 失焦 → 钮消失
     harness.hover_at(egui::pos2(160.0, 88.0));
@@ -475,15 +499,19 @@ fn reveal_button_visibility_predicate() {
     harness.run();
     assert!(
         harness.query_by_label("显示密码").is_none(),
-        "失焦后钮消失（谓词=聚焦）"
+        "失焦后钮消失（谓词含聚焦）"
     );
 }
 
 #[test]
 fn hold_reveals_release_rewrites_false() {
     // PW-1 释放写回契约（🔁 定稿）：预置 true 持久档，按住释放后 == false
-    let mut harness = pw_harness(pw_state("密码123", true));
+    // （摆拍走键入路径：空框聚焦 → 键入「密码123」，显隐钮才在档）
+    let mut harness = pw_harness(pw_state("", true));
     harness.get_by_role(pw_role(true)).click(); // 聚焦（明文档 → TextInput）
+    harness.run();
+    harness.run();
+    harness.get_by_role(pw_role(true)).type_text("密码123");
     harness.run();
     harness.run();
     assert!(
@@ -511,17 +539,24 @@ fn hold_reveals_release_rewrites_false() {
 #[test]
 fn plain_text_and_masked_frames_differ() {
     // 按住显明文的层1锚：同文本掩码帧 vs 按住帧像素差分（掩码=圆点、
-    // 明文=字形——文本区像素必有差异）
+    // 明文=字形——文本区像素必有差异）。摆拍走键入路径（内容条件收口后
+    // 预填聚焦不出钮，按住无从谈起）
     let masked = {
-        let mut h = pw_harness(pw_state("密码123", false));
+        let mut h = pw_harness(pw_state("", false));
         h.get_by_role(Role::PasswordInput).click();
+        h.run();
+        h.run();
+        h.get_by_role(Role::PasswordInput).type_text("密码123");
         h.run();
         h.run();
         let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
         h.render().unwrap()
     };
-    let mut held = pw_harness(pw_state("密码123", false));
+    let mut held = pw_harness(pw_state("", false));
     held.get_by_role(Role::PasswordInput).click();
+    held.run();
+    held.run();
+    held.get_by_role(Role::PasswordInput).type_text("密码123");
     held.run();
     held.run();
     let zone = reveal_zone_center(held.get_by_role(Role::PasswordInput).rect());
@@ -529,6 +564,10 @@ fn plain_text_and_masked_frames_differ() {
     held.drag_at(zone);
     held.run();
     held.run();
+    assert!(
+        held.query_by_role(Role::TextInput).is_some(),
+        "按住帧显明文（防空转前提——钮不在则按住无效，角色不翻）"
+    );
     let img_held = {
         let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
         held.render().unwrap()
@@ -554,7 +593,17 @@ fn plain_text_and_masked_frames_differ() {
 #[test]
 fn unfocused_first_click_in_zone_keeps_state() {
     // gate 锁存：未聚焦首点按钮区不误触发写回（持久档 true 不被复位）
-    let mut harness = pw_harness(pw_state("密码123", true));
+    // 摆拍走键入路径：持久明文档（初值取 true 保判别力——false 的话「不写回」
+    // 成了恒等操作）+ 空框聚焦 + 键入「密码123」→ Enter 失焦 → 钮区首点
+    let mut harness = pw_harness(pw_state("", true));
+    harness.get_by_role(pw_role(true)).click(); // 聚焦（明文档 → TextInput）
+    harness.run();
+    harness.run();
+    harness.get_by_role(pw_role(true)).type_text("密码123");
+    harness.run();
+    harness.run();
+    harness.key_press(egui::Key::Enter); // 单行框回车失焦
+    harness.run();
     harness.run(); // settle：未聚焦
     assert!(
         harness.query_by_label("显示密码").is_none(),
@@ -592,9 +641,14 @@ fn slide_out_mid_hold_re_masks_persistent_false() {
     // 滑出分支·场景 A（persistent=false，r1 申报 7 联动建议）：按住期间
     // 指针移出钮区 → 次帧按住临档失效复掩码（role 翻回掩码档）。本场景
     // 专属可观察面 = 复掩码（persistent=false 下写回 false 是恒等操作，
-    // 「不被 clobber」守护归场景 B——r2-N1 两场景口径）
-    let mut harness = pw_harness(pw_state("密码123", false));
+    // 「不被 clobber」守护归场景 B——r2-N1 两场景口径）。摆拍走键入路径
+    let mut harness = pw_harness(pw_state("", false));
     harness.get_by_role(Role::PasswordInput).click(); // 聚焦（掩码档）
+    harness.run();
+    harness.run();
+    harness
+        .get_by_role(Role::PasswordInput)
+        .type_text("密码123");
     harness.run();
     harness.run();
     let zone = reveal_zone_center(harness.get_by_role(Role::PasswordInput).rect());
@@ -629,9 +683,13 @@ fn slide_out_mid_hold_persistent_true_not_clobbered() {
     // 按住中滑出 + 钮区外释放 → reveal_visible 仍为 true 不被 clobber
     // ——这才是「持久档不动」的真验证（官方 capture-to-release 会在滑出
     // 松手时写 false；本场景 A 的恒等写不可判别）。persistent=true 时
-    // 显隐恒明文、无复掩码可言（两可观察面互斥于同一初值——r2-N1）
-    let mut harness = pw_harness(pw_state("密码123", true));
+    // 显隐恒明文、无复掩码可言（两可观察面互斥于同一初值——r2-N1）。
+    // 摆拍走键入路径
+    let mut harness = pw_harness(pw_state("", true));
     harness.get_by_role(pw_role(true)).click(); // 聚焦（明文档 → TextInput）
+    harness.run();
+    harness.run();
+    harness.get_by_role(pw_role(true)).type_text("密码123");
     harness.run();
     harness.run();
     let zone = reveal_zone_center(harness.get_by_role(pw_role(true)).rect());
@@ -652,8 +710,9 @@ fn slide_out_mid_hold_persistent_true_not_clobbered() {
     );
 }
 
-// ---- password 快照（dark 三档：掩码/明文/按住——聚焦态摆拍 PW-6；
-// E052 内置字体链外字形恒替换形，判位置/命中区不判字形）----
+// ---- password 快照（dark 三档：掩码/明文/按住——聚焦态摆拍，钮在档，摆拍
+// 由 pw_focused 统一给出；E052 内置字体链外字形恒替换形，判位置/命中区
+// 不判字形）----
 
 fn pw_snap_harness(state: PwState) -> egui_kittest::Harness<'static, PwState> {
     egui_kittest::Harness::builder()
@@ -1212,4 +1271,615 @@ fn snapshot_search_dark_search_hover() {
         harness.run();
         harness.snapshot("search-dark-search-hover");
     }
+}
+
+// ===========================================================================
+// 按钮显示门槛（迭代㊼——text_edit 官方差距收口，测试落点同家族文件）
+//
+// 规格真源：.temp/changes/2026-12-13-text-edit-affix/10-ui.md §3.3–§3.5、§1.4。
+// 断言的值与关键断言行逐字取自 50-plan §3 值前置块（AGENTS §4.4「值前置，
+// 写法后置」——夹具函数体与驱动序列是实现期现写的）。阈值 64 / 70 / 71 写
+// 字面，不引用实现常量：否则系数或比较的变异会被断言带着跑而逃逸。
+//
+// 两条门槛：
+// - 宽度位：框宽严格大于 5 倍字号才显示按钮（默认字号 14 → 阈值 70；恰等
+//   阈值判为没有空间）。单行清除钮 / 密码显隐钮 / 搜索清除钮三件共用；
+//   搜索钮恒显不受影响
+// - 内容位（仅密码显隐钮）：本次聚焦期间发生过**由输入造成的**「从空变为
+//   非空」且现在非空。空框聚焦无钮、预填后聚焦无钮、聚焦后在非空内容上
+//   续键无钮、失焦后重新聚焦无钮；聚焦期间调用方在两帧之间改写文本不算
+//   输入——含改写与键入同帧，空判读的是调用开始时的文本
+//
+// 条目分组（40-acceptance §一；每组抓什么）：
+// - W1 / W3 / W5 + C1–C4 + 上文 reveal_button_visibility_predicate：门槛没做
+//   时红——宽度位没接进三个谓词、内容位没做
+// - W2 / W4 / W6：防修过头锚——框宽 71 时钮在档；比较写成大于等于、系数
+//   抄错、宽度位恒假都会让它们红
+// - C5：顺序锚——同一帧里既获得焦点又有输入时先清零后置位；两个写点顺序
+//   颠倒时红
+// - 快照 3 张：预填聚焦（无钮）/ 密码 64 宽键入后（无钮）/ 单行 64 宽聚焦
+//   有字（无清除钮）
+//
+// 夹具前提（40-acceptance §0）：
+// - 三个宽度夹具都**不关无名检查**。单行走「`text_edit_with_hint` + 固定宽
+//   窄子界面」：框宽随可用宽收缩、等于子界面宽（设计期探针实测子界面宽
+//   62–80 时逐个相等）。不走 `text_edit_with_width`——那个入口没有占位
+//   文本参数，节点恒无名，预置文本也无名，会撞 kittest 的无名控件检查。
+//   密码与搜索走宽度变体、带占位文本
+// - 边界宽度只用整数：egui 把文本框宽度取整到整像素，小数边界在集成层
+//   测不出（69.99 / 70.01 只出现在模块内单测的纯函数里）
+// - 驱动协议（现役家族手法）：聚焦 / 键入 / 失焦 / 调用方帧间改写之后
+//   `run()` 两次；同帧摆拍与中键粘贴只 `run()` 一次——带输入事件的帧里
+//   egui 请求零延迟重绘，每次请求产出两帧收尾，`run()` 到重绘延迟非零才
+//   停；钮在事件帧的下一帧挂节点，一次 `run()` 已越过它
+// - 「查无节点」一律 `query_by_label(..).is_none()`——`get_by_label` 查无
+//   即 panic，是假红
+// - 断言只在 `run()` 收敛后读节点：`step()` 取走队列里全部事件、逐事件各跑
+//   一帧，`key_press` 一次入队按下与抬起两个事件
+// ===========================================================================
+
+// 宽度（只用整数——egui 把文本框宽度取整到整像素，小数边界在集成层测不出）
+const GATE_OFFICIAL_MIN: f32 = 64.0; // 官方 TextControlThemeMinWidth（generic.xaml:97）
+const GATE_THRESHOLD: f32 = 70.0; // 5 × 14 的派生值——写字面，不引用实现常量
+const GATE_ABOVE: f32 = 71.0;
+const LABEL_CLEAR: &str = "清除";
+const LABEL_REVEAL: &str = "显示密码";
+const LABEL_SEARCH: &str = "搜索";
+
+/// 返回 rect 宽的捕获 Cell（闭包不可变捕获——tests/text_edit_width.rs
+/// `RectCell` 同型手法；这里只捕宽）
+type WidthCell = Rc<Cell<f32>>;
+
+/// 单行宽度夹具：`text_edit_with_hint` 放进宽 `width`、高 32 的子界面，框宽
+/// 随可用宽收缩、等于子界面宽。无名检查保持开启（占位文本入口的节点有名）
+fn te_narrow_harness(
+    text: &str,
+    width: f32,
+) -> (egui_kittest::Harness<'static, String>, WidthCell) {
+    let rect_w: WidthCell = Rc::new(Cell::new(0.0));
+    let sink = rect_w.clone();
+    let harness = egui_kittest::Harness::builder()
+        .with_size(egui::vec2(320.0, 96.0))
+        .allow_missing_glyphs()
+        .with_context_setup(|ctx| {
+            egui_fluent2::install_styles(ctx);
+            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
+        })
+        .build_ui_state(
+            move |ui, text: &mut String| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(width, 32.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            let r = egui_fluent2::text_edit_with_hint(ui, text, "占位文本");
+                            sink.set(r.rect.width());
+                        },
+                    );
+                });
+            },
+            String::from(text),
+        );
+    (harness, rect_w)
+}
+
+/// 密码宽度夹具：`password_edit_with_width`，带占位文本（无名检查保持开启）
+fn pw_width_harness(
+    state: PwState,
+    width: f32,
+) -> (egui_kittest::Harness<'static, PwState>, WidthCell) {
+    let rect_w: WidthCell = Rc::new(Cell::new(0.0));
+    let sink = rect_w.clone();
+    let harness = egui_kittest::Harness::builder()
+        .with_size(egui::vec2(320.0, 96.0))
+        .allow_missing_glyphs()
+        .with_context_setup(|ctx| {
+            egui_fluent2::install_styles(ctx);
+            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
+        })
+        .build_ui_state(
+            move |ui, st: &mut PwState| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let r = egui_fluent2::password_edit_with_width(
+                        ui,
+                        &mut st.text,
+                        "占位文本",
+                        &mut st.reveal_visible,
+                        width,
+                    );
+                    sink.set(r.rect.width());
+                });
+            },
+            state,
+        );
+    (harness, rect_w)
+}
+
+/// 搜索宽度夹具：`search_line_edit_with_width`，带占位文本「搜索…」
+fn search_width_harness(
+    text: &str,
+    width: f32,
+) -> (egui_kittest::Harness<'static, String>, WidthCell) {
+    let rect_w: WidthCell = Rc::new(Cell::new(0.0));
+    let sink = rect_w.clone();
+    let harness = egui_kittest::Harness::builder()
+        .with_size(egui::vec2(320.0, 96.0))
+        .allow_missing_glyphs()
+        .with_context_setup(|ctx| {
+            egui_fluent2::install_styles(ctx);
+            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
+        })
+        .build_ui_state(
+            move |ui, text: &mut String| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let r = egui_fluent2::search_line_edit_with_width(ui, text, "搜索…", width);
+                    sink.set(r.response.rect.width());
+                });
+            },
+            String::from(text),
+        );
+    (harness, rect_w)
+}
+
+/// 逐键 Backspace 删到空（上限 10 次——防呆；循环后断言确已为空，防夹具
+/// 假绿）。每次按键后 `run()` 两次：`key_press` 一次入队按下与抬起两个
+/// 事件，按下帧删字符，钮到下一帧才摘节点
+fn backspace_until_empty(harness: &mut egui_kittest::Harness<'static, PwState>) {
+    for _ in 0..10 {
+        if harness.state().text.is_empty() {
+            break;
+        }
+        harness.key_press(egui::Key::Backspace);
+        harness.run();
+        harness.run();
+    }
+    assert!(
+        harness.state().text.is_empty(),
+        "前提：Backspace 已删空（实测文本 {:?}）",
+        harness.state().text
+    );
+}
+
+// ---- W 组：宽度门槛（主红 W1 / W3 / W5 + 防修过头锚 W2 / W4 / W6）----
+
+#[test]
+fn width_gate_single_line_clear_button_hidden_at_64_and_70() {
+    // W1 单行清除钮窄框无钮（两段：64、70；窄子界面夹具，不关无名检查）
+    let (mut harness, rect_w) = te_narrow_harness("草稿", GATE_OFFICIAL_MIN);
+    harness.get_by_role(Role::TextInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    assert_eq!(
+        rect_w.get(),
+        GATE_OFFICIAL_MIN,
+        "前提：返回 rect 宽 == 64（子界面宽）"
+    );
+    assert!(
+        harness.query_by_label(LABEL_CLEAR).is_none(),
+        "框宽 64：聚焦且有字也无清除钮"
+    );
+
+    let (mut harness, rect_w) = te_narrow_harness("草稿", GATE_THRESHOLD);
+    harness.get_by_role(Role::TextInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    assert_eq!(
+        rect_w.get(),
+        GATE_THRESHOLD,
+        "前提：返回 rect 宽 == 70（子界面宽）"
+    );
+    assert!(
+        harness.query_by_label(LABEL_CLEAR).is_none(),
+        "框宽 70（恰等阈值）：无清除钮"
+    );
+}
+
+#[test]
+fn width_gate_single_line_clear_button_shown_at_71() {
+    // W2 单行清除钮宽框有钮（防修过头）
+    let (mut harness, rect_w) = te_narrow_harness("草稿", GATE_ABOVE);
+    harness.get_by_role(Role::TextInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    assert_eq!(
+        rect_w.get(),
+        GATE_ABOVE,
+        "前提：返回 rect 宽 == 71（子界面宽）"
+    );
+    assert!(
+        harness.query_by_label(LABEL_CLEAR).is_some(),
+        "框宽 71：有清除钮"
+    );
+}
+
+#[test]
+fn width_gate_password_reveal_button_hidden_at_64_and_70() {
+    // W3 密码显隐钮窄框无钮（两段：64、70；空框 → 聚焦 → 键入「a」；每段先
+    // 断言 rect 宽 == 传值）
+    let (mut harness, rect_w) = pw_width_harness(pw_state("", false), GATE_OFFICIAL_MIN);
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    harness.get_by_role(Role::PasswordInput).type_text("a");
+    harness.run();
+    harness.run();
+    assert_eq!(
+        rect_w.get(),
+        GATE_OFFICIAL_MIN,
+        "前提：返回 rect 宽 == 64（传值）"
+    );
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "框宽 64：键入后也无显隐钮"
+    );
+
+    let (mut harness, rect_w) = pw_width_harness(pw_state("", false), GATE_THRESHOLD);
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    harness.get_by_role(Role::PasswordInput).type_text("a");
+    harness.run();
+    harness.run();
+    assert_eq!(
+        rect_w.get(),
+        GATE_THRESHOLD,
+        "前提：返回 rect 宽 == 70（传值）"
+    );
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "框宽 70（恰等阈值）：键入后无显隐钮"
+    );
+}
+
+#[test]
+fn width_gate_password_reveal_button_shown_at_71() {
+    // W4 密码显隐钮宽框有钮（防修过头）
+    let (mut harness, rect_w) = pw_width_harness(pw_state("", false), GATE_ABOVE);
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    harness.get_by_role(Role::PasswordInput).type_text("a");
+    harness.run();
+    harness.run();
+    assert_eq!(rect_w.get(), GATE_ABOVE, "前提：返回 rect 宽 == 71（传值）");
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_some(),
+        "框宽 71：键入后有显隐钮"
+    );
+}
+
+#[test]
+fn width_gate_search_clear_button_hidden_at_70() {
+    // W5 搜索清除钮窄框无钮（搜索钮恒显，不受门槛影响）
+    let (mut harness, rect_w) = search_width_harness("关键词", GATE_THRESHOLD);
+    harness.get_by_role(Role::TextInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    assert_eq!(
+        rect_w.get(),
+        GATE_THRESHOLD,
+        "前提：返回 rect 宽 == 70（传值）"
+    );
+    assert!(
+        harness.query_by_label(LABEL_CLEAR).is_none(),
+        "框宽 70：无清除钮"
+    );
+    assert!(
+        harness.query_by_label(LABEL_SEARCH).is_some(),
+        "搜索钮恒显，不受门槛影响"
+    );
+}
+
+#[test]
+fn width_gate_search_clear_button_shown_at_71() {
+    // W6 搜索清除钮宽框有钮（防修过头）
+    let (mut harness, rect_w) = search_width_harness("关键词", GATE_ABOVE);
+    harness.get_by_role(Role::TextInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    assert_eq!(rect_w.get(), GATE_ABOVE, "前提：返回 rect 宽 == 71（传值）");
+    assert!(
+        harness.query_by_label(LABEL_CLEAR).is_some(),
+        "框宽 71：有清除钮"
+    );
+}
+
+// ---- C 组：显隐钮内容条件（主红 C1–C4 + 顺序锚 C5；场景照 10-ui §1.4
+//      状态表 S1–S11）----
+
+#[test]
+fn typed_content_reveal_button_appears_only_after_typing() {
+    // C1 键入才出钮（S1 → S2 → S3 → S4）
+    let mut harness = pw_harness(pw_state("", false));
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "S1 空框聚焦：无钮"
+    );
+    harness.get_by_role(Role::PasswordInput).type_text("a");
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_some(),
+        "S2 键入后：有钮"
+    );
+    backspace_until_empty(&mut harness);
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "S3 删空：无钮"
+    );
+    harness.get_by_role(Role::PasswordInput).type_text("b");
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_some(),
+        "S4 再键入：有钮"
+    );
+}
+
+#[test]
+fn prefilled_password_focus_keeps_reveal_button_hidden() {
+    // C2 预填聚焦不出钮（S6 → S7 → S8）
+    let mut harness = pw_harness(pw_state("密码123", false));
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦（预填）
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "S6 预填后聚焦：无钮"
+    );
+    harness.get_by_role(Role::PasswordInput).type_text("x");
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "S7 聚焦后续键：仍无钮"
+    );
+    backspace_until_empty(&mut harness);
+    assert!(harness.state().text.is_empty(), "前提：已删空");
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "删空：无钮（位已清零）"
+    );
+    harness.get_by_role(Role::PasswordInput).type_text("y");
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_some(),
+        "S8 删空再键入：有钮"
+    );
+}
+
+#[test]
+fn refocus_does_not_show_reveal_button() {
+    // C3 重新聚焦不出钮（S9）
+    let mut harness = pw_harness(pw_state("", false));
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    harness.get_by_role(Role::PasswordInput).type_text("a");
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_some(),
+        "前提：键入后有钮"
+    );
+    harness.key_press(egui::Key::Enter); // 单行框回车失焦
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "Enter 失焦：无钮"
+    );
+    harness.get_by_role(Role::PasswordInput).click(); // 重新聚焦
+    harness.run();
+    harness.run();
+    assert!(
+        harness.get_by_role(Role::PasswordInput).is_focused(),
+        "前提：已重新聚焦"
+    );
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "S9 重新聚焦：无钮"
+    );
+}
+
+#[test]
+fn caller_write_while_focused_does_not_show_reveal_button_including_same_frame() {
+    // C4 聚焦期间调用方改写不出钮（S11 / S7 / S4——置位只认输入事件；
+    //    调用方改写 = harness.state_mut().text = ..，探针同款手法
+    //    probe-gate.log:80）
+    let mut harness = pw_harness(pw_state("", false));
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "前提：空框聚焦无钮"
+    );
+    harness.state_mut().text = "自动填充".to_owned(); // 调用方在两帧之间改写
+    harness.run();
+    harness.run();
+    assert!(
+        !harness.state().text.is_empty(),
+        "前提：文本已被调用方改写为非空"
+    );
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "S11 聚焦期间调用方把空填成非空：无钮"
+    );
+    harness.get_by_role(Role::PasswordInput).type_text("x");
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "S7 在调用方填入的内容上续键：仍无钮"
+    );
+    // C4 两段同帧摆拍——state_mut().text = .. 之后紧跟 type_text，再一次
+    // run：两者落在同一帧。两段各自从「位为假」起步，各自独立判别「空判读
+    // 调用开始时的文本」（探针 probe-gate.log:110、:112）
+    harness.state_mut().text = String::new(); // 同帧清空：调用方清空，同帧有键入（起点文本非空、位假）
+    harness.get_by_role(Role::PasswordInput).type_text("y");
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_some(),
+        "同帧：调用方清空 + 键入 → 有钮（调用开始时为空）"
+    );
+    harness.state_mut().text = String::new(); // 出钮之后调用方清空
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "出钮之后调用方清空：无钮"
+    );
+    harness.state_mut().text = "同帧填入".to_owned(); // 同帧填入：调用方把空填成非空，同帧有键入（起点文本空、位假）
+    harness.get_by_role(Role::PasswordInput).type_text("x");
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "同帧：调用方填入 + 键入 → 无钮（调用开始时已非空）"
+    );
+    harness.state_mut().text = String::new(); // 收尾：回常规路径——调用方清空，隔帧再键入
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_none(),
+        "前提：调用方清空后无钮"
+    );
+    harness.get_by_role(Role::PasswordInput).type_text("y");
+    harness.run();
+    harness.run();
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_some(),
+        "S4 调用方清空后隔帧键入：有钮"
+    );
+}
+
+#[test]
+fn middle_paste_on_unfocused_empty_box_shows_reveal_button() {
+    // C5 未聚焦的空框上中键粘贴出钮（顺序锚；探针 probe-gate.log:102-103）
+    let mut harness = pw_harness(pw_state("", false));
+    let center = harness.get_by_role(Role::PasswordInput).rect().center(); // 另起一个未聚焦的空框夹具
+    harness.hover_at(center);
+    harness.event(egui::Event::MiddleClickPaste {
+        pos: center,
+        text: "粘贴".to_owned(),
+    });
+    harness.run();
+    assert!(
+        harness.get_by_role(Role::PasswordInput).is_focused(),
+        "前提：中键粘贴已授焦"
+    );
+    assert!(!harness.state().text.is_empty(), "前提：粘贴内容已写入");
+    assert_eq!(
+        harness.state().text,
+        "粘贴",
+        "前提：粘贴内容原样写入（事件未命中则文本仍空）"
+    );
+    assert!(
+        harness.query_by_label(LABEL_REVEAL).is_some(),
+        "同帧获得焦点并有输入：先清零后置位，有钮"
+    );
+}
+
+// ---- 快照：门槛两头的画面（40-acceptance §二「新增 3 张」）----
+
+/// 密码窄框快照夹具：现役 `pw_snap_harness` 的驱动面 + 宽度变体
+fn pw_snap_width_harness(state: PwState, width: f32) -> egui_kittest::Harness<'static, PwState> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(320.0, 96.0))
+        .with_theme(egui::Theme::Dark)
+        .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(|ctx| {
+            common::context_setup(ctx);
+            ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
+        })
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .build_ui_state(
+            move |ui, st: &mut PwState| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    egui_fluent2::password_edit_with_width(
+                        ui,
+                        &mut st.text,
+                        "占位文本",
+                        &mut st.reveal_visible,
+                        width,
+                    );
+                });
+            },
+            state,
+        )
+}
+
+/// 单行窄框快照夹具：`te_narrow_harness` 同款的窄子界面 + 现役 `build_snap`
+/// 的快照驱动面（`common::snapshot_opts` / `common::context_setup` / 光标
+/// 闪烁关）；无名检查保持开启
+fn te_narrow_snap_harness(text: &str, width: f32) -> egui_kittest::Harness<'static, String> {
+    egui_kittest::Harness::builder()
+        .with_size(egui::vec2(320.0, 96.0))
+        .with_theme(egui::Theme::Dark)
+        .allow_missing_glyphs()
+        .with_options(common::snapshot_opts().clone())
+        .with_context_setup(|ctx| {
+            common::context_setup(ctx);
+            ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
+        })
+        .build_ui_state(
+            move |ui, text: &mut String| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(width, 32.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            egui_fluent2::text_edit_with_hint(ui, text, "占位文本");
+                        },
+                    );
+                });
+            },
+            String::from(text),
+        )
+}
+
+#[test]
+fn snapshot_password_dark_prefilled_focus() {
+    // 预置「密码123」+ 点击聚焦 + 指针移出：右缘无钮、让位回到 10、聚焦下划线在
+    let mut harness = pw_snap_harness(pw_state("密码123", false));
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦（预填）
+    harness.hover_at(egui::pos2(160.0, 88.0)); // 指针移出（框外底部空白）
+    harness.run();
+    harness.run();
+    pw_snap(harness, "password-dark-prefilled-focus");
+}
+
+#[test]
+fn snapshot_password_dark_narrow_typed() {
+    // password_edit_with_width(.., 64.0)：空框 → 点击聚焦 → 键入「密码」→
+    // 指针移出——框宽 64、框完整、无钮
+    let mut harness = pw_snap_width_harness(pw_state("", false), GATE_OFFICIAL_MIN);
+    harness.get_by_role(Role::PasswordInput).click(); // 聚焦
+    harness.run();
+    harness.run();
+    harness.get_by_role(Role::PasswordInput).type_text("密码");
+    harness.run();
+    harness.run();
+    harness.hover_at(egui::pos2(160.0, 88.0)); // 指针移出（框外底部空白）
+    harness.run();
+    harness.run();
+    pw_snap(harness, "password-dark-narrow-typed");
+}
+
+#[test]
+fn snapshot_text_edit_dark_narrow_focus_typed() {
+    // 窄子界面夹具（宽 64 里的 text_edit_with_hint），预置「草稿」+ Tab 聚焦
+    // （现役 focused 手法）：框宽 64、无清除钮、文字不被挤压
+    let harness = te_narrow_snap_harness("草稿", GATE_OFFICIAL_MIN);
+    harness.key_press(egui::Key::Tab); // 聚焦唯一交互控件
+    snap(harness, "text-edit-dark-narrow-focus-typed");
 }
