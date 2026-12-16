@@ -51,8 +51,8 @@ let p = palette(ctx.theme());
 | `toggle_button` / `toggle_button_icon` / `toggle_button_icon_only` / `pill_button` / `pill_button_icon` / `pill_button_icon_only` | 双态开关钮六入口：形态是按钮、语义是开关——未选中域 = standard_button 色面（control_fill 底 + 1px 描边）、选中域 = filled_button 色面（accent 实底 + opacity 阶梯 + 无描边）、Space/Enter 切换（官方双键接受语义）、`Role::Button` + Toggled 双态通道；图标档 = 16 号图标与文字横排（间距 8、图标与文字逐状态同色）、纯图标档 38×32（tip 必填、兼无障碍名与 tooltip；混排档无障碍名 = 纯文字不含码位）；`pill_button` 系为胶囊变体（圆角=高/2、色面键盘无障碍全同表；**qfw 自有形态件——官方无对位控件，非官方形态收录**，图标 pill 为非官方形态上的扩展，选型指引见组件页坑注）（ToggleButton 官方规范） |
 | `check_box` / `check_box_two_state` / `check_box_three_state` | 复选框三入口：bool 两态 / 可空布尔两态循环 / 可空布尔三态循环（`None` = 不确定态：accent 实底 + 短横线，官方 IsChecked 可空直译；三态点击序 未选 → 选中 → 不确定态 → 未选；无障碍 Toggled 三值直通；「全选」父框用两态循环入口）、整行命中、键盘可切、矢量对勾（Fluent 状态档，WinUI CheckBox 规范） |
 | `radio_selected` / `radio_value` | 单选钮：bool 与枚举两入口，互斥语义（Fluent 状态档） |
-| `text_edit` / `text_edit_with_hint` / `text_edit_with_width` / `multiline_text_edit` / `multiline_text_edit_with_width` | 文本框：单行（32px 高、聚焦下划线、清除按钮）与多行（默认撑满可用宽、高度自适应+封顶滚动、高度动画、Enter 换行）两形态 + `_with_width` 宽度变体（主函数全参 + width 尾追，desired_width 单点覆盖）（Fluent 状态档） |
-| `password_edit` / `password_edit_with_width` | 密码框（text_edit 家族）：egui 原生圆点掩码 + 聚焦显隐钮（按住临时显明文、释放写回 `reveal_visible=false` 契约——调用方持权威态）、空文本聚焦也有钮（PasswordBox 直译）；`_with_width` 宽度变体同家族口径 |
+| `text_edit` / `text_edit_with_hint` / `text_edit_with_width` / `multiline_text_edit` / `multiline_text_edit_with_width` | 文本框：单行（32px 高、聚焦下划线、清除按钮——框宽大于 5 倍字号才显示）与多行（默认撑满可用宽、高度自适应+封顶滚动、高度动画、Enter 换行）两形态 + `_with_width` 宽度变体（主函数全参 + width 尾追，desired_width 单点覆盖）（Fluent 状态档） |
+| `password_edit` / `password_edit_with_width` | 密码框（text_edit 家族）：egui 原生圆点掩码 + 显隐钮（按住临时显明文、释放写回 `reveal_visible=false` 契约——调用方持权威态）、聚焦后键入内容才出钮、预填密码聚焦不出钮，框宽须大于 5 倍字号（PasswordBox 直译）；`_with_width` 宽度变体同家族口径 |
 | `search_line_edit` / `search_line_edit_with_width`（+ `SearchLineEditResponse`） | 搜索框（text_edit 家族，TextBox + QueryIcon 直译）：右缘双钮并列（清除居左现役全套 + 搜索钮恒显 34px）、点搜索钮提交（非空发 `search`、空文本发 `cleared` 且不清文本、同帧互斥）、回车不触发（调用方可自接 lost_focus+Enter 一行）；`_with_width` 宽度变体（width = 框总宽，双钮 zone 从右缘推导零耦合）；需要建议弹层用 `auto_suggest_box` |
 | `hyperlink_button` | 超链接钮：accent 文字恒下划线、hover/pressed 两级灰化（官方反直觉语义——灰化非禁用）、四态只换前景、`Role::Link`、url 打开归调用方消费 `clicked()`（HyperlinkButton 直译） |
 | `info_badge_dot` / `info_badge_value` / `info_badge_icon` / `info_badge_at`（+ `BadgeLevel` / `BadgeSpec` / `BadgePosition`） | 徽标族：圆点/数字/图标三形态五档色（attention=accent、informational 中性灰、success/caution/critical 语义盘色）、胶囊保形（宽<高拉正方）、六方位骑缝贴附（目标角/边半嵌、同容器直画）、零 a11y 节点（InfoBadge 直译） |
@@ -95,6 +95,17 @@ let p = palette(ctx.theme());
 
 ## 破坏性变更申报
 
+- **v0.x 破坏性（迭代㊼）**：`password_edit` 的显隐钮出现条件收口
+  到官方——聚焦后键入内容才出现；预填密码后聚焦不再出钮；聚焦后在已有
+  内容上继续键入也不出钮；聚焦期间由调用方填入内容（包括填入与键入同
+  帧）也不出钮；失焦后重新聚焦也不再出钮（除非清空重输）。这是官方差
+  距的收口，收口后这些场景与官方 PasswordBox 一致。同批单行文本框、搜
+  索框、自动建议框的清除钮与密码框显隐钮加了宽度门槛：框宽不大于 5 倍
+  字号（默认 70px）时不显示。签名不变。依赖「回填密码后能按住看明文」
+  的调用方升级后做不到——官方 PasswordBox 同样如此。相邻的已知差异（与
+  官方不一致，本版不收窄）：窗口切到后台再切回时，本库的钮不消失。申报
+  同时见 docs/dev/components/password-edit.md 与 text-edit.md 规格（仓库
+  无 CHANGELOG 文件，申报落本行——库惯例）
 - **v0.x 破坏性（迭代㊻）**：`icon::SCROLL_ARROW_LEFT` 值 EDDA→EDD9、
   `icon::SCROLL_ARROW_RIGHT` 值 EDD9→EDDA（与官方 ScrollBar / TabView
   两套模板对齐——此前两个常量的码位与官方对调，横向滚动条展开态的

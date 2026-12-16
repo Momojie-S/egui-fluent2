@@ -8,8 +8,8 @@ multiline_text_edit / multiline_text_edit_with_width
 
 - `text_edit` / `text_edit_with_hint`——**单行**：表单字段、行内
   编辑。占位文本在缓冲空时显示（hint 变体同主函数垂直居中对齐）；
-  聚焦出现底边 accent 下划线；输入非空且聚焦时右缘出现清除按钮。
-  Enter 丢焦点（egui 内建，提交判定用 `lost_focus()`）
+  聚焦出现底边 accent 下划线；输入非空、聚焦、且框宽大于 5 倍字号时
+  右缘出现清除按钮。Enter 丢焦点（egui 内建，提交判定用 `lost_focus()`）
 - `text_edit_with_width`——单行宽度变体：主函数全参 + `width` 尾追
   （家族变体函数直排惯例），语义 = 主函数 + `desired_width(width)`
   单点覆盖；`width` = egui `desired_width` 直传、无下限钳制
@@ -45,7 +45,10 @@ multiline_text_edit / multiline_text_edit_with_width
   TextFillColorSecondary）；hint 无 per-instance 通道（见坑注）
 - 选区底 `accent`、选中文字 `accent_fg`、光标 1px `accent`（全局槽位，
   style.md 槽位映射）
-- 清除按钮：出现条件=可编辑+聚焦+非空，可见时文本区右缘让位 40px；按钮区
+- 清除按钮：出现条件=可编辑+聚焦+非空+**框宽大于 5 倍字号**（官方
+  `CanInvokeDeleteButton` 与 `ArrangeOverride` 宽度位直译：框宽须**严格
+  大于**正文字号 × `BUTTON_MIN_WIDTH_EM`，默认字号 14 下即大于 70、等于
+  不算；宽度位读上一帧实测框宽，见坑注），可见时文本区右缘让位 40px；按钮区
   30px、字形 U+E894（Clear）字号 `CLEAR_BUTTON_GLYPH_SIZE`(12)、hover 底
   `hover_bg`、字形色 `text_secondary`；点击分流于 TextEdit 自身命中区
   （不建可点 widget，egui SurrenderFocusOn::Clicks 约束——见坑注）清空且
@@ -99,7 +102,9 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
 `TEXT_BOX_MARGIN_X = 10.0`、`TEXT_BOX_MARGIN_Y = 5.0`、
 `CLEAR_BUTTON_WIDTH = 30.0`、`CLEAR_BUTTON_INSET_Y = 4.0`（官方
 `TextBoxInnerButtonMargin` 0,4,4,4 口径）、`CLEAR_BUTTON_GLYPH_SIZE = 12.0`、
-`FOCUS_UNDERLINE_HEIGHT = 2.0`；多行私有：`MULTILINE_HEIGHT_ANIM_SECS = 0.100`
+`FOCUS_UNDERLINE_HEIGHT = 2.0`、`BUTTON_MIN_WIDTH_EM = 5.0`（按钮显示的最小
+框宽 = 5 倍字号；字号基准是运行时读的正文字号 `TextStyle::Body`，默认 14；
+私有常量）；多行私有：`MULTILINE_HEIGHT_ANIM_SECS = 0.100`
 （官方 OnSizeChanged Height DoubleAnimation 直译）。
 
 ## 坑注
@@ -126,8 +131,9 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
 - egui theme 的 Active 态边框槽位是 `visuals.selection.stroke`（一槽两用：
   Active 边框 + 选中文本色）——本组件经 builder.frame 整只换框绕开该槽，
   selection.stroke 只承担选中文本色职责
-- 字号：官方控件字号 ControlContentThemeFontSize=15，本库沿字阶 ramp
-  Body=14——ramp 层决策不因单控件翻（2026-11-17 记录）
+- 字号：官方控件字号 `ControlContentThemeFontSize`=14（通用模板三个主题
+  字典同值），本库字阶 ramp Body=14 与之同值（ramp 层口径见 style.md）。
+  按钮显示门槛的「5 倍字号」量的就是这一档
 - disabled 双重弱化：正文见 indicator.rs `DISABLED_ALPHA` 常量旁（本页坑注
   同 check_box；TextBox 自身不设 DISABLED_ALPHA，仅吃框架层）
 - **多行无清除钮**（官方多行恒无）；单行清除钮案 B 手法不迁移
@@ -169,6 +175,21 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
   本库 `Align2::LEFT_CENTER` 直取观感、不追机制；**非标准高下行为
   分叉**：官方加高仍贴顶、本库加高文本居中——标准 32 高观感一致；
   hint / 光标 / 选区随 align 自动跟随（egui 官方路径零副作用）
+- **按钮显示的宽度位晚一帧**：官方在排版阶段当帧量框宽；egui 的让位
+  内边距要在构造文本框时给定，那时本帧框宽还不知道——宽度位读上一帧
+  实测框宽（帧末写、帧首读），可见性、让位、绘制、点击分流用同一个值。
+  两种情形晚一帧：框宽跨过阈值的那一帧（窗口拖宽拖窄）；控件首次出现
+  之前就被请求聚焦（首帧还没有框宽可读）。点击与键盘授焦的常规路径
+  不受影响——授焦本身晚一帧，与宽度位的滞后并行
+- **框宽是整像素，边界无毛刺**：缩放为 1 时 egui 把文本框宽度取整到整
+  像素，默认字号下框宽 70 无钮、71 有钮。官方默认最小宽 64
+  （`TextControlThemeMinWidth`）小于阈值，即官方最小宽的框也不显示钮；
+  本库宽度变体无下限钳制（见宽度通道坑注），窄框同样无钮——钮原本所在
+  的位置归文本区，点击它等于点文本
+- **框宽刚过阈值时文本区很窄**：门槛只判框宽够不够 5 倍字号，过了就给
+  按钮留位置。框宽 71 时文本区宽是单行 19、密码框 15、搜索框为负
+  （文字不可见）。官方同样如此——这是门槛语义的直译，不是本库额外的
+  行为；需要给文字留空间的调用方把框放宽到明显大于阈值
 
 ## 验收标准
 
@@ -213,14 +234,33 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
   框右缘 − 4 同构式——zone 公式从右缘推导、与框宽零耦合）；两常量值
   断言 `ACCENT_HOVER_OPACITY == 0.9` / `ACCENT_PRESSED_OPACITY == 0.8`
   （公开后 tests 直引 crate 根——re-export 可见性同证）；全套绿门槛
-- **快照**：单行件族（text-edit 12 + password 3 + search 3 + number-box
-  18 + auto-suggest 3）+ ml-edit 11 + smoke 重生成；逐张 diff 核对变化
+- **快照**：单行件族（text-edit 13 + password 5 + search 3 + number-box
+  29 + auto-suggest 3）+ ml-edit 11 + smoke 重生成；逐张 diff 核对变化
   原因（单行 = 仅文字垂直位移动、ml = 仅宽度撑满、smoke = 变宽 + 新增
   tooltip 演示行）+ 裸跑两次 byte 级一致
 - **agent 读图**：单行件文字垂直居中观感（上下余隙均衡）；单行长文本
   横向滚动形态（滚动中文字仍居中——视口高居中语义）；multiline 撑满
   形态；深浅主题下居中文本基线观感
 - **人验收**：单行件居中观感拍板；multiline 撑满观感（demo 实机）
+
+按钮显示门槛（迭代㊼，`src/widgets/text_edit.rs` 模块内单测与
+`tests/text_edit.rs`「按钮显示门槛」节）：
+
+- **断言**：宽度判定纯函数——系数 == 5.0，框宽 0 / 64 / 69.99 / 70 判为
+  没有空间、70.01 / 280 判为有空间，阈值随字号变（字号 20 时框宽 100
+  判为没有空间）；把 `text_edit_with_hint` 放进宽 64 / 70 的子界面内，
+  聚焦且非空时查不到「清除」节点（前提：返回 rect 宽 == 子界面宽）；
+  子界面宽 71 时查得到；把主题的正文字号改成 20 后，同样放进宽 100 的
+  子界面查不到「清除」节点、宽 101 查得到（阈值跟着运行时读的正文字号
+  变）；全套绿门槛
+- **快照**：`text-edit-dark-narrow-focus-typed`（框宽 64、聚焦有字、右缘
+  无钮）；单行既有 12 张不变
+- **agent 读图**：窄框框体完整、文字不被钮挤压、右缘无钮
+- **人验收**：窄框门槛无实机载体（演示页的文本框不随窗口收缩、保持默认
+  宽度 280；系统最小窗宽也不允许把窗口压到能让文本框窄于 70px），由宽度
+  断言（窄子界面夹具与宽度变体夹具）、快照
+  `text-edit-dark-narrow-focus-typed` 与密码框窄框快照
+  `password-dark-narrow-typed` 承担
 
 权威全文：两 change 的 `40-acceptance.md`（.temp 过程档案，清理后以本节
 为准）；迭代㉙验收源稿 = 该 change `10-feedback.md` 测试面表。

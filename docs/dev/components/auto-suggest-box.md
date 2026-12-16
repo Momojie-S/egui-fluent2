@@ -32,7 +32,9 @@ SuggestionChosen + QuerySubmitted 双事件直译，语义忠实非互斥）—�
 
 - **本体**：text_edit 单行复用（官方 TextBox 模板收敛档——32 高、1px
   `border_default`、聚焦 accent 2px 下划线、案 B 手势锁存清除钮白得；
-  公开 API 无 hint 参数——官方 AutomationProperties.Name 默认空直译）
+  含显示门槛——框宽大于 5 倍字号才出清除钮，官方 AutoSuggestBox 内嵌
+  TextBox 同一判定；公开 API 无 hint 参数——官方 AutomationProperties.Name
+  默认空直译）
 - **弹层参数**（ASB-6）：自构造 Popup（`PopupKind::Popup` 非 Menu——层内
   方向键接管与库内选中索引冲突，ASB-11）；gap **2**（`SUGGEST_LIST_GAP`
   ——官方 Margin "0,2,0,2"，与 combo 的 gap 0 不同的独立常量）；宽 =

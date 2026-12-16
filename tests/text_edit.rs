@@ -710,9 +710,9 @@ fn slide_out_mid_hold_persistent_true_not_clobbered() {
     );
 }
 
-// ---- password 快照（dark 三档：掩码/明文/按住——聚焦态摆拍，钮在档，摆拍
-// 由 pw_focused 统一给出；E052 内置字体链外字形恒替换形，判位置/命中区
-// 不判字形）----
+// ---- password 快照（dark 五档：掩码 / 明文 / 按住（空框聚焦后键入「密码123」
+// 摆拍，pw_focused）/ 预填后聚焦（无钮）/ 窄框 64 键入后（无钮）；E052 内置
+// 字体链外字形恒替换形，判位置/命中区不判字形）----
 
 fn pw_snap_harness(state: PwState) -> egui_kittest::Harness<'static, PwState> {
     egui_kittest::Harness::builder()

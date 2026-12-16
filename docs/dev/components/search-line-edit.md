@@ -23,9 +23,10 @@ if r.cleared { /* 清空请求：清除钮点击 或 空文本搜索点击 */ }
     宽 34——恰 = 官方 QueryButton MinWidth 34 钮宽锚对齐）；y 区间 =
     框顶/底各缩 4（靠 `CLEAR_BUTTON_INSET_Y` 隐含）；字形 SEARCH
     （U+E721）字号随清除钮口径（12）
-  - 清除钮居左：现役谓词（可编辑 + 非空 + 聚焦）/ 手势锁存 / 字形全套
-    不动；**search 变体锚点**：视觉 rect = `[right−4−34−30, right−4−34]`
-    （右缘 = 搜索钮视觉左缘，零中缝并列）
+  - 清除钮居左：谓词（可编辑 + 非空 + 聚焦 + 框宽大于 5 倍字号——同单行
+    文本框的宽度位，官方 AutoSuggestBox 内嵌的 TextBox 走同一判定）/ 手势
+    锁存 / 字形全套不动；**search 变体锚点**：视觉 rect =
+    `[right−4−34−30, right−4−34]`（右缘 = 搜索钮视觉左缘，零中缝并列）
   - 让位分档：搜索钮恒让位 right = 10+34 = **44**；清除钮可见再叠 30 →
     **74**（`search_inner_margin`；视觉宽即让位量、inset 不进公式）
 - **双 zone 点击分流**（视觉 rect 外扩带 + 半开区间）：搜索带
@@ -127,8 +128,10 @@ palette 槽、零新增 icons 码位——SEARCH E721 / CLEAR E894 在役复用�
   zone y 全高判定（框顶条带点击仍归搜索）；非聚焦首点搜索带点击 →
   search 发且框授焦；非聚焦首点清除带点击 → 不清不发（gate）；disabled
   点击 → search/cleared 均不发、文本不动；hint 走 placeholder 通道（键入
-  后消失）；让位直断 right==44/74（内部单元测试）+ 原函数 10/40 零改动
-  对照；SEARCH 码位 == U+E721；全套绿门槛
+  后消失）；清除钮宽度门槛（`search_line_edit_with_width(ui, text, hint,
+  70.0)` 聚焦且非空时查不到「清除」节点、「搜索」节点仍在；传 `71.0` 时查
+  得到——搜索钮恒显不受门槛影响）；让位直断 right==44/74（内部单元测试）
+  + 原函数 10/40 零改动对照；SEARCH 码位 == U+E721；全套绿门槛
 
   迭代㉙增补（tests/text_edit_width.rs）：`search_line_edit_with_width(ui,
   text, hint, 160.0)` 框外沿 == 160.0（单行族同口径）+ 搜索钮节点 rect
