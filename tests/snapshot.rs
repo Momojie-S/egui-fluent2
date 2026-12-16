@@ -447,3 +447,46 @@ fn gallery_checkbox_row_three_state_wiring() {
         "W1 ⑦ 末态「三态循环」节点 toggled()"
     );
 }
+
+/// C2 gallery 全图无 egui ID 冲突警告形状（两多行框缺省 ScrollArea id
+/// 撞号的语义面锚点——不依赖字体像素，不写死坐标）。
+#[test]
+fn gallery_emits_no_scroll_area_id_clash_warning() {
+    fn walk(shape: &egui::Shape, out: &mut Vec<String>) {
+        match shape {
+            egui::Shape::Text(text) => out.push(text.galley.text().to_owned()),
+            egui::Shape::Vec(inner) => {
+                for s in inner {
+                    walk(s, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let (w, h) = common::smoke_budget();
+    let mut harness = egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(w, h))
+        .with_context_setup(common::context_setup)
+        .build_ui_state(
+            |ui, state| {
+                egui::CentralPanel::default().show(ui, |ui| gallery::gallery_ui(ui, state));
+            },
+            GalleryState::default(),
+        );
+    harness.input_mut().time = Some(1.0);
+    harness.step();
+    let mut texts = Vec::new();
+    for clipped in &harness.output().shapes {
+        walk(&clipped.shape, &mut texts);
+    }
+    let warnings: Vec<String> = texts
+        .into_iter()
+        .filter(|text| text.contains("use of ") || text.starts_with('\u{1F525}'))
+        .collect();
+    assert!(
+        warnings.is_empty(),
+        "gallery 不应出现 egui ID 冲突警告形状：{warnings:?}"
+    );
+}

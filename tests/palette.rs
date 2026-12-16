@@ -480,3 +480,31 @@ fn mix_colors_interpolates_linearly() {
         "t=0.25（63.75 截断为 63）"
     );
 }
+
+/// B1 install_styles 把 code_bg 映射到 0.38 的 Visuals::code.bg_color
+/// （code 槽位为 CodeVisuals 结构体，底色在 bg_color）。
+#[test]
+fn install_styles_maps_code_bg_to_code_visuals() {
+    let ctx = egui::Context::default();
+    egui_fluent2::install_styles(&ctx);
+    assert_eq!(
+        ctx.style_of(Theme::Dark).visuals.code.bg_color,
+        DARK.code_bg,
+        "Dark: visuals.code.bg_color == DARK.code_bg"
+    );
+    assert_eq!(
+        ctx.style_of(Theme::Light).visuals.code.bg_color,
+        LIGHT.code_bg,
+        "Light: visuals.code.bg_color == LIGHT.code_bg"
+    );
+    assert_eq!(
+        ctx.style_of(Theme::Dark).visuals.code.bg_color,
+        Color32::from_rgb(0x1A, 0x1C, 0x1F),
+        "Dark: code_bg token 值 #1A1C1F"
+    );
+    assert_eq!(
+        ctx.style_of(Theme::Light).visuals.code.bg_color,
+        Color32::from_rgb(0xF0, 0xF1, 0xF3),
+        "Light: code_bg token 值 #F0F1F3"
+    );
+}

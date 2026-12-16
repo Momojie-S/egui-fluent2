@@ -729,3 +729,118 @@ fn snapshot_ml_edit_light_scrolled() {
     });
     snap(harness, "ml-edit-light-scrolled");
 }
+
+/// C1 两多行框滚动隔离 + 无 ScrollArea ID 冲突警告（egui 0.38 适配批）。
+/// 红档（未修 id_salt）：滚 A 框时 B 框文本 y 跟着变（共享 State）或输出
+/// 含 🔥 警告形状；绿档：A 滚 B 不动、无警告。
+#[derive(Default)]
+struct TwoState {
+    a: String,
+    b: String,
+}
+
+fn collect_text_shapes(shape: &egui::Shape, out: &mut Vec<(String, f32)>) {
+    match shape {
+        egui::Shape::Text(text) => out.push((text.galley.text().to_owned(), text.pos.y)),
+        egui::Shape::Vec(inner) => {
+            for s in inner {
+                collect_text_shapes(s, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn output_text_shapes<S>(h: &egui_kittest::Harness<'_, S>) -> Vec<(String, f32)> {
+    let mut out = Vec::new();
+    for clipped in &h.output().shapes {
+        collect_text_shapes(&clipped.shape, &mut out);
+    }
+    out
+}
+
+fn assert_no_clash_warnings<S>(h: &egui_kittest::Harness<'_, S>) {
+    let warnings: Vec<String> = output_text_shapes(h)
+        .into_iter()
+        .map(|(text, _)| text)
+        .filter(|text| text.contains("use of ") || text.starts_with('\u{1F525}'))
+        .collect();
+    assert!(
+        warnings.is_empty(),
+        "多行框不应触发 egui ID 冲突警告：{warnings:?}"
+    );
+}
+
+fn text_y_positions<S>(h: &egui_kittest::Harness<'_, S>, expected: &str) -> Vec<f32> {
+    let mut ys: Vec<f32> = output_text_shapes(h)
+        .into_iter()
+        .filter(|(text, _)| text == expected)
+        .map(|(_, y)| y)
+        .collect();
+    ys.sort_by(|a, b| a.total_cmp(b));
+    ys
+}
+
+#[test]
+fn two_multiline_boxes_isolate_scroll_state() {
+    let rects: Rc<Cell<(egui::Rect, egui::Rect)>> =
+        Rc::new(Cell::new((egui::Rect::NOTHING, egui::Rect::NOTHING)));
+    let rects_c = rects.clone();
+    let content = "l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8".to_string();
+    let mut harness = egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_accessibility_check(false)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(16)
+        .with_size(egui::vec2(320.0, 300.0))
+        .with_theme(egui::Theme::Dark)
+        .with_context_setup(|ctx| {
+            egui_fluent2::install_styles(ctx);
+            ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
+        })
+        .build_ui_state(
+            move |ui, state: &mut TwoState| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let a = egui_fluent2::multiline_text_edit(ui, &mut state.a, "", Some(60.0));
+                    let b = egui_fluent2::multiline_text_edit(ui, &mut state.b, "", Some(60.0));
+                    rects_c.set((a.rect, b.rect));
+                });
+            },
+            TwoState {
+                a: content.clone(),
+                b: content.clone(),
+            },
+        );
+    harness.run();
+    assert_no_clash_warnings(&harness);
+
+    let before = text_y_positions(&harness, &content);
+    assert_eq!(before.len(), 2, "应有两个多行文本字形：{before:?}");
+    let (a_rect, b_rect) = rects.get();
+    assert!(
+        a_rect.bottom() <= b_rect.top(),
+        "两个多行框应上下排列：A={a_rect:?} B={b_rect:?}"
+    );
+
+    harness.hover_at(a_rect.center());
+    harness.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Line,
+        delta: egui::vec2(0.0, -3.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::default(),
+    });
+    harness.run();
+    assert_no_clash_warnings(&harness);
+
+    let after = text_y_positions(&harness, &content);
+    assert_eq!(after.len(), 2, "滚轮后应仍有两个多行文本字形：{after:?}");
+    assert!(
+        after[0] < before[0] - 1.0,
+        "A 框应向上滚动：before={before:?} after={after:?}"
+    );
+    assert!(
+        (after[1] - before[1]).abs() <= 0.5,
+        "B 框滚动位置不应变化：before={before:?} after={after:?}"
+    );
+}
