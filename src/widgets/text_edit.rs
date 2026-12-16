@@ -7,10 +7,12 @@
 //!
 //! - [`text_edit`] / [`text_edit_with_hint`] **单行**：builder.frame 整只换框
 //!   （32px 高 + 1px `border_default` 边框 + `input_bg` 底 + [`CORNER_CONTROL`]
-//!   圆角）+ 聚焦底边 accent 2px 下划线 + 清除按钮
+//!   圆角）+ 聚焦底边 accent 2px 下划线 + 清除按钮（输入非空、聚焦、且框宽
+//!   大于 5 倍字号时出现）
 //! - [`password_edit`] **密码**（PasswordBox 直译——与 TextBox 同源同刷）：
-//!   单行框复用 + egui 原生圆点掩码 + 显隐钮（按住临时显明文、释放写回
-//!   `reveal_visible = false`——契约见函数 doc）；框体系全复用现役档
+//!   单行框复用 + egui 原生圆点掩码 + 显隐钮（聚焦后键入内容才出现；按住
+//!   临时显明文、释放写回 `reveal_visible = false`——契约见函数 doc）；框
+//!   体系全复用现役档
 //! - [`search_line_edit`] **搜索**（TextBox + QueryIcon 查询钮直译——qfw
 //!   SearchLineEdit 组装语义）：单行框复用 + 右缘双钮并列（清除居左现役
 //!   全套、搜索恒显 34px）+ 搜索提交信号面（[`SearchLineEditResponse`]：
@@ -143,6 +145,15 @@ pub(crate) const CLEAR_BUTTON_GLYPH_SIZE: f32 = 12.0;
 /// 聚焦底边下划线厚（官方聚焦厚度 1,1,1,2 底边档）
 pub(crate) const FOCUS_UNDERLINE_HEIGHT: f32 = 2.0;
 
+// ---- 按钮显示门槛（迭代㊼；官方 TextBox / PasswordBox 的 ArrangeOverride
+//      宽度位 + PasswordBox 内容位——单行清除钮 / 密码显隐钮 / 搜索清除钮
+//      三件共用宽度位，内容位只属密码框）----
+
+/// 按钮显示的最小框宽 = 5 倍字号（官方 `value.AsFloat() * 5`——TextBox.cpp:288 /
+/// PasswordBox.cpp:240 逐字；字号基准 = 控件字号，本库 = 正文字号
+/// `TextStyle::Body`）。私有——消费者只有本文件的三个可见性谓词
+const BUTTON_MIN_WIDTH_EM: f32 = 5.0;
+
 // ---- password_edit 专有（迭代㉕ PW-2；显隐钮 = 清除钮「案 B」手法迁移）----
 
 /// 显隐钮区宽 34（官方 RevealButton MinWidth 34 直译——≠ clear 的 30，独立值）
@@ -186,6 +197,12 @@ const REVEAL_BUTTON_LATCH_ID_SALT: &str = "fluent2_reveal_button_latch";
 /// 构造前定，显隐临档比 TextEdit response 预读晚一帧，与家族 hover 预读
 /// 同构；gate 过滤后写，未聚焦手势不入档）
 const REVEAL_PRESSED_LATCH_ID_SALT: &str = "fluent2_reveal_pressed_latch";
+/// 上帧框宽 temp 子 id salt（宽度位数据源——官方 ArrangeOverride 的
+/// finalSize.width 对位；加完文本框后写、帧首读；读不到时取 0.0 = 没有空间）
+const FRAME_WIDTH_SALT: &str = "fluent2_frame_width";
+/// 显隐钮内容位 temp 子 id salt（官方 m_fCanShowRevealButton 对位；帧末写、
+/// 帧首读；读不到时取 false）
+const REVEAL_GATE_SALT: &str = "fluent2_reveal_gate";
 /// 多行高度动画时长（官方 OnSizeChanged Height DoubleAnimation 100ms 直译）
 const MULTILINE_HEIGHT_ANIM_SECS: f32 = 0.100;
 /// 多行高度动画锚 temp 子 id salt（由 TextEdit 的 auto id 派生——content
@@ -214,9 +231,10 @@ struct HeightAnim {
     start: f64,
 }
 
-/// Fluent 单行文本框：高 32、1px 边框、聚焦底边 accent 下划线、
-/// 输入非空且聚焦时右缘出现清除按钮。Enter 丢焦点（egui 内建），
-/// `Response` 信号全透传（`changed()` / `lost_focus()` 等）。
+/// Fluent 单行文本框：高 32、1px 边框、聚焦底边 accent 下划线、输入非空且
+/// 聚焦且框宽大于 5 倍字号时右缘出现清除按钮（框宽不大于 5 倍字号——默认
+/// 字号下 70px——时不显示，文本区右内边距回到 10）。Enter 丢焦点（egui
+/// 内建），`Response` 信号全透传（`changed()` / `lost_focus()` 等）。
 pub fn text_edit(ui: &mut Ui, text: &mut String) -> Response {
     text_edit_with_hint_inner(ui, text, "", None)
 }
@@ -255,9 +273,13 @@ fn text_edit_with_hint_inner(
     let id = ui.next_auto_id();
 
     // 清除按钮可见性（帧首预查，与让位 margin / hover 子节点同一判定源）：
-    // 可编辑 + 非空 + `ui.add` 之前的聚焦态——两条授焦路径下都滞后授焦一帧
-    // （授焦一律发生在帧中，时点表见模块坑注「案 B」条逐帧实测）
-    let button_visible = enabled && !text.is_empty() && ui.ctx().memory(|mem| mem.has_focus(id));
+    // 可编辑 + 非空 + `ui.add` 之前的聚焦态 + 宽度位——两条授焦路径下聚焦都
+    // 滞后一帧（授焦一律发生在帧中，时点表见模块坑注「案 B」条逐帧实测）；
+    // 宽度位读上帧框宽，同样滞后一帧，两者并行不叠加
+    let button_visible = enabled
+        && !text.is_empty()
+        && ui.ctx().memory(|mem| mem.has_focus(id))
+        && button_fits_prev_frame(ui, id);
 
     // 分流 gate 锁存（帧首读、渲染收尾写、按住本框期间冻结）：语义=手势开始
     // 时按钮已存在才分流。动因：点击授焦落在按下帧，真实点击按下/释放隔帧，
@@ -302,6 +324,8 @@ fn text_edit_with_hint_inner(
     }
 
     let mut response = ui.add(edit);
+    // 宽度位回写（帧末实测框宽，下一帧帧首的宽度位读它）
+    store_frame_width(ui, id, response.rect);
 
     // 清除按钮点击分流（案 B，模块坑注）：gate=锁存「手势开始时按钮已可见」，
     // 通过且 `clicked()` 且指针落按钮区内 → 清空。焦点恒在 TextEdit：无框架
@@ -381,7 +405,7 @@ fn text_edit_with_hint_inner(
 
 /// Fluent 密码输入框（PasswordBox 直译——官方 PasswordBox 与 TextBox 同源
 /// 同刷，框体系全复用单行现役档，PW-5 零新增）：egui `TextEdit::password()`
-/// 原生圆点掩码（PW-4）；聚焦时右缘出现显隐钮（按住临时显明文）。
+/// 原生圆点掩码（PW-4）；聚焦后键入内容才出现显隐钮（按住临时显明文）。
 ///
 /// `reveal_visible` 由调用方持（text_edit 家族惯例——显隐态权威态）：true =
 /// 持久明文档（调用方显式置入）。**释放写回契约（PW-1 🔁）**：按住显隐钮
@@ -390,9 +414,12 @@ fn text_edit_with_hint_inner(
 /// true 的持久档一并被复位，复开持久明文须调用方重新置 true。非按钮区
 /// 点击（落光标等）不动该值。
 ///
-/// 显隐钮可见性（PW-6）：`enabled && focused`——聚焦才显、与文本内容无关
-/// （空文本聚焦也有钮）；清除钮谓词（可编辑+非空+聚焦）不套用。官方触发
-/// 正源在 CPasswordBox core 层未落盘——本库口径坑注申报。
+/// 显隐钮可见性（官方 `CanInvokeRevealButton` 三条件同时成立）：框有焦点、
+/// **本次聚焦期间发生过由输入造成的「从空变为非空」且现在非空**、框宽大于
+/// 5 倍字号（宽度位与清除钮共用）；外加可编辑。所以：空框聚焦不出钮，
+/// 键入后才出；预填密码后聚焦不出钮；失焦后重新聚焦不再出钮，清空重输
+/// 才再出；聚焦期间调用方在两帧之间改写文本不算输入，不出钮。清除钮的
+/// 「非空 + 聚焦」谓词不套用在这里。
 ///
 /// `Response` 信号全透传 text_edit 面（`changed()` / `lost_focus()` 等）。
 /// 不设防项坑注：IME 禁用 / InputScope / 右键菜单剪贴板语义均无
@@ -436,10 +463,19 @@ fn password_edit_inner(
     // id 预查（单行版同款 peek——edit 直接 ui.add 在调用 ui 上）
     let id = ui.next_auto_id();
 
-    // 显隐钮可见性（PW-6）：enabled 且聚焦——与文本内容无关。谓词直连三处
-    // （inner_margin 右让位帧序 / gate 锁存输入 / 快照聚焦摆拍），本帧全部
-    // 以此帧首预查值为准
-    let button_visible = enabled && ui.ctx().memory(|mem| mem.has_focus(id));
+    // 调用开始时的空判——必须在 ui.add 之前读（ui.add 内部会把本帧键入写进
+    // text）。对位官方 OnContentChanged 首段读到的「变更前」值：调用方在两帧
+    // 之间写进来的内容，这一刻已经在里面
+    let was_empty = text.is_empty();
+
+    // 显隐钮可见性（帧首预查）：可编辑 + 内容位 + 聚焦 + 宽度位。谓词直连
+    // 三处（inner_margin 右让位帧序 / gate 锁存输入 / 快照聚焦摆拍），本帧
+    // 全部以此帧首预查值为准
+    let reveal_can_show = read_reveal_gate(ui, id);
+    let button_visible = enabled
+        && reveal_can_show
+        && ui.ctx().memory(|mem| mem.has_focus(id))
+        && button_fits_prev_frame(ui, id);
 
     // gate 锁存（案 B 迁移——帧首读、渲染收尾写、按住本框期间冻结）：
     // 手势开始时钮已存在才参与显隐分流/写回。显隐钮比清除钮更需要锁存：
@@ -460,7 +496,7 @@ fn password_edit_inner(
         .unwrap_or(false);
 
     // builder.frame 整只换框（单行版同款）；按钮可见时 right 让位 10+34=44
-    //（可见性谓词与让位谓词同帧一致——PW-6）
+    //（可见性谓词与让位谓词同帧一致——同取上方「显隐钮可见性（帧首预查）」值）
     let frame = Frame {
         fill: p.input_bg,
         inner_margin: password_inner_margin(button_visible),
@@ -470,7 +506,7 @@ fn password_edit_inner(
     };
 
     // 掩码态（PW-1 状态矩阵）：明文 = 持久档（调用方持）或按住临档；
-    // egui password() 原生圆点（官方 ● 正源未落盘，坑注注记）
+    // egui password() 原生圆点（官方掩码字符 ● = U+25CF，PasswordBox.cpp:339）
     let show_plain = *reveal_visible || reveal_prev_pressed;
     let mut edit = egui::TextEdit::singleline(text)
         .hint_text(hint.into())
@@ -489,6 +525,21 @@ fn password_edit_inner(
     }
 
     let response = ui.add(edit);
+    // 宽度位回写（帧末实测框宽，下一帧帧首的宽度位读它）
+    store_frame_width(ui, id, response.rect);
+    // 内容位帧末转移（每帧一次；结束时空判与 changed() 都在 ui.add 之后读——
+    // 本帧键入已写进 text，changed() 只在本帧的 Response 上有效）
+    store_reveal_gate(
+        ui,
+        id,
+        reveal_can_show_next(
+            reveal_can_show,
+            response.gained_focus(),
+            was_empty,
+            text.is_empty(),
+            response.changed(),
+        ),
+    );
     let button_rect = reveal_button_rect(response.rect);
 
     // PW-1 释放写回契约：上帧按住（gate 过滤——手势开始时钮已存在的手势才
@@ -672,9 +723,12 @@ fn search_line_edit_inner(
     // id 预查（单行版同款 peek——edit 直接 ui.add 在调用 ui 上）
     let id = ui.next_auto_id();
 
-    // 清除钮可见性（帧首预查——现役谓词全套不动：可编辑 + 非空 + 聚焦）；
-    // 搜索钮恒显不进谓词（SL-6），恒让位（SL-4）
-    let clear_visible = enabled && !text.is_empty() && ui.ctx().memory(|mem| mem.has_focus(id));
+    // 清除钮可见性（帧首预查——现役谓词 + 宽度位：可编辑 + 非空 + 聚焦 +
+    // 框宽大于 5 倍字号）；搜索钮恒显不进谓词（SL-6），恒让位（SL-4）
+    let clear_visible = enabled
+        && !text.is_empty()
+        && ui.ctx().memory(|mem| mem.has_focus(id))
+        && button_fits_prev_frame(ui, id);
 
     // 清除钮 gate 锁存（案 B 现役手法原样——帧首读、渲染收尾写、按住本框
     // 期间冻结）：未聚焦首点清除带点击只落光标（SL-8 红线：锁存不动）
@@ -710,6 +764,8 @@ fn search_line_edit_inner(
     }
 
     let mut response = ui.add(edit);
+    // 宽度位回写（帧末实测框宽，下一帧帧首的宽度位读它）
+    store_frame_width(ui, id, response.rect);
     let frame_rect = response.rect;
 
     // 双 zone 点击分流（SL-5——视觉 rect 外扩带 + 半开区间 + x 判定全高；
@@ -1085,8 +1141,7 @@ pub(crate) fn clear_button_rect(frame_rect: Rect) -> Rect {
 }
 
 /// password 内边距：x=10 / y=5；显隐钮可见时 right 让位 `10+34=44`
-/// （官方「按钮可见时文本列收缩」同语义——可见性谓词与让位谓词同帧一致，
-/// PW-6）
+/// （官方「按钮可见时文本列收缩」同语义——可见性谓词与让位谓词同帧一致）
 fn password_inner_margin(button_visible: bool) -> Margin {
     let x = TEXT_BOX_MARGIN_X as i8;
     let y = TEXT_BOX_MARGIN_Y as i8;
@@ -1165,6 +1220,92 @@ fn search_clear_button_rect(frame_rect: Rect) -> Rect {
     )
 }
 
+// ---- 按钮显示门槛（迭代㊼）：两个纯判定 + 四个暂存读写 ----
+//
+// 宽度位读的是**上一帧**的实测框宽：框宽要到加完文本框才量得到，让位内边距
+// 却要在构造文本框时就给定——所以帧末写、帧首读，可见性 / 让位 / 绘制 / 点击
+// 分流用的同一个值恒同帧一致。内容位是密码框按控件存的一个布尔，每帧末转移
+// 一次（官方每次内容变化回调一次；一帧里内容只变一次时两者等价）。
+
+/// 宽度位：框宽严格大于 5 倍字号（官方 `finalSize.width >
+/// minimumWidthToEnableButton`——等于不算；TextBox.cpp:286-298 与
+/// PasswordBox.cpp:238-250 逐字同式）。单行清除钮 / 密码显隐钮 / 搜索清除钮
+/// 三处共用
+fn button_fits_width(frame_width: f32, font_size: f32) -> bool {
+    frame_width > font_size * BUTTON_MIN_WIDTH_EM
+}
+
+/// 内容位状态转移（每帧末一次；处理先后 = 官方事件先后：先获得焦点，再内容
+/// 变化）。返回新的内容位——本次聚焦期间是否发生过**由输入造成的**「从空
+/// 变为非空」且现在非空（对位官方 `m_fCanShowRevealButton`）。
+///
+/// - `prev`：上帧的内容位（暂存读不到时为假）
+/// - `gained_focus`：[`Response::gained_focus`]
+/// - `was_empty`：**调用开始时**（`ui.add` 之前）文本是否为空——官方
+///   「变更前」的本帧对应物
+/// - `is_empty`：`ui.add` 之后文本是否为空（本帧键入已经算进去）
+/// - `changed`：[`Response::changed`]——本帧变更是否来自输入事件
+///
+/// 置位要同时满足「调用开始时为空」与「本帧变更是输入事件」。调用方在两帧
+/// 之间改写文本时，调用开始时读到的已经是改写后的值，不置位（对齐官方：程序
+/// 设置 `Password` 属性不置位）。`changed()` 门控在 egui 0.37 下是防御性的
+/// ——文本从空变非空只能经输入事件发生，真值表里它只在「调用开始空、本帧
+/// 非空、无输入事件」那一行上有判别力；留着它把「只认输入」写进判定式，不靠
+/// egui 内部实现来保证
+fn reveal_can_show_next(
+    prev: bool,
+    gained_focus: bool,
+    was_empty: bool,
+    is_empty: bool,
+    changed: bool,
+) -> bool {
+    let mut can_show = prev;
+    // 对位 OnGotFocus：获得焦点先清零——同帧还有输入也先清（下面再判置位）
+    if gained_focus {
+        can_show = false;
+    }
+    if is_empty {
+        // 对位 OnContentChanged 尾段：现在为空就清位——不看变更来源
+        can_show = false;
+    } else if was_empty && changed {
+        // 对位 OnContentChanged 首段：只认「从空变为非空」且由输入造成
+        can_show = true;
+    }
+    can_show
+}
+
+/// 帧首：读上帧框宽并判宽度位（字号 = 正文字号，运行时读——官方读控件的
+/// `FontSize` 属性；暂存读不到时框宽取 0.0 = 没有空间）
+fn button_fits_prev_frame(ui: &Ui, id: Id) -> bool {
+    let frame_width = ui
+        .ctx()
+        .memory(|mem| mem.data.get_temp::<f32>(id.with(FRAME_WIDTH_SALT)))
+        .unwrap_or(0.0);
+    let font_size = TextStyle::Body.resolve(ui.style()).size;
+    button_fits_width(frame_width, font_size)
+}
+
+/// 帧末：回写本帧实测框宽
+fn store_frame_width(ui: &Ui, id: Id, frame_rect: Rect) {
+    ui.ctx().memory_mut(|mem| {
+        mem.data
+            .insert_temp(id.with(FRAME_WIDTH_SALT), frame_rect.width())
+    });
+}
+
+/// 帧首：读内容位（暂存缺省 false）
+fn read_reveal_gate(ui: &Ui, id: Id) -> bool {
+    ui.ctx()
+        .memory(|mem| mem.data.get_temp::<bool>(id.with(REVEAL_GATE_SALT)))
+        .unwrap_or(false)
+}
+
+/// 帧末：写内容位
+fn store_reveal_gate(ui: &Ui, id: Id, can_show: bool) {
+    ui.ctx()
+        .memory_mut(|mem| mem.data.insert_temp(id.with(REVEAL_GATE_SALT), can_show));
+}
+
 // ---- 让位/几何直断（SL-8/r2-M-B——纯函数内部通道：search_* helper 不出
 //      crate，外部 tests/ 不可见；split_button.rs 内部单元测试先例。几何外
 //      通道 = tests/text_edit.rs 按钮节点 rect 断言——TextInput a11y 节点
@@ -1200,5 +1341,91 @@ mod search_geometry_tests {
         assert_eq!(clear.right(), search.left(), "清除钮右缘 = 搜索视觉左缘");
         assert_eq!(clear.width(), 30.0, "清除钮宽现役不变");
         assert_eq!(clear.left(), 252.0, "left = right−4−34−30 = right−68");
+    }
+}
+
+// ---- 按钮显示门槛直断（迭代㊼——纯函数内部通道：button_fits_width /
+//      reveal_can_show_next 不出 crate，外部 tests/ 不可见；集成层只能读
+//      「钮节点在不在档」，真值表与小数边界在这里钉。改动的归类是纯逻辑
+//      改动——断言先行，函数体先落现役语义让这两条跑红，再换真实现转绿）----
+#[cfg(test)]
+mod button_gate_tests {
+    use super::*;
+
+    /// U1 宽度判定（官方 TextBox.cpp:288 `value.AsFloat() * 5`；:289 `>` 严格大于）
+    #[test]
+    fn button_fits_width_is_strictly_above_five_em() {
+        assert_eq!(BUTTON_MIN_WIDTH_EM, 5.0, "官方 value.AsFloat() * 5 直译");
+        assert!(!button_fits_width(0.0, 14.0), "暂存缺省 0 → 没有空间");
+        assert!(
+            !button_fits_width(64.0, 14.0),
+            "官方最小宽 64 的框不显示钮（64 ≤ 70）"
+        );
+        assert!(!button_fits_width(69.99, 14.0));
+        assert!(
+            !button_fits_width(70.0, 14.0),
+            "恰等阈值 → 没有空间（官方 > 严格大于）"
+        );
+        assert!(button_fits_width(70.01, 14.0));
+        assert!(
+            button_fits_width(280.0, 14.0),
+            "egui 缺省 text_edit_width → 有空间"
+        );
+        assert!(
+            !button_fits_width(100.0, 20.0),
+            "阈值随字号变（官方读控件 FontSize 属性）"
+        );
+        assert!(button_fits_width(100.01, 20.0));
+    }
+
+    /// U2 内容位状态转移（官方 m_fCanShowRevealButton 四写点；真值表 10-ui §3.5）
+    /// 十一行的输入态与真值表逐行相同。行号 {1}–{11} 对应真值表的行号。
+    /// 五个入参依次是：上一帧的位、刚获得焦点（`Response::gained_focus()`）、
+    /// 调用开始时文本是否为空（`ui.add` 之前读）、本帧结束时文本是否为空
+    /// （`ui.add` 之后读）、本帧变更是否来自输入事件（`Response::changed()`）。
+    #[test]
+    fn reveal_can_show_next_matches_official_truth_table() {
+        let f = reveal_can_show_next;
+        assert!(
+            !f(true, false, false, true, true),
+            "位为真、本帧变空：用户删空也清零"
+        ); // {1} 用户删空 → 清零（S3）
+        assert!(
+            !f(true, false, true, true, false), // {2} 调用方在两帧之间清空 → 清零
+            "调用开始时已空、本帧结束空：不看变更来源"
+        );
+        assert!(
+            f(false, false, true, false, true), // {3} 空 → 非空（用户键入）：置位（S2 / S4）
+            "调用开始时为空 + 输入事件 → 置位；调用方清空与键入同帧也是这一行"
+        );
+        assert!(
+            !f(false, false, false, false, true), // {4} 在非空内容上续键：不置位（S7）
+            "调用开始时非空 → 不置位；调用方填入与键入同帧也是这一行"
+        );
+        assert!(
+            !f(false, false, false, false, false), // {5} 调用方把空填成非空（帧间）：不置位（S11）
+            "调用开始时已非空、没有输入事件"
+        );
+        assert!(
+            f(true, false, false, false, true),
+            "位为真、文本仍非空：保持"
+        ); // {6} 持续键入：保持（S10）
+        assert!(
+            f(true, false, false, false, false),
+            "位为真、没有变更：保持"
+        ); // {7} 稳定帧：保持
+        assert!(
+            !f(true, true, false, false, true), // {8} 获得焦点清零——同帧有输入、调用开始非空，也不置位
+            "获得焦点先清零；调用开始时非空所以不置位"
+        );
+        assert!(!f(true, true, false, false, false)); // {9} 获得焦点清零（S6 / S9）
+        assert!(
+            f(false, true, true, false, true), // {10} 同帧：未聚焦空框获得焦点并有输入 → 先清零后置位
+            "中键粘贴路径：先清零后置位，位为真"
+        );
+        assert!(
+            !f(false, false, true, false, false), // {11} 防御行：调用开始空、本帧非空、无输入事件
+            "egui 0.37 下到不了；changed() 门控的判别点"
+        );
     }
 }

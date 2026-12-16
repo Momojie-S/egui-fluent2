@@ -1679,10 +1679,10 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
             let _ = crate::hyperlink_button(ui, "禁用链接");
         });
     });
-    // PasswordLineEdit 行（迭代㉕）：egui 原生圆点掩码 + 聚焦显隐钮（按住
+    // PasswordLineEdit 行（迭代㉕）：egui 原生圆点掩码 + 键入后显隐钮（按住
     // 临时显明文、释放写回 reveal_visible=false——契约演示载体）。人验收
-    // 载体：掩码圆点形态、按住显隐手感（截图截不出的部分）、空文本聚焦
-    // 也有钮（PW-6）、深浅对比
+    // 载体：掩码圆点形态、按住显隐手感（截图截不出的部分）、聚焦后键入才
+    // 出钮 / 失焦后重新聚焦不出钮、深浅对比
     ui.label("PasswordLineEdit:");
     crate::password_edit(
         ui,

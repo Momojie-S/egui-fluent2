@@ -516,7 +516,7 @@ fn hold_reveals_release_rewrites_false() {
     harness.run();
     assert!(
         harness.query_by_label("显示密码").is_some(),
-        "聚焦后钮应可见（防空转假绿）"
+        "键入后钮应可见（防空转假绿）"
     );
     let zone = reveal_zone_center(harness.get_by_role(pw_role(true)).rect());
     harness.hover_at(zone);
@@ -748,11 +748,19 @@ fn pw_snap(mut harness: egui_kittest::Harness<'static, PwState>, name: &str) {
     harness.snapshot(name);
 }
 
-/// 聚焦态摆拍基座：点击聚焦后指针移出框（不叠 hover）。
+/// 聚焦态摆拍基座：空框点击聚焦、键入 `state.text` 给的内容，再指针移出框
+/// （不叠 hover）。显隐钮只在「聚焦后键入」才出现——预填后聚焦拍不到钮，
+/// 所以传入的文本靠键入进框。
 fn pw_focused(state: PwState) -> egui_kittest::Harness<'static, PwState> {
     let role = pw_role(state.reveal_visible);
-    let mut harness = pw_snap_harness(state);
+    let typed = state.text.clone();
+    let mut harness = pw_snap_harness(pw_state("", state.reveal_visible));
     harness.get_by_role(role).click();
+    harness.run();
+    harness.run();
+    harness.get_by_role(role).type_text(&typed);
+    harness.run();
+    harness.run();
     harness.hover_at(egui::pos2(160.0, 88.0)); // 指针移出（框外底部空白）
     harness.run();
     harness.run();
@@ -1295,6 +1303,8 @@ fn snapshot_search_dark_search_hover() {
 //   时红——宽度位没接进三个谓词、内容位没做
 // - W2 / W4 / W6：防修过头锚——框宽 71 时钮在档；比较写成大于等于、系数
 //   抄错、宽度位恒假都会让它们红
+// - W7（t-all-r1-M2 回修补张）：字号基准锚——正文档字号改成 20 时阈值跟着
+//   变成 100；把实现里的字号读法钉死成常量 14.0（或别的档）时红
 // - C5：顺序锚——同一帧里既获得焦点又有输入时先清零后置位；两个写点顺序
 //   颠倒时红
 // - 快照 3 张：预填聚焦（无钮）/ 密码 64 宽键入后（无钮）/ 单行 64 宽聚焦
@@ -1322,6 +1332,11 @@ fn snapshot_search_dark_search_hover() {
 const GATE_OFFICIAL_MIN: f32 = 64.0; // 官方 TextControlThemeMinWidth（generic.xaml:97）
 const GATE_THRESHOLD: f32 = 70.0; // 5 × 14 的派生值——写字面，不引用实现常量
 const GATE_ABOVE: f32 = 71.0;
+// t-all-r1-M2 回修补张：字号基准是运行时读的正文字号。正文档字号改成 20 时
+// 阈值跟着变成 100（5 × 20）——同样写字面
+const GATE_BODY_FONT_SIZE: f32 = 20.0;
+const GATE_FONT_THRESHOLD: f32 = 100.0;
+const GATE_FONT_ABOVE: f32 = 101.0;
 const LABEL_CLEAR: &str = "清除";
 const LABEL_REVEAL: &str = "显示密码";
 const LABEL_SEARCH: &str = "搜索";
@@ -1336,15 +1351,35 @@ fn te_narrow_harness(
     text: &str,
     width: f32,
 ) -> (egui_kittest::Harness<'static, String>, WidthCell) {
+    te_narrow_harness_body_size(text, width, None)
+}
+
+/// [`te_narrow_harness`] 的字号变体：`body_size = Some(s)` 时把主题的正文档字号
+/// （`src/style.rs` 字阶表里的 `TextStyle::Body` 槽）改成 s——宽度判定的字号基准
+/// 运行时读的就是它；`None` 时与 [`te_narrow_harness`] 完全相同
+fn te_narrow_harness_body_size(
+    text: &str,
+    width: f32,
+    body_size: Option<f32>,
+) -> (egui_kittest::Harness<'static, String>, WidthCell) {
     let rect_w: WidthCell = Rc::new(Cell::new(0.0));
     let sink = rect_w.clone();
     let harness = egui_kittest::Harness::builder()
         .with_size(egui::vec2(320.0, 96.0))
         .allow_missing_glyphs()
-        .with_context_setup(|ctx| {
+        .with_context_setup(move |ctx| {
             egui_fluent2::install_styles(ctx);
             // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
-            ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
+            ctx.all_styles_mut(|style| {
+                style.visuals.text_cursor.blink = false;
+                if let Some(size) = body_size {
+                    style
+                        .text_styles
+                        .get_mut(&egui::TextStyle::Body)
+                        .expect("主题字阶表里有正文档")
+                        .size = size;
+                }
+            });
         })
         .build_ui_state(
             move |ui, text: &mut String| {
@@ -1443,7 +1478,8 @@ fn backspace_until_empty(harness: &mut egui_kittest::Harness<'static, PwState>) 
     );
 }
 
-// ---- W 组：宽度门槛（主红 W1 / W3 / W5 + 防修过头锚 W2 / W4 / W6）----
+// ---- W 组：宽度门槛（主红 W1 / W3 / W5 + 防修过头锚 W2 / W4 / W6 + 字号基准锚
+//      W7）----
 
 #[test]
 fn width_gate_single_line_clear_button_hidden_at_64_and_70() {
@@ -1493,6 +1529,50 @@ fn width_gate_single_line_clear_button_shown_at_71() {
         harness.query_by_label(LABEL_CLEAR).is_some(),
         "框宽 71：有清除钮"
     );
+}
+
+#[test]
+fn width_gate_threshold_follows_theme_body_font_size() {
+    // W7 阈值随主题正文字号变（t-all-r1-M2 回修补张）：字号基准是运行时读的
+    // 正文字号，不是写死的常量。正文档字号改成 20 → 阈值变成 100：框宽 100
+    // （恰等阈值）无钮、101 有钮。把实现里的字号读法钉死成常量 14.0，这条必红
+    // （变异实测：t2b/mut/expected-vs-actual.log 的补张行）
+    for (width, has_button, why) in [
+        (
+            GATE_FONT_THRESHOLD,
+            false,
+            "框宽 100（恰等 5 × 20）：无清除钮",
+        ),
+        (GATE_FONT_ABOVE, true, "框宽 101：有清除钮"),
+    ] {
+        let (mut harness, rect_w) =
+            te_narrow_harness_body_size("草稿", width, Some(GATE_BODY_FONT_SIZE));
+        let body_size = harness
+            .ctx
+            .style_of(harness.ctx.theme())
+            .text_styles
+            .get(&egui::TextStyle::Body)
+            .map(|font| font.size);
+        assert_eq!(
+            body_size,
+            Some(GATE_BODY_FONT_SIZE),
+            "前提：主题正文档字号 == 20（实测 {:?}）",
+            body_size
+        );
+        harness.get_by_role(Role::TextInput).click(); // 聚焦
+        harness.run();
+        harness.run();
+        assert_eq!(
+            rect_w.get(),
+            width,
+            "前提：返回 rect 宽 == {width}（子界面宽）"
+        );
+        assert_eq!(
+            harness.query_by_label(LABEL_CLEAR).is_some(),
+            has_button,
+            "{why}"
+        );
+    }
 }
 
 #[test]
