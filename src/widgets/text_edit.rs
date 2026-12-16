@@ -212,6 +212,11 @@ const ML_HEIGHT_ANIM_SALT: &str = "fluent2_ml_height_anim";
 /// 实际分配在 Frame + ScrollArea 双层子 ui 下，外层 `next_auto_id` ≠
 /// TextEdit 真实 id——上帧真实 id 存 temp，本帧帧首聚焦预查用）
 const ML_REAL_ID_SALT: &str = "fluent2_ml_real_id";
+/// 多行内层 ScrollArea 的 id salt（由外层 `next_auto_id` 派生——同调用位置、
+/// 控件序不变时同实例跨帧稳定；多实例并排防 egui 缺省 "scroll_area" 默认
+/// id 撞号：两个多行框的 Frame 子 ui scope 相同、缺省 salt 同源 ⇒ 共用滚动
+/// 状态 + 画 ID 冲突警告）
+const ML_SCROLL_ID_SALT: &str = "fluent2_ml_scroll";
 /// 多行视口高扣减（框边框 1px×2 计入框高——官方 MinHeight 含边框口径，
 /// 单行版 TEXT_BOX_HEIGHT 同口径）
 const ML_VIEWPORT_INSET: f32 = 2.0;
@@ -1037,6 +1042,7 @@ fn multiline_text_edit_inner(
     let mut viewport_rect = Rect::NOTHING;
     let frame_out = frame.show(ui, |ui| {
         let scroll = egui::ScrollArea::vertical()
+            .id_salt(id.with(ML_SCROLL_ID_SALT))
             .auto_shrink([true, false])
             .min_scrolled_height(0.0)
             .max_height(display_h)
