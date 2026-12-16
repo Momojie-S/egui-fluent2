@@ -154,7 +154,7 @@
 //!   （官方 TabViewItemHeaderPressedCloseButton* 透明 + Primary 直译）；
 //!   disabled tab 的关闭钮不呈现交互档、点击不回调
 //! - **键盘 ←/→ = 焦点移动非选择**（官方直译）：项聚焦时 request_focus
-//!   兄弟项（回绕、跳过 disabled 项）；egui 0.37 内建方向键空间焦点导航
+//!   兄弟项（回绕、跳过 disabled 项）；egui 0.38 内建方向键空间焦点导航
 //!   （Focus::begin_pass 武装 focus_direction、end_pass 覆盖移焦）会抢先
 //!   把 ←/→ 移到空间上相邻的任意控件——聚焦项逐帧
 //!   `set_focus_lock_filter(horizontal_arrows)` 锁定横向方向键（slider
@@ -177,14 +177,14 @@
 //! - **标题字号走 TextStyle::Small**：[`TAB_ITEM_FONT_SIZE`] 12 与共享
 //!   规格 FONT_SIZE_SMALL 同值——galley 以 Small 档排版即 12px 实现路
 //!   径，token 是决策值、style 是达成手段（tokens.md 单一真源不受影响）
-//! - **a11y selected 落 Toggled 非 Selected**（egui 0.37 框架 gap——
-//!   research C.3 实源核对 response.rs §1034）：tab 项选中态经
+//! - **a11y selected 落 Toggled 非 Selected**（egui 0.38 框架 gap——
+//!   research C.3 实源核对 response.rs:1063-1072）：tab 项选中态经
 //!   `WidgetInfo::selected` 落 accesskit 为 Toggled 语义，屏幕阅读器读
 //!   作「已切换」非「已选中」；kittest 断言走 `accesskit_node().toggled()`
 //!   通道
 //! - **Compact 宽度档未做**（官方三档中两档——未选中折纯图标的视觉态
-//!   组复杂，接口稳定后加档，research B.5 留档）；中键关闭（egui 0.37
-//!   Response 无 middle_clicked API——官方触发面留档，后置）；
+//!   组复杂，接口稳定后加档，research B.5 留档）；中键关闭（官方触发面
+//!   留档，后置——egui 的 Response::middle_clicked() 可用，本库未接线）；
 //!   Ctrl+点选（官方绕过拖选语义的特化——无对应场景）、拖拽重排/
 //!   tear-out（egui 单窗模型 + 无 DnD 基建，整体不可达）均非目标
 //! - **官方无 Home/End/Delete 键绑定**（源码 grep 核实——勿被其他框架
@@ -945,7 +945,7 @@ pub fn tab_view(
     // ---- 键盘 ←/→ 焦点移动（决策 11 控件内建——移焦点非选择直译；
     //      回绕、跳过 disabled 项；request_focus 下帧生效）----
 
-    // 聚焦项锁横向方向键（slider keyboard_steps 同款机制）：egui 0.37
+    // 聚焦项锁横向方向键（slider keyboard_steps 同款机制）：egui 0.38
     // 内建方向键空间焦点导航（begin_pass 武装 focus_direction、end_pass
     // 覆盖移焦——memory/mod.rs Focus::begin_pass/end_pass 实读），不锁则
     // ←/→ 被空间导航抢先移焦（首选到关闭钮/相邻控件），tab 项间移焦失

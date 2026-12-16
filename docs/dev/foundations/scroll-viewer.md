@@ -96,7 +96,7 @@ a11y：条带单节点 `Role::ScrollBar`（官方 ScrollBarAutomationPeer 单
 节点对位；节点由条带的 `widget_info` 调用注册，不靠可聚焦位）；
 箭头/thumb 不注册子节点（官方 Raw 视图直译）；滚动条整体不进 Tab 焦点链
 （官方 IsTabStop=False）——条带与双向载体的角格命中件感知都不带可聚焦
-位（egui 0.37 的 `Sense::click_and_drag()` 自带可聚焦位，须减去
+位（egui 0.38 的 `Sense::click_and_drag()` 自带可聚焦位，须减去
 `Sense::focusable_noninteractive()`），角格命中件不注册节点；range value
 语义无通道（坑注）。
 
@@ -143,7 +143,7 @@ a11y：条带单节点 `Role::ScrollBar`（官方 ScrollBarAutomationPeer 单
   盖住（官方同构 + learn 留边建议）。列表类消费方按需留边或接受遮挡。
 - **视口 = 收缩后矩形（egui `inner_rect` 是收缩前申请矩形）**：egui
   `ScrollAreaOutput::inner_rect` 取自 `begin()`，实际排版矩形由 `end()`
-  按 `auto_shrink` 四分支表重算（egui-0.37.0 `scroll_area.rs:1291-1297`）
+  按 `auto_shrink` 四分支表重算（egui-0.38.1 `scroll_area.rs:1291-1297`）
   且不公开——本件按同表重算（`shrunk_viewport`），条带绘制 / 命中带 /
   溢出判定 / 输出面 `inner_rect` 统一以它为基准。默认 `auto_shrink`
   下：滚动轴内容不足即收到内容长、非滚动轴随内容——条贴载体边缘而非
@@ -199,7 +199,7 @@ a11y：条带单节点 `Role::ScrollBar`（官方 ScrollBarAutomationPeer 单
   不进 a11y 树——偏离申报）。
 - **条带不进 Tab 焦点链，节点经 widget_info 注册**：官方 ScrollBar 的
   `DefaultScrollBarStyle` 把 `IsTabStop` 设为 False
-  （ScrollBar_themeresources.xaml L206）。egui 0.37 的
+  （ScrollBar_themeresources.xaml L206）。egui 0.38 的
   `Sense::click_and_drag()` 自带可聚焦位——可聚焦控件在
   `Context::create_widget` 里被登记进焦点链（Tab、Shift+Tab 都会把焦点
   落到条带上）并被建无障碍节点，所以条带命中带与角格命中件的感知都要
@@ -237,7 +237,7 @@ a11y：条带单节点 `Role::ScrollBar`（官方 ScrollBarAutomationPeer 单
   可见性只随两条是否在场（ScrollView.cpp L1709-1713）——静态读档
   推断，未实机验证。禁用时不注册：官方禁用态整棵子树不响应输入，
   本件点击落到同样禁用的内容，标准控件下效果等价。命中件感知不带可聚焦
-  位：egui 0.37 的 `Sense::click_and_drag()` 自带可聚焦位，可聚焦控件会
+  位：egui 0.38 的 `Sense::click_and_drag()` 自带可聚焦位，可聚焦控件会
   被建无障碍节点并进 Tab 链——须减去 `Sense::focusable_noninteractive()`，
   才不注册 a11y 节点。两条命中带（各比视觉条带宽 3px）在角内缘交叠
   3×3，归纵条（后注册同口径）。任一条被按住期间另一条按「指针不在

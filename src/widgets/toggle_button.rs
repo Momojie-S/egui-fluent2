@@ -435,7 +435,7 @@ fn toggle_button_impl(
     }
     // a11y：Role::Button + Toggled 通道随态（官方 AutomationControlType=
     // Button + Toggle pattern 双面直译——Button+Toggled 组合现役首例，
-    // egui-0.37.0 response.rs:1034-1042 `info.selected` → set_toggled
+    // egui-0.38.1 response.rs:1063-1072 `info.selected` → set_toggled
     // 无条件写入透传成立；未选中也写 False，check_box 家族口径）+
     // label = 原始文本
     resp.widget_info(|| WidgetInfo::selected(Role::Button, enabled, *checked, label.clone()));

@@ -117,12 +117,12 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
   `Option<f64>` 无「未设」态（None 恒为已设）、缓冲自持首帧即空，
   无一致触发面，不设提交点；语义由「键入中逐帧解析会崩值模型」反证
 - **Enter 提交不保焦点**（官方 Enter 提交且焦点留在框内；egui
-  singleline Enter 即 surrender_focus，builder.rs:1333 实锤）——提交
+  singleline Enter 即 surrender_focus，builder.rs:1357 实锤）——提交
   语义经 lost_focus 路径达成，焦点行为偏离官方，坑注申报
-- **Esc 丢焦豁免**：egui 全局 Esc 交焦点（builder.rs:361 文档 +
-  memory/mod.rs:598）——Esc 帧 lost_focus 恒真，不豁免会把已回退的
+- **Esc 丢焦豁免**：egui 全局 Esc 交焦点（builder.rs:368 文档 +
+  memory/mod.rs:614）——Esc 帧 lost_focus 恒真，不豁免会把已回退的
   缓冲再提交回去；豁免裁决式 `lost_focus() && !key_pressed(Escape)`
-  与 egui DragValue 同款（drag_value.rs:532/579）
+  与 egui DragValue 同款（drag_value.rs:532/583）
 - **表达式解析不做**：官方 AcceptsExpression（默认 false）为前缀
   运算符五枚举 + 优先级 + 括号（NumberBoxParser 271 行，除零返回
   NaN→文本清空）；本库非默认态功能不做，机制留档
@@ -159,7 +159,7 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
   NaN 步进无操作、双钮 disabled、清除即 None——语义零损；Learn 枚举
   页「InvalidInputOverwritten 替换为 PlaceholderText」是文档错误
   （实况替换为当前 Value 格式化文本，Learn-Guide 同页正确）
-- **SpinButton role 经 WidgetInfo 覆写**：egui 0.37 WidgetInfo 持
+- **SpinButton role 经 WidgetInfo 覆写**：egui 0.38 WidgetInfo 持
   accesskit Role 原值（pub role 字段）——裸 `WidgetInfo::new(
   Role::SpinButton)` 会丢 value/placeholder 通道（其余字段全 None）；
   须 `WidgetInfo::text_edit(...)` 构造后直改 role 字段，三通道保全；

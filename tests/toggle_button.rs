@@ -8,7 +8,7 @@
 //!
 //! C 组 a11y 实测结论：`WidgetInfo::selected(Role::Button, …)` 组合框架
 //! 透传成立——`accesskit_node().role()` == Button、`toggled()` ==
-//! Some(False/True) 随态读回、label 直传（egui-0.37.0 response.rs:1034-1042
+//! Some(False/True) 随态读回、label 直传（egui-0.38.1 response.rs:1063-1072
 //! `info.selected` → `set_toggled` 无条件写入，与 role 无关）。
 //!
 //! 确定性来源与 button.rs 家族相同（内置字体 / allow_missing_glyphs /
@@ -1810,7 +1810,7 @@ fn narrow_truncate_snap_harness() -> egui_kittest::Harness<'static, ()> {
         .with_options(common::snapshot_opts().clone())
         .with_context_setup(|ctx| {
             common::context_setup(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| style.wrap_mode = Some(egui::TextWrapMode::Truncate));
         })
         .with_step_dt(1.0 / 60.0)

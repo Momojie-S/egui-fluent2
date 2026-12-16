@@ -38,7 +38,7 @@
 //! 夹具守则（40 §0；T2 转绿首跑实测订正——原「根 Ui 无 margin、渲染底
 //! 恒透明」前提失实，实测源 = egui_kittest app_kind.rs `run_ui`：kittest
 //! `build_ui*` 闭包实际包在 **CentralPanel（outer_margin 8 + fill =
-//! panel_fill，egui 0.37 Frame::central_panel 直译源）** 内）。夹具两项
+//! panel_fill，egui 0.38 Frame::central_panel 直译源）** 内）。夹具两项
 //! 还原 + 一项锚定：
 //! - **合成光标关停**：`.with_render_cursor(false)`（button.rs:454 家规
 //!   ——kittest 默认 render_cursor true，白三角画在指针位，恰好盖住
@@ -48,7 +48,7 @@
 //!   `LoadOp::Clear(TRANSPARENT)`（40 §0 透明底前提的夹具侧承载——I4
 //!   α ≈ 128 弱化先验与 F 组 alpha 扫描语义前提）；
 //! - **绝对锚夹具常数**：outer_margin 8 → 容器从 (8, 8) 起排——J3/J4/J5
-//!   绝对锚按 8.0/68.0/38.0 锁（kittest 0.37 定版的夹具常数，随版重锚）。
+//!   绝对锚按 8.0/68.0/38.0 锁（kittest 0.38 定版的夹具常数，随版重锚）。
 //!
 //! 定位通道 = `get_by_label("Page N")`（1 基文案）/ `get_by_role_and_label`；
 //! 瞬切纪律（hover/pressed 色档与径变单 run 直拍即终态）；滚动偏移
@@ -826,7 +826,7 @@ fn reg1_overflow_focus_ring_no_viewport_bleed() {
 // build_behavior_full（全参数——VOnPO / wrap / 竖直 / disabled）；
 // D1-D3/D6 程序化逐帧驱动走现役 build_pager（无钮依赖——r2-M-I）。
 //
-// 键盘组实况注记：egui 0.37 内建空间导航（Focus::end_pass
+// 键盘组实况注记：egui 0.38 内建空间导航（Focus::end_pass
 // find_widget_in_direction，无焦点锁时方向键即活）——同排/同列相邻移焦
 // 与端部无候选 no-op 在 T4 可能「白得」与本件目标同向的绿（G2/G4/E4、
 // G6 的 ↓ 半边）；T5 双轴恒锁接管后语义不变。白得绿按实跑逐条申报交付

@@ -54,7 +54,7 @@ token：`accent`、`hyperlink_hover`、`hyperlink_pressed`、`text_muted`、
   painter 整体——显式着色文本（text_muted 段色）**同样吃** 0.5 弱化，
   disabled 合成实测 ≈0.5×text_muted 叠底（dark ≈#3E4145 系）——与设计
   色档表「text_muted + 框架弱化」一致（r2-N2 机制表述更正——原「段色
-  烘焙进 galley 不吃 alpha」与 egui 0.37 实况相反；flat_text_button 家族
+  烘焙进 galley 不吃 alpha」与 egui 0.38 实况相反；flat_text_button 家族
   同况）
 - **描边天然不产生**（原「载体描边压制」条随载体更换退役改写）：自拼帧
   无 egui 主题 frame 通道——底全透明 + 无描边即官方模板

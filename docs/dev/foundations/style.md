@@ -39,8 +39,8 @@ FOCUSABLE）。
 ## Style 槽位映射
 
 - **增量构造**：基于 `Style::default()` + 基线 `Visuals::dark()/light()` 逐槽覆盖，
-  禁止白手 new——保住 egui 0.37 新增槽位（`ImeComposition` 中文组合串配色、
-  `text_edit_bg_color`、`disabled_alpha`、`weak_text_alpha`）
+  禁止白手 new——保住 egui 0.38 的内建槽位（`ImeComposition` 中文组合串配色、
+  `text_edit_bg_color`、`disabled_alpha`、`weak_text_alpha`、`code: CodeVisuals`）
 - 槽位对照：window/panel/input → `visuals.{window_fill,panel_fill,extreme_bg_color}`
   （+ `text_edit_bg_color = Some(input_bg)`）；选中 → `visuals.selection`
   （bg=accent，stroke=1px accent_fg 作选中文本色——原 bg=selected_bg、
@@ -53,8 +53,10 @@ FOCUSABLE）。
   `widgets.hovered/active`；展开态 `widgets.open = widgets.hovered.clone()`
   （不设会回退 egui 默认灰）；warning/danger → `warn_fg_color`/`error_fg_color`；
   弹层阴影 → `popup_shadow = NONE`（本库层级=色块差+描边；egui 默认弹层
-  阴影清零，弹层勿加回阴影）；杂项底色 → `faint_bg_color`/`code_bg_color`
-  （= faint_bg/code_bg）；窗口轮廓 → `window_stroke`（1px border_default）+
+  阴影清零，弹层勿加回阴影）；杂项底色 → `faint_bg_color`（= faint_bg）；
+  代码底 → `code.bg_color`（= code_bg，`CodeVisuals` 的唯一本库映射字段，
+  其余字面保持 egui 缺省：stroke NONE / text_color None / corner_radius 1 /
+  margin 2,2,-1,-1）；窗口轮廓 → `window_stroke`（1px border_default）+
   `window_corner_radius`/`menu_corner_radius`（8 = CORNER_WINDOW）；链接 →
   `hyperlink_color`（= accent）；非交互区 → `widgets.noninteractive`
   （fg_stroke = text_primary 1px 正文、bg_stroke = border_strong 1px 分隔线/

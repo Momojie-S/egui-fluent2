@@ -35,7 +35,7 @@ fn build_with(rich: bool, theme: egui::Theme) -> egui_kittest::Harness<'static, 
     egui_kittest::Harness::builder()
         .allow_missing_glyphs()
         // kittest 可访问性名检查对无名 input 类角色必 panic——SE-4 起
-        // menu_separator 挂 Role::Splitter（无名语义），egui 0.37 is_input
+        // menu_separator 挂 Role::Splitter（无名语义），egui 0.38 is_input
         // 把 Splitter 判 input（slider 先例同型豁免：tests/snapshot.rs 注；
         // rich 变体含分隔线，统一豁免）
         .with_accessibility_check(false)
@@ -469,7 +469,7 @@ fn snapshot_menu_dark_focused() {
 
 #[test]
 fn snapshot_menu_dark_disabled() {
-    // 开层手段 = state_mut() 置位（kittest lib.rs:638 在位）；无指针注入故
+    // 开层手段 = state_mut() 置位（kittest lib.rs:666 在位）；无指针注入故
     // 无 hover/光标污染——勿照字面直接 run()：初值 false 走入口短路，弹层
     // 不渲染（r5-I-A 同构教训）
     let mut harness = build_disabled();

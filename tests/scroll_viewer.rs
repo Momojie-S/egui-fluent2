@@ -109,7 +109,7 @@
 //! - **帧步钉死**：`.with_step_dt(1.0/60.0)`——三计时器阈值帧可构造
 //!   （0.4s=24 帧 / 0.5s=30 帧 / 2.0s=120 帧）；T1 静态面只用 run 2 帧
 //!   定形（C1/E 组），帧界序列归 T4；
-//! - **outer_margin 8 锚**：kittest 0.37 夹具常数（pips 同款）——本件
+//! - **outer_margin 8 锚**：kittest 0.38 夹具常数（pips 同款）——本件
 //!   采样坐标不经窗口常数硬编码，全由输出面 `inner_rect`（视口屏幕
 //!   rect——条落位基准，20-api §1）读回推导，8.0 锚作为坐标语义留存
 //!   （窗口 (8,8) 起排；随版重锚时 inner_rect 通道零波及）；
@@ -179,7 +179,7 @@ const SV_CONTENT_COLOR: Color32 = Color32::from_rgb(0x12, 0x34, 0x56);
 /// `inner_rect` 直读通道 = 20-api §1 输出面（40 §0 定位通道：state 是
 /// offset 断言第一通道；vbar 是 a11y 节点有无的第一通道）。
 ///
-/// Default 手写——egui 0.37 `Rect` 不实现 `Default`（首跑 E0277 假红
+/// Default 手写——egui 0.38 `Rect` 不实现 `Default`（首跑 E0277 假红
 /// 勘误——夹具侧缺陷先修测试），零 rect 态用 `Rect::NOTHING`。
 struct SvState {
     /// 内容总高（900 = 溢出载体 / 100 = 短内容载体）。
@@ -1111,7 +1111,7 @@ fn g1_single_scrollbar_node() {
 // LargeChange = viewport 300）在此逐字落地——与 A1-A4 探针同参、与 40 §二
 // S1「900/300」同类抽象载体（t3-r1 M2 口径）。初始 offset 经 wheel_scroll
 // 程序置值（D3/D6 +300、D8 +600）——置值通道与条带写回解耦（不依赖 T5
-// 面）。wheel 注入精确性（egui 0.37 源码实勘）：Start 事件建 InTouch 态 +
+// 面）。wheel 注入精确性（egui 0.38 源码实勘）：Start 事件建 InTouch 态 +
 // Move 事件走 smooth 全额通道（wheel_state.rs is_smooth），Wheel 源无
 // kinetic（scroll_physics.rs `AxisPhysics::wheel` else 分支
 // `offset = clamp(offset + delta)` 单帧精确、vel 不触）——负 delta = 内容
@@ -2503,7 +2503,7 @@ fn snapshot_sv_light_v_expanded() {
 // H 组：默认路径视口（收缩后矩形——t8-r1 C1 修复批；40 §一 H 行）。
 //
 // 缺陷（t8-r1 C1 根因）：组件曾把 egui `ScrollAreaOutput::inner_rect`
-// 直当视口——那是 `begin()` 的申请矩形（egui-0.37.0 `scroll_area.rs:1143`
+// 直当视口——那是 `begin()` 的申请矩形（egui-0.38.1 `scroll_area.rs:1143`
 // 在 `end()` 之前取走）；egui 实际排版用的是 `end()` 按 `auto_shrink`
 // 四分支表重算的收缩后矩形（同文件 :1291-1297）：滚动轴内容不足时
 // min(申请, 内容)、非滚动轴随内容收缩。`auto_shrink(false)` 钉满轴：
@@ -2898,8 +2898,8 @@ fn h3_default_visible_short_content_bar_length_matches_carrier() {
 //
 // 参照读法（show 之后、宿主 ui 上读回——不经组件任何输出）：
 // - 宿主 `min_rect()`：egui `end()` 末尾 `ui.advance_cursor_after_rect(
-//   outer_rect)` 把滚动区 outer 矩形并入宿主 min_rect（egui-0.37.0
-//   `scroll_area.rs:1400`）；本载体 show 前宿主零分配，min_rect 恰 =
+//   outer_rect)` 把滚动区 outer 矩形并入宿主 min_rect（egui-0.38.1
+//   `scroll_area.rs:1402`）；本载体 show 前宿主零分配，min_rect 恰 =
 //   outer 矩形 = 收缩后 inner（内建 bar 恒关 → bar 占位 0）——左 / 上 /
 //   右三缘由此读；
 // - 版面游标：show 之后紧接着分配的零尺寸占位，其顶 − `item_spacing.y`
@@ -3224,7 +3224,7 @@ fn h4_viewport_matches_egui_layout_reference() {
 // - K2 反应式宿主黑盒：只按组件请求的延时出帧（模拟无输入的普通应用），断言
 //   三次转换各有 ≥2 个中间态。
 //
-// egui-0.37.0 `context.rs` 重画记账：`request_repaint()` 置 `outstanding = 1`
+// egui-0.38.1 `context.rs`:141-144 重画记账：`request_repaint()` 置 `outstanding = 1`
 // 并把本帧 `repaint_delay` 压到 ZERO；下一帧 begin_pass 消费 outstanding、仍报
 // ZERO——所以收敛帧（动画清锚、不再请求）本身还报一次 ZERO，再下一帧才回到
 // 非零。断言按此留 3 帧收敛窗。
@@ -3246,7 +3246,7 @@ fn root_repaint_delay(harness: &egui_kittest::Harness<'static, SvState>) -> Dura
 /// 反应式宿主步进：按上一帧请求的重画延时推进时钟并出一帧，返回新一帧的延时
 /// （None = 上一帧无重画请求，宿主停帧）。ZERO → 走一个显示刷新周期；有限
 /// 正数 → 走到预约时刻再多 0.2ms（保证 `now − t0 ≥ 阈值` 成立）。时钟经
-/// `input_mut().time` 显式给定（kittest 0.37 无 ctx 访问器）。
+/// `input_mut().time` 显式给定。
 fn step_reactive(
     harness: &mut egui_kittest::Harness<'static, SvState>,
     t: &mut f64,
@@ -4368,9 +4368,9 @@ fn j4_corner_absorbs_pointer_input() {
 //
 // 官方角格 separator 是透明画刷 Border，模板没给它 AutomationProperties，
 // 不进无障碍树。本件角格命中件只调 `ui.interact`、不设 `widget_info`——这
-// 本身不够：egui 0.37 的 `Sense::click_and_drag()` 自带可聚焦位，可聚焦控件
+// 本身不够：egui 0.38 的 `Sense::click_and_drag()` 自带可聚焦位，可聚焦控件
 // 在 `Context::create_widget` 里都会被建无障碍节点并进 Tab 链
-// （egui-0.37.0 context.rs「Make sure anything that can receive focus has
+// （egui-0.38.1 context.rs:1581「Make sure anything that can receive focus has
 // an AccessKit node」）。所以命中件的感知须减去可聚焦位
 // （`Sense::click_and_drag() - Sense::focusable_noninteractive()`）才真正
 // 不注册节点。
@@ -4452,8 +4452,8 @@ fn j6_corner_hit_widget_registers_no_a11y_node() {
 // 不进 Tab 焦点链（10-ui §11 既有表述）。
 //
 // 缺陷（修复前）：两条命中带的感知是可聚焦的 `Sense::click_and_drag()`
-// （CLICK | FOCUSABLE | DRAG）。egui 0.37 的 `Context::create_widget` 对可
-// 聚焦控件调 `memory.interested_in_focus`（context.rs「Register this widget
+// （CLICK | FOCUSABLE | DRAG）。egui 0.38 的 `Context::create_widget`（context.rs:1536）对可
+// 聚焦控件调 `memory.interested_in_focus`（context.rs:1557-1559「Register this widget
 // as being interested in getting keyboard focus」）——登记进焦点链：Tab 与
 // Shift+Tab 都会把焦点落到条带上，a11y 节点带 Focus 动作（读屏可请求
 // 聚焦滚动条）。角格命中件同根因，J6 已修；条带当时只报未修。

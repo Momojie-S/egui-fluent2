@@ -155,7 +155,7 @@ pub enum PipsPagerButtonVisibility {
 }
 
 /// 排布方向（官方 Orientation 属性直译——XAML 全局 Orientation 枚举
-/// 两值的本库控件前缀表达；egui 0.37 无对应通用枚举，
+/// 两值的本库控件前缀表达；egui 0.38 无对应通用枚举，
 /// `egui::SliderOrientation` 语义属 Slider 域不复用——PG-方向枚举）。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PipsPagerOrientation {

@@ -106,7 +106,7 @@ pub const VIEW_MARGIN: f32 = 6.0;
 /// 同构）。独立使用走 [`command_button`]，默认 = Bottom 档
 /// 常显。
 ///
-/// icon 参数 = `char` 码位直传（r4-I7——egui 0.37 WidgetText 无
+/// icon 参数 = `char` 码位直传（r4-I7——egui 0.38 WidgetText 无
 /// `From<char>`，`CommandButton::new(icon::EDIT, "编辑")` 主消费路径须可
 /// 编译；内部经 `icon_text` 构造，icons.rs 图标纪律）。
 #[derive(Clone)]

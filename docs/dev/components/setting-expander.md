@@ -119,7 +119,7 @@ icons：`CHEVRON_UP`(E70E) 真新增；`CHEVRON_DOWN`(E70D)、
   padding 档
 - ItemsHeader/ItemsFooter 官方样例（InfoBar 头槽/自定义卡尾槽）的
   egui 等效写法 = items 闭包内直接放对应内容——无框架槽必要
-- ExpandCollapse a11y 态 egui 0.37 WidgetInfo 无 expanded 字段（框架
+- ExpandCollapse a11y 态 egui 0.38 WidgetInfo 无 expanded 字段（框架
   gap）——展开语义测试走节点树（子项 label 出现/消失）
 - 仅子项内容上提 2px：官方 `Margin="0,-2,0,0"` 挂内层 ContentPresenter
   （仅子项内容上提、展开区底/边框满位不随上提；与
@@ -134,8 +134,8 @@ icons：`CHEVRON_UP`(E70E) 真新增；`CHEVRON_DOWN`(E70D)、
   修正）。后果：每个实例**首次**展开的动画首帧是「16px 窄条跳到全高」
   的占位跳变，第二帧起实测流高到位平滑；此后展开记忆在档平滑起滑。
   收敛式断言与快照（收敛帧占位精确）不受影响
-- egui 0.37 `Ui::interact` 的 interact_rect = `clip_rect ∩ rect`
-  （ui.rs:964）——动画期子项命中矩形跟随裁切：被裁掉部分点击不命中、
+- egui 0.38 `Ui::interact` 的 interact_rect = `clip_rect ∩ rect`
+  （ui.rs:1088）——动画期子项命中矩形跟随裁切：被裁掉部分点击不命中、
   可见段命中精确归属，无需额外的动画期命中收口
 - 展开区边框 1,0,1,1 的顶边裁除法：egui `rect_stroke` 四边同宽无逐边
   宽——stroke rect 上移 1px + clip 下界 +1（顶边线被裁、左右底三边与

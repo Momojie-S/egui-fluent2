@@ -238,7 +238,7 @@ fn a3_verify_rewrites_in_update_modes() {
 }
 
 /// A3 守卫 4)：parse_update_mode 与 kittest `Mode::from_env`
-/// （egui_kittest-0.37.0/src/snapshot.rs:390-403）逐值同语义：未设/false/0/no/
+/// （egui_kittest-0.38.1/src/snapshot.rs:390-403）逐值同语义：未设/false/0/no/
 /// off → Test；true/1/yes/on → UpdateFailing；force → UpdateAll；未知值
 /// panic（不归入关闭集——与 kittest 同一家规，大小写敏感）。
 #[test]

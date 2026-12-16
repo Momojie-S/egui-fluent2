@@ -52,7 +52,7 @@ token：`accent`、`border_strong`。
   才有起点差补偿）——12 点起顺时针为结构结论；末环依赖动画 json 椭圆未
   显式 d=3 的缺省推断（archive 不编码方向），官方环顺时针普遍观察与实现
   一致（2026-11-17 记录）
-- 环弧端帽：epaint 0.37 无线帽 API——弧两端自补 `circle_filled` 圆盘
+- 环弧端帽：epaint 0.38 无线帽 API——弧两端自补 `circle_filled` 圆盘
   （半径=线宽/2）端帽；disabled `multiply_opacity` 下圆盘与弧身重叠区有
   轻微双重混色（≤1.5px 半盘，可接受）
 - 环中线半径 r=(size−stroke)/2（描边外缘贴齐分配矩形）——官方 Lottie

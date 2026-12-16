@@ -26,7 +26,7 @@
 //! - **标题项可聚焦**（egui 键盘入口需要）vs 官方 IsTabStop=False 容器持焦
 //!   ——egui 化裁定申报；Tab 逐项停靠偏离同 segmented 坑注口径；焦点环贴
 //!   rect（家族口径）vs 官方 FocusFollower composition 跟随特化不复刻；
-//!   a11y selected 落 Toggled 非 Selected（egui 0.37 框架 gap——
+//!   a11y selected 落 Toggled 非 Selected（egui 0.38 框架 gap——
 //!   tab_view/segmented 同口径）
 //! - **键盘语义高危点**：本件 ←/→ = **直接换选 + 焦点随迁**（官方
 //!   OnHeaderKeyDown MoveTo* 直译）——与 segmented「移焦不换选」语义
@@ -47,7 +47,7 @@
 //!   （官方 40% 直译值不作绘制色）；[`Palette::pivot_header_fg_hover`]
 //!   dark round 参考 `#D2D2D3` 不取（库内截断口径 `#D1D2D2`——SG-5 I2
 //!   同款声明）
-//! - **内容面板 12px 侧距通道**：egui 0.37 [`UiBuilder`] 无 margin 字段
+//! - **内容面板 12px 侧距通道**：egui 0.38 [`UiBuilder`] 无 margin 字段
 //!   ——水平侧距经 child Ui `max_rect` 水平内缩
 //!   [`PIVOT_ITEM_PADDING_HORIZONTAL`] 等效实现（设计蓝本「child Ui 加
 //!   水平 Margin 12」的达成手法变体，决策值 12 不变）
@@ -56,7 +56,7 @@
 //! - **FlyIn 平移通道兜底案定案**（核实项 1 实测——s3-r1 I-1 勘正定性：
 //!   **成本裁定弃用，非可行性裁定**）。主案「内容独立层 +
 //!   `Context::set_transform_layer` 层级 transform」的命中问题：egui
-//!   0.37 `rect_contains_pointer` 末段有层遮挡判定（context.rs L3675
+//!   0.38 `rect_contains_pointer` 末段有层遮挡判定（context.rs L3711
 //!   `layer_id_at(pos) != Some(layer_id)` 即 false），同 order 新建独立
 //!   层不经登记则被 `layer_id_at` 判到父层——contains_pointer/click 命中
 //!   全 miss（隔离实验 settled 直拍 hover 实证；归因勘正：`Response::
@@ -468,7 +468,7 @@ pub fn pivot(
     //      `Memory::areas_mut().set_state` 层登记后三路命中全通；弃用
     //      理由 = 成本不成比例（每帧层登记 + 内容层置顶后 r3-R3-4 容器
     //      悬停门控需重构 + transform 一帧滞后）。实测障碍在案：未登记
-    //      层被 `rect_contains_pointer` 层遮挡判定（context.rs L3675
+    //      层被 `rect_contains_pointer` 层遮挡判定（context.rs L3711
     //      `layer_id_at` 判定）判到父层、contains_pointer/click 全 miss
     //      （隔离实验 settled 直拍 hover 实证）；归因：`Response::
     //      contains_pointer` 的 flags 来自 WidgetHits 路径（带反算），

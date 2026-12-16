@@ -112,7 +112,7 @@ icons：`NAV_MENU`(E700) 新增；`CHEVRON_DOWN`/`CHEVRON_UP` 现役复用。
   Settings 项），显式偏离；
   SelectionFollowsFocus 官方默认 Disabled——移焦不自动选中（本库
   同口径）
-- egui 0.37 内建方向键空间焦点导航会抢 ↑/↓——聚焦项须逐帧
+- egui 0.38 内建方向键空间焦点导航会抢 ↑/↓——聚焦项须逐帧
   `set_focus_lock_filter(vertical_arrows)`（tab_view 水平锁镜像，
   slider 同款）；**filter 次帧生效**——focus 与按键间需 run 一帧
 - `Response::has_focus()` 是活读——移焦循环内 `request_focus` 会同
@@ -155,7 +155,7 @@ icons：`NAV_MENU`(E700) 新增；`CHEVRON_DOWN`/`CHEVRON_UP` 现役复用。
   分歧：其 selectable=false 档**做**（项级语义位 + qfw demo 直译
   消费面在档）；本件砍档系 footer 机制已覆盖该消费面的裁定，两件
   各随正源勿互推（详见 navigation-bar.md 坑注）
-- egui 0.37 WidgetInfo.selected 落 accesskit 是 Toggled 非 Selected
+- egui 0.38 WidgetInfo.selected 落 accesskit 是 Toggled 非 Selected
   （tab_view 先例框架 gap 沿用）；Role::Navigation/List/ListItem/
   Main 在档直通；官方 peer 左档现状恒 ListItem（TreeItem TODO 未决
   ——本库列表形态选 ListItem）

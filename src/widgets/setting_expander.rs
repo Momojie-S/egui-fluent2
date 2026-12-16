@@ -32,8 +32,8 @@
 //!   内容瞬隐——收起态闭包不执行无内容可画、布局已缩裁切区落入后继
 //!   控件新布局区三重约束下收起动画结构性不可渲染；官方收起 167ms
 //!   (1,1,0,1) 规格留档，常量不设）
-//! - **裁切管命中**（探针实证）：egui 0.37 `Ui::interact` 的
-//!   interact_rect = `clip_rect ∩ rect`（ui.rs:964）——被裁掉部分点击
+//! - **裁切管命中**（探针实证）：egui 0.38 `Ui::interact` 的
+//!   interact_rect = `clip_rect ∩ rect`（ui.rs:1088）——被裁掉部分点击
 //!   不命中，动画期子项命中精确收在可见区内（paint 与 hit-test 同源，
 //!   无「被裁掉部分仍可命中」问题）
 //! - **chevron 静态字形切换**：官方动画载体是 Lottie 生成动画字形
@@ -45,7 +45,7 @@
 //! - **窄宽只做文本列换行**：官方 header 卡与子项卡（SettingsCard 派生）
 //!   的 ControlSizeTrigger 476/286 卡级换向/折图标本迭代不做（r1-I8
 //!   显式偏离——一律文本列窄宽自动换行）
-//! - **ExpandCollapse a11y 态 egui 0.37 无挂点**（WidgetInfo 无 expanded
+//! - **ExpandCollapse a11y 态 egui 0.38 无挂点**（WidgetInfo 无 expanded
 //!   字段——框架 gap；官方 AutomationPeer 也因 mux bug 手动发事件，
 //!   microsoft-ui-xaml#3469）：展开语义断言走节点树出现/消失
 //! - **底色档淡入复用 setting_card::tristate_fill（卡档正源）**：header 三档
@@ -151,7 +151,7 @@ const ITEM_FADE_ID_SALT: &str = "fluent2_settings_expander_item_fade";
 /// ——官方 header 卡 476/286 换向本迭代不做，r1-I8）；展开动画为
 /// 平移+裁切直译（布局瞬到、整块子项内容自 header 下方滑入 333ms；
 /// 收起方向瞬隐无动画——官方 167ms 规格留档）。ExpandCollapse a11y
-/// 态 egui 0.37 无挂点（框架 gap，坑注）。返回 header 行 `Response`
+/// 态 egui 0.38 无挂点（框架 gap，坑注）。返回 header 行 `Response`
 /// （点击展开节点）。
 ///
 /// `Option<impl Trait>` 推断限制：`None` 实参需类型标注——

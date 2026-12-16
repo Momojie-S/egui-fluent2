@@ -38,7 +38,7 @@ fn build(state: Option<f64>) -> egui_kittest::Harness<'static, Option<f64>> {
         .with_size(egui::vec2(320.0, 96.0))
         .with_context_setup(|ctx| {
             egui_fluent2::install_styles(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .build_ui_state(
@@ -333,7 +333,7 @@ fn build_snap(
         .with_options(common::snapshot_opts().clone())
         .with_context_setup(|ctx| {
             common::context_setup(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .build_ui_state(
@@ -815,7 +815,7 @@ const ENDPOINT_PLACEMENTS: [NumberBoxSpinButtonPlacement; 2] = [
 /// `disabled` / `placement` 闭包每帧读——测试中途可改（载体 D 切档改
 /// `placement`；聚焦途中禁用改 `disabled`）。`tab_text` 是载体 C 下方
 /// TextEdit 的缓冲；`anchor` 是载体 E 锚钮 rect 回存（tests/tooltip.rs
-/// `anchor_center` 同法——egui 0.37 `Rect` 无 Default，用 Option）。
+/// `anchor_center` 同法——egui 0.38 `Rect` 无 Default，用 Option）。
 #[derive(Default)]
 struct CompactState {
     value: Option<f64>,
@@ -928,7 +928,7 @@ fn build_compact(cfg: CompactCfg) -> egui_kittest::Harness<'static, CompactState
         .with_max_steps(16)
         .with_context_setup(move |ctx| {
             egui_fluent2::install_styles(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| {
                 style.visuals.text_cursor.blink = false;
                 if zero_tooltip_delay {
@@ -988,7 +988,7 @@ fn build_inline_ranged(
 
 /// 端点禁用 Inline 载体——主题参数版（T7 light 复跑的换装位；原
 /// `build_inline_ranged` 函数体逐行移此，差异恰一项 = `.with_theme(theme)`
-/// ——egui_kittest 0.37 `builder.rs:43` 缺省主题即 Dark，dark 面显式传
+/// ——egui_kittest 0.38 `builder.rs:43` 缺省主题即 Dark，dark 面显式传
 /// `Theme::Dark` 与原缺省逐帧等价）。
 fn build_inline_ranged_themed(
     theme: egui::Theme,
@@ -1742,7 +1742,7 @@ fn compact_g4_tooltip_suppressed_while_popup_open() {
 // TextEdit 的无障碍名走 placeholder 通道、get_by_label(hint) 不可达——按
 // role=TextInput 查（载体内唯一 TextInput）。
 //
-// F2 转写勘正（40 §一 F2 字面不可直译——egui 0.37 实测树形）：框与弹层钮
+// F2 转写勘正（40 §一 F2 字面不可直译——egui 0.38 实测树形）：框与弹层钮
 // 之间有 egui 自动容器层（Frame 内容根 GenericContainer + 弹层内容根
 // Dialog——t2t3 F7 变异倾倒已证），「弹层钮 parent_id == 框节点 id」的直接
 // 父子不存在；按「祖先链上行必达框节点」转写（anchor_widget 注册链：钮 →
@@ -2608,10 +2608,10 @@ fn compact_e5_up_button_pressed_bg() {
 
 /// F2：父节点指回框——两弹层钮节点沿无障碍 parent 链上行**必达框节点**。
 ///
-/// 转写勘正（40 §一 F2 字面「parent_id == 框节点 id」不可直译——egui 0.37
+/// 转写勘正（40 §一 F2 字面「parent_id == 框节点 id」不可直译——egui 0.38
 /// 实测树形，节头注）：egui 自动容器层在场，实际链 = 钮 → Frame 内容根
 /// （GenericContainer）→ Dialog（弹层内容根）→ 框——「指回框」的语义由
-/// `anchor_widget(id)` 的注册链承担（popup.rs:642-644 area
+/// `anchor_widget(id)` 的注册链承担（popup.rs:645-647 area
 /// accessibility_parent → move 中间节点 → 框）。判别力：拆 `anchor_widget`
 /// → Dialog 的父链上行断在树根（move 中间节点无节点、parent_map 无
 /// move→框注册）→ 链上永不到框 → 红。
@@ -2985,7 +2985,7 @@ fn snapshot_inline_dark_up_disabled() {
 //   调用面零波及）+ `with_theme` 换装入口；`build_compact` 的 `.with_theme`
 //   改读 `cfg.theme`；
 // - `build_inline_ranged` 改为薄封装 → `build_inline_ranged_themed(
-//   egui::Theme::Dark, …)`（egui_kittest 0.37 `builder.rs:43` 缺省主题即
+//   egui::Theme::Dark, …)`（egui_kittest 0.38 `builder.rs:43` 缺省主题即
 //   Dark——K1-K6 / D 组 dark 面行为逐帧不变）；
 // - `endpoint_enabled`（dark 面读数）函数体零触碰——light 面另立逐臂同构的
 //   `endpoint_enabled_light`（D6 的 Inline 半边 dark 面保留现役 `build_inline`

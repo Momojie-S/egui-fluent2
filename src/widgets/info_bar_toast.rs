@@ -30,12 +30,12 @@
 //!   分桶、**viewport 关闭后桶不再被遍历**——残留至同 id viewport 重建
 //!   （泄漏边界：单 viewport 应用无影响）
 //! - **队列载体**：`IdTypeMap` **temp 存区**（`get_temp_mut_or_insert_with`
-//!   ——egui 0.37 实名开工核对在档；非 persisted 不进序列化面——toast 短
+//!   ——egui 0.38 实名开工核对在档；非 persisted 不进序列化面——toast 短
 //!   生命周期无持久语义）；序号自增器 u64 住 IdTypeMap，Area id =
 //!   `Id::new(("info_bar_toast", viewport, position, seq))`、退场/动画状态
 //!   键同源派生 `("info_bar_toast_state", seq)`——多例并存零撞号（TB-13；
 //!   info_bar 五枚 ID_SALT 教训对位）。seq 溢出（u64 不现实）不设防。
-//!   **实现期核实**：egui 0.37 `Id::new` 已 deprecated——按同 salt 语义
+//!   **实现期核实**：egui 0.38 `Id::new` 已 deprecated——按同 salt 语义
 //!   换 `Id::unique(salt).with(...)` 等价派生（tooltip owner_key 先例
 //!   同手法），派生链结构不变
 //! - **锁纪律（TB-15）**：渲染在 `data_mut` 闭包**外**——layer 开头一次

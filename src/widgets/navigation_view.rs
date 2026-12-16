@@ -550,7 +550,7 @@ pub fn navigation_view(
     // ---- 键盘 ↑/↓ + Home/End（决策 10；官方 NV.cpp §2981-3019 直译 +
     //      回绕 egui 化裁定；焦点锁逐帧——tab_view 水平锁镜像）----
 
-    // 聚焦项锁竖直方向键：egui 0.37 内建方向键空间焦点导航会抢先把 ↑/↓
+    // 聚焦项锁竖直方向键：egui 0.38 内建方向键空间焦点导航会抢先把 ↑/↓
     // 移到空间上相邻的任意控件——不锁则项间移焦失效（tab_view 坑注镜像）；
     // filter 聚焦次帧起生效（set_focus_lock_filter 要求 had_focus_last_frame）
     for (i, e) in entries.iter().enumerate() {

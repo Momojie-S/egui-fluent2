@@ -112,7 +112,7 @@ popup_frame——规格见 [command-bar.md](command-bar.md)。menu_item 家族
   `text_muted`）；点击**翻转后照常关层**（官方 ToggleMenuFlyoutItem 语义——
   不保开）；a11y 带 Toggle 语义（accesskit selected 态）
 - **快捷键 `.accelerator(text)`**：右列（列距 24、**Caption 12px 字阶**——
-  官方 KeyboardAcceleratorTextBlock Caption 阶直译（res §392），egui 0.37 无
+  官方 KeyboardAcceleratorTextBlock Caption 阶直译（res §392），egui 0.38 无
   Caption 档由 Small 档 12px 同值承载、右对齐、`text_secondary`、
   margin 24,4,0,0）；accelerator 菜单容器按 **Δ 轴加宽**（见宽度模型），
   加速键列恒完整且文本列不再裁剪；无 accelerator 长文本走现役裁剪申报不变；
@@ -229,7 +229,7 @@ token：`layer_bg`、`border_default`、`divider`、`text_primary`、
   色源 border_strong → `divider`（官方 MenuFlyoutSeparator 与
   DividerStrokeColorDefault 同源——治本对齐；几何不动、像素仅随色漂）；
   a11y 同批挂 `Role::Splitter`（与新 separator 同视觉元素同语义无分叉）。
-  kittest 消费方注意：egui 0.37 `is_input` 把 Splitter 判 input——默认
+  kittest 消费方注意：egui 0.38 `is_input` 把 Splitter 判 input——默认
   check_accessibility 对无名 Splitter 必 panic（slider 先例同型），测试
   harness 需 `with_accessibility_check(false)` 豁免（tests/popup.rs 同款）
 - 弹层阴影已清零（`popup_shadow = NONE`，install_styles）——本库层级=
@@ -378,7 +378,7 @@ token：`layer_bg`、`border_default`、`divider`、`text_primary`、
   选侧与定位用的都是它，首个可见帧即终位。代价是首次开层多一帧不可见、
   内容闭包多跑一次，不加宽的菜单同样多等这一帧；淡入从测量帧起算，再量
   帧占掉淡入的头一段——弹层晚一帧出现，出现时比不再量更实一些（不透明
-  度是按 egui 0.37 的淡入式子从时钟算出来的、不是从像素读出来的：60
+  度是按 egui 0.38 的淡入式子从时钟算出来的、不是从像素读出来的：60
   赫兹下第一个可见帧约 0.37，不再量约 0.23），到完全不透明的时刻
   不变。触发必须只做一次：再量帧自己也不可见，写成「上一帧不可见就再
   量」会让弹层一直出不来——用一次性标记，标记读到即消。关层期间菜单

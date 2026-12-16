@@ -8,7 +8,7 @@
 
 ```text
 egui-fluent2/
-├── Cargo.toml          # 包定义；锁 egui 0.37
+├── Cargo.toml          # 包定义；锁 egui 0.38
 ├── README.md           # 快速上手：定位 / 接入 / 控件清单
 ├── src/
 │   ├── lib.rs          # crate 入口：模块声明 + 全量 re-export（对外 API 面在这看）
@@ -136,7 +136,7 @@ review（机制见 3.4，阶段级），发现问题打回**该阶段的实现�
 两套工具并用：
 
 - **`cargo test` 单元测试**：纯逻辑（palette 计算、颜色插值、Style 构造）
-- **`egui_kittest`**：UI 层测试。egui 官方测试库，与 egui 0.37 同版本。渲染
+- **`egui_kittest`**：UI 层测试。egui 官方测试库，与 egui 0.38 同版本。渲染
   画到内存里（不开窗口），输入（hover/点击/键盘）是构造好的事件直接塞进
   egui 的输入队列——不操作真实窗口，桌面零干扰（本机常跑占用桌面的任务，
   测试与之互不影响）

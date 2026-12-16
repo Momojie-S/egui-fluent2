@@ -78,7 +78,7 @@
 //!   外沿（双半 union rect 直调 paint_focus_ring——官方 FocusVisualMargin -1
 //!   的外扩语义由现役固定 1.5px Outside 外扩近似，r2-M2）；键盘 Space/Enter
 //!   = 主半激活信号（egui 聚焦 Sense::click 合成点击白得）
-//! - **a11y**（r2-M1 定案）：role 收敛 Button（accesskit 0.25.2——egui 0.37
+//! - **a11y**（r2-M1 定案）：role 收敛 Button（accesskit 0.25.2——egui 0.38
 //!   锁定依赖——Role 枚举无 SplitButton 变体）；官方 SplitButton +
 //!   Invoke+ExpandCollapse 双 pattern 直译尽力面，ExpandCollapse 语义 egui
 //!   无惯例通道——坑注留升级位；次半 a11y label 定案「更多」（官方本地化

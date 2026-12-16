@@ -83,7 +83,7 @@ if *open {
 - **右键与选区交互**：egui 内建 TextEdit 右键无内建菜单，`secondary_clicked()`
   探针通道干净；qfw 的「菜单弹出夺焦清选区」复原手法（LineEditMenu
   选区快照）在 egui 侧未观察到需要——如遇选区丢失场景再评估
-- **egui 0.37 的光标锚通道**：`PopupAnchor::PointerFixed`（egui
+- **egui 0.38 的光标锚通道**：`PopupAnchor::PointerFixed`（egui
   context_menu 同款）只对 `open_memory` 开放（`open_bool` 路径不触发
   open 时刻位置捕获）——本预设用「边沿帧自捕获 pointer 悬停位 +
   `PopupAnchor::Position`」等效实现，open 持态契约与 menu_flyout 一致

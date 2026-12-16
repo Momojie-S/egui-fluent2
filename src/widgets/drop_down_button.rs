@@ -11,7 +11,7 @@
 //! 载体（button 家族手法，迭代㉛随家族换载体）：`egui::WidgetAtom` 直构 +
 //! 显式 `.align2(CENTER_CENTER)`（内容对齐钉死为组件规格——button.rs
 //! 模块载体句同款）+ atoms 富内容（文本 atom + chevron 字形 atom 两段分色
-//! 分字号——官方两列网格 = egui 0.37 atom 布局对位，`.gap()` 承载官方
+//! 分字号——官方两列网格 = egui 0.38 atom 布局对位，`.gap()` 承载官方
 //! Margin 8）+ fill 每帧按状态算好直填自拼 Frame + hover 淡入 0.083s。
 //! 键盘 Tab / Space / Enter 激活与焦点由 `.sense(Sense::click())`（含
 //! FOCUSABLE）保活 + a11y 纯文本 label 由 widget_info 自设（DD-5：官方无
@@ -26,7 +26,7 @@
 //!   （三态一色——官方 rest/hover elevation 渐变收敛 + pressed 单色档收敛，
 //!   色档表三态同值 → 三态钉一色；主题现役 active=border_focus 的档差一并
 //!   钉平；原 scope 三态钉值手法随载体退役）。disabled 归 Inactive 同值
-//!   直填 + 框架 disabled_alpha 弱化（combo 口径——egui 0.37 WidgetState
+//!   直填 + 框架 disabled_alpha 弱化（combo 口径——egui 0.38 WidgetState
 //!   无 Disabled 档）。内距按描边补偿公式 −1px（[`button_inner_margin`]——
 //!   总内距仍 BUTTON_PADDING，内容沿 11px 嵌入零漂移）。「勿改用 builder
 //!   `.stroke()`」陷阱句随 egui::Button 载体退役删除（自拼帧无该通道）

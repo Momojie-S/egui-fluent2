@@ -243,11 +243,11 @@ icons：`ADD`(E710)、`CLOSE`(E711)、`SCROLL_ARROW_LEFT`(EDD9)、
   + 无 DnD 基建），非目标
 - 官方 a11y 关闭钮名 "Close Tab"/tooltip "Close tab (Ctrl+F4)"——
   本库 label「关闭」（info_bar 关闭钮先例口径）；tooltip 后置
-- egui 0.37 WidgetInfo.selected 落 accesskit 是 set_toggled 非
+- egui 0.38 WidgetInfo.selected 落 accesskit 是 set_toggled 非
   set_selected（response.rs 实读）——tab 选中态屏幕阅读器读作
   「已切换」非「已选中」，框架 gap；Role::Tab/TabList/TabPanel 三
   角色在档直通
-- egui 0.37 内建**方向键空间焦点导航会抢走 ←/→**（键盘相邻单元格
+- egui 0.38 内建**方向键空间焦点导航会抢走 ←/→**（键盘相邻单元格
   导航语义）——聚焦 tab 项须逐帧 `set_focus_lock_filter(
   horizontal_arrows)` 锁定水平方向键；**filter 次帧生效**——focus
   与按键之间需 run 一帧落定（slider 焦点锁同款手法）
@@ -281,7 +281,7 @@ icons：`ADD`(E710)、`CLOSE`(E711)、`SCROLL_ARROW_LEFT`(EDD9)、
   滚入视区的位移按本帧排版算，上一次写回没落到排版上时算出来的量会
   多一个步进量——滚入只在「上一帧没有写回」的帧发出
 - **控件刚出现的那一帧读不到悬停**：egui 拿上一帧登记的控件矩形做
-  命中测试（egui 0.37.0 `src/context.rs`:516-547）。重入归零头一帧
+  命中测试（egui 0.38.1 `src/context.rs`:528-559）。重入归零头一帧
   两枚滚动钮刚出现，悬停落不上去——「没有悬停底」在钮启用时同样
   成立，钮态断言要读字形色
 - **按住重复两枚钮各自计时**：共用一份计时，没按住的那枚每帧把它清掉，
@@ -298,7 +298,7 @@ icons：`ADD`(E710)、`CLOSE`(E711)、`SCROLL_ARROW_LEFT`(EDD9)、
 - **egui 的按住标记有窗口，长按重复不能只读它**：
   `is_pointer_button_down_on()` 对只感测点击的控件，只在按下后的 0.8 秒内、
   且指针离按下位置不超过 6 点时为真——超时或移远，egui 就把「这次按下算
-  在哪个控件上」清掉，直到松开都不重建（egui 0.37.0
+  在哪个控件上」清掉，直到松开都不重建（egui-0.38.1
   `src/input_state/mod.rs`:114-115 两项默认值 6.0 与 0.8、:1150-1153 记
   「移得太远」、:1539-1555 判「还算不算一次点击」；
   `src/interaction.rs`:229-231 据此清点击归属）。只读它做按住判定，长按到

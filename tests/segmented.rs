@@ -573,9 +573,9 @@ fn a11y_roles() {
 /// #6 后半（Default 档 `.equal_width(true)`——官方 EqualPanel Stretch 直译）：
 /// 容器 rect 宽 == available_width（kittest 窗 480 − 16×2 = 448；16/边 =
 /// **两层复合**——kittest harness 包装 Frame `outer_margin(8)`（egui_
-/// kittest 0.37 app_kind.rs L71）+ egui `Frame::central_panel`
-/// `inner_margin(8)`（egui 0.37 frame.rs L190；CentralPanel 单层默认 8/边
-/// ——s3-r1 N-s3-1 归因勘正）。两 margin 均为各库 0.37 硬编码，跨机器
+/// kittest 0.38 app_kind.rs L71）+ egui `Frame::central_panel`
+/// `inner_margin(8)`（egui 0.38 frame.rs L190；CentralPanel 单层默认 8/边
+/// ——s3-r1 N-s3-1 归因勘正）。两 margin 均为各库 0.38 硬编码，跨机器
 /// 零漂；跨 egui/kittest 版本升级时红属环境哨兵性质，实现取
 /// `ui.available_width()` 与断言同源同值）；各项 rect 宽相等（均分压缩
 /// 形态——可用宽不足照分，核实项 4）。

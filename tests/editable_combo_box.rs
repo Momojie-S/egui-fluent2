@@ -137,7 +137,7 @@ fn build_with_placeholder(
         .with_options(common::snapshot_opts().clone())
         .with_context_setup(|ctx| {
             common::context_setup(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             // （text_edit / number_box 家规——caret 闪烁关）
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })

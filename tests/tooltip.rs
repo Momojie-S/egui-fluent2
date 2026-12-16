@@ -77,7 +77,7 @@ fn build(cfg: TipCfg) -> egui_kittest::Harness<'static, RefCell<Option<Geom>>> {
         .with_context_setup(move |ctx| {
             common::context_setup(ctx);
             if cfg.zero_delay {
-                // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+                // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
                 ctx.all_styles_mut(|s| s.interaction.tooltip_delay = 0.0);
             }
         })

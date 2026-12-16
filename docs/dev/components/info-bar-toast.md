@@ -82,7 +82,7 @@ icons：`INFO`/`CHECKMARK`/`WARNING`/`ERROR`（四档 severity 图标）+
   persisted 不进序列化面）；序号自增器 u64 住 IdTypeMap；Area id =
   `("info_bar_toast", viewport, position, seq)`、动画状态键
   `("info_bar_toast_state", seq)` 同源派生——多例并存零撞号。实现期
-  核实：egui 0.37 `Id::new` 已 deprecated，按同 salt 语义换
+  核实：egui 0.38 `Id::new` 已 deprecated，按同 salt 语义换
   `Id::unique(salt).with(...)` 等价派生（tooltip owner_key 先例同手法）
 - **锁纪律**：渲染在 `data_mut` 闭包外——layer 开头一次只读
   克隆全部桶条目出锁、逐枚渲染（状态变化改本地副本）、渲染后一次

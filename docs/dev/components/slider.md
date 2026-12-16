@@ -59,8 +59,8 @@ token：`accent`、`panel_bg`、`border_strong`、`CORNER_CONTROL`。
   永久污染 `*value`——`value_at` 对 travel ≤ 0 返回范围中点（2026-11-17
   实现期留档）
 - AccessKit：节点 role=Slider + 当前值（egui `WidgetInfo::slider(enabled,
-  value: f64, label)`——0.37 实际签名，无范围参数，范围不入 AccessKit），
-  键盘 Increment/Decrement 语义与 egui 原生一致
+  value: f64, label)`——0.38 实际签名（output.rs:731），无范围参数，范围
+  不入 AccessKit），键盘 Increment/Decrement 语义与 egui 原生一致
 - 内点色三档与活动轨三档官方为 AccentFill Secondary/Tertiary 变体画刷
   （opacity 阶梯）——本库 hover/pressed 已随官方 opacity 阶梯换轨
   （`ACCENT_*_OPACITY` 单源，迭代㉑），rest = accent 本值；内点 rest

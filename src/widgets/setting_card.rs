@@ -32,8 +32,8 @@
 //!   预期形态，combo 同族坑注——勿按 bug 修）；换向态总高 =
 //!   max(MIN_HEIGHT, padding×2 + 行 1 实高 + 行距 + 行 2 实高)（官方 MinHeight
 //!   挂模板根、`*` 行取内容实高吸收富余）
-//! - **静态态无名本体构造**（实现期核实项结论）：egui 0.37
-//!   `response.rs` fill_accesskit_node_from_widget_info 对空串 label 显式
+//! - **静态态无名本体构造**（实现期核实项结论）：egui 0.38
+//!   `response.rs:1050` fill_accesskit_node_from_widget_info 对空串 label 显式
 //!   `filter(|label| !label.is_empty())`——`WidgetInfo::labeled(Role::Group,
 //!   enabled, "")` 产生**无名**节点，与 `WidgetInfo::new(Role::Group)` 产物
 //!   一致；取 labeled 形式是为让 enabled 槽传 `ui.is_enabled()`（`new` 硬编码

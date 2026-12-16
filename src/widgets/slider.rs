@@ -22,9 +22,9 @@
 //! - **步进网格**（r1 实锤）：写入统一走 `start + round((v-start)/step)*step`
 //!   再 clamp——start 相对式，负值范围天然成立；网格点 ±step 过 round 无浮点
 //!   累积；step 不整除范围时 max 仅 End 键可达（点击/拖动/←→ 吸附到次末步点）
-//! - **AccessKit**：节点 role=Slider + 当前值——egui 0.37 实际签名
-//!   `WidgetInfo::slider(enabled, value: f64, label)`，无范围参数，范围不入
-//!   AccessKit；屏幕阅读器 Increment/Decrement/SetValue 动作本迭代不接（egui
+//! - **AccessKit**：节点 role=Slider + 当前值——egui 0.38 实际签名
+//!   `WidgetInfo::slider(enabled, value: f64, label)`（output.rs:731），无范围
+//!   参数，范围不入 AccessKit；屏幕阅读器 Increment/Decrement/SetValue 动作本迭代不接（egui
 //!   原生有接，后续要对齐再翻）
 //! - **内点 rest 12 标称档**（r2-N4 留档）：官方 Normal 态 scale 0.86 的净视觉
 //!   ≈10.3px，本库取基准 12px（hover 14 = 12×1.167、pressed 9 = 12×0.71 两档

@@ -8,9 +8,9 @@ use egui::{
 };
 
 /// 深浅各一份完整 Style（增量构造：基于 `Style::default()` + 对应基线 `Visuals`，
-/// **禁止白手 new**——保住 egui 0.37 新增槽位 `ImeComposition`（中文输入组合串
+/// **禁止白手 new**——保住 egui 0.38 的内建槽位 `ImeComposition`（中文输入组合串
 /// 下划线配色，中文场景核心）/ `text_edit_bg_color` / `disabled_alpha` /
-/// `weak_text_alpha` 等）
+/// `weak_text_alpha` / `code: CodeVisuals` 等）
 fn build_style(theme: Theme) -> Style {
     let p = palette(theme);
     // 增量构造：visuals 显式给出，其余槽位取 Style::default() 再逐段覆盖（见下方）
@@ -72,7 +72,7 @@ fn build_style(theme: Theme) -> Style {
     w.active.fg_stroke = egui::Stroke::new(1.0, p.text_primary);
     w.active.corner_radius = CornerRadius::same(4);
     // open：ComboBox 等展开态（未设置会回退 egui 默认灰，脱离 palette）；
-    // disabled 无独立档（0.37 走 Visuals::disable() 自动灰化）
+    // disabled 无独立档（0.38 走 Visuals::disable() 自动灰化）
     w.open = w.hovered;
 
     // 间距节奏（4px 网格）

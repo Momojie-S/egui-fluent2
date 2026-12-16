@@ -124,7 +124,7 @@ pub const FINGERPRINT_FILE: &str = "tests/snapshots-local/FINGERPRINT";
 /// `UPDATE_SNAPSHOTS` 环境变量名（与 kittest 同名同通道）。
 const ENV_UPDATE_SNAPSHOTS: &str = "UPDATE_SNAPSHOTS";
 
-/// 快照更新模式：与 kittest 内部 `Mode`（egui_kittest-0.37.0/src/snapshot.rs
+/// 快照更新模式：与 kittest 内部 `Mode`（egui_kittest-0.38.1/src/snapshot.rs
 /// :383-387）同义的三态。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpdateMode {
@@ -137,7 +137,7 @@ pub enum UpdateMode {
 }
 
 /// 更新模式解析纯函数：ENV 原始值 → 更新模式，与 kittest `Mode::from_env`
-/// （egui_kittest-0.37.0/src/snapshot.rs:390-403）逐值同语义：未设 / `"false"` /
+/// （egui_kittest-0.38.1/src/snapshot.rs:390-403）逐值同语义：未设 / `"false"` /
 /// `"0"` / `"no"` / `"off"` → `Test`；`"true"` / `"1"` / `"yes"` / `"on"` →
 /// `UpdateFailing`；`"force"` → `UpdateAll`；其余值 panic（未知值不归入关闭集
 /// ——与 kittest 同一家规，大小写敏感）。单测直接喂参数，不碰环境变量

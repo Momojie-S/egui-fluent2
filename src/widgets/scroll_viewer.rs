@@ -25,7 +25,7 @@
 //!   盖住（官方同构 + learn 留边建议）。列表类消费方按需留边或接受遮挡。
 //! - **视口 = 收缩后矩形（egui `inner_rect` 是收缩前申请矩形）**：egui
 //!   `ScrollAreaOutput::inner_rect` 取自 `begin()`，实际排版矩形由 `end()`
-//!   按 `auto_shrink` 四分支表重算（egui-0.37.0 `scroll_area.rs:1291-1297`）
+//!   按 `auto_shrink` 四分支表重算（egui-0.38.1 `scroll_area.rs:1291-1297`）
 //!   且不公开——本件按同表重算（`shrunk_viewport`），条带绘制 / 命中带 /
 //!   溢出判定 / 输出面 `inner_rect` 统一以它为基准。默认 `auto_shrink`
 //!   下：滚动轴内容不足即收到内容长、非滚动轴随内容——条贴载体边缘而非
@@ -81,7 +81,7 @@
 //!   不进 a11y 树——偏离申报）。
 //! - **条带不进 Tab 焦点链，节点经 widget_info 注册**：官方 ScrollBar 的
 //!   `DefaultScrollBarStyle` 把 `IsTabStop` 设为 False
-//!   （ScrollBar_themeresources.xaml L206）。egui 0.37 的
+//!   （ScrollBar_themeresources.xaml L206）。egui 0.38 的
 //!   `Sense::click_and_drag()` 自带可聚焦位——可聚焦控件在
 //!   `Context::create_widget` 里被登记进焦点链（Tab、Shift+Tab 都会把焦点
 //!   落到条带上）并被建无障碍节点，所以条带命中带与角格命中件的感知都要
@@ -119,7 +119,7 @@
 //!   可见性只随两条是否在场（ScrollView.cpp L1709-1713）——静态读档
 //!   推断，未实机验证。禁用时不注册：官方禁用态整棵子树不响应输入，
 //!   本件点击落到同样禁用的内容，标准控件下效果等价。命中件感知不带可聚焦
-//!   位：egui 0.37 的 `Sense::click_and_drag()` 自带可聚焦位，可聚焦控件会
+//!   位：egui 0.38 的 `Sense::click_and_drag()` 自带可聚焦位，可聚焦控件会
 //!   被建无障碍节点并进 Tab 链——须减去 `Sense::focusable_noninteractive()`，
 //!   才不注册 a11y 节点。两条命中带（各比视觉条带宽 3px）在角内缘交叠
 //!   3×3，归纵条（后注册同口径）。任一条被按住期间另一条按「指针不在
@@ -646,7 +646,7 @@ impl ScrollViewer {
         // hover——官方 overlay 直译）。thin/expanded 态 click|drag 且不带
         // 可聚焦位（命中分流——官方 Root IsHitTestVisible 直译，thin 态箭头
         // 不可见但可点同此带；官方 ScrollBar IsTabStop=False，条带不进 Tab
-        // 焦点链——egui 0.37 的 `Sense::click_and_drag()` 自带可聚焦位，可聚焦
+        // 焦点链——egui 0.38 的 `Sense::click_and_drag()` 自带可聚焦位，可聚焦
         // 控件会被收进焦点链，须减去 `Sense::focusable_noninteractive()`，
         // 角格命中件同式）；hidden 态降 hover-only（复活侦测通道——不消费
         // 点击，点击穿透到内容）；disabled 降 hover-only（T12）。a11y 单节点
@@ -692,9 +692,9 @@ impl ScrollViewer {
         // separator 恒 14×14 可命中——可见性只随两条是否在场
         // （ScrollView.cpp L1709-1713）。以上为静态读档推断，未实机验证。
         // 禁用时不注册：官方禁用态整棵子树不响应输入，本件点击落到同样
-        // 禁用的内容——标准控件下效果等价。不注册 a11y 节点（J6）：egui 0.37
+        // 禁用的内容——标准控件下效果等价。不注册 a11y 节点（J6）：egui 0.38
         // 的 `Sense::click_and_drag()` 自带可聚焦位，可聚焦控件都会被建无障碍
-        // 节点并进 Tab 链（egui-0.37.0 context.rs `create_widget`「Make sure
+        // 节点并进 Tab 链（egui-0.38.1 context.rs:1581 `create_widget`「Make sure
         // anything that can receive focus has an AccessKit node」）——减去
         // 可聚焦位才算数；官方角格 separator 是不可聚焦的 Border
         let _corner = (h_present && v_present && enabled).then(|| {
@@ -799,7 +799,7 @@ impl ScrollViewer {
     }
 }
 
-/// 收缩后视口（egui `Prepared::end()` 四分支表同式重算——egui-0.37.0
+/// 收缩后视口（egui `Prepared::end()` 四分支表同式重算——egui-0.38.1
 /// `scroll_area.rs:1291-1297`）。egui `ScrollAreaOutput::inner_rect` 是
 /// `begin()` 的申请矩形（`end()` 之前取走），实际排版用的是按下表重算
 /// 的矩形，且 `State` 不公开它——本件按同表重算（t8-r1 C1）：
@@ -1740,7 +1740,7 @@ mod tests {
         assert_eq!(key_spline(1.0, (0.0, 0.0, 0.0, 1.0)), 1.0);
     }
 
-    /// A9 收缩后视口四分支表锚（egui-0.37.0 `scroll_area.rs:1291-1297`
+    /// A9 收缩后视口四分支表锚（egui-0.38.1 `scroll_area.rs:1291-1297`
     /// 同式——t8-r1 C1 修复面；申请矩形 340×464 @ (8,8)，四支各至少
     /// 一锚 + 左上角恒不动）：横向默认收缩（内容 1200×40）→ 340×40
     /// （滚动轴 min / 非滚动轴随内容）；全钉满 → 340×464（滚动轴原样 /

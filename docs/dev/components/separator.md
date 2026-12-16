@@ -30,7 +30,7 @@
 
 ## 坑注
 
-- **kittest 消费方注意**：egui 0.37 的 `accessibility::is_input` 把
+- **kittest 消费方注意**：egui 0.38 的 `accessibility::is_input` 把
   `Role::Splitter` 判为 input——kittest 默认 check_accessibility 对
   无名 Splitter 节点必 panic（slider 同型）。消费方测试含分隔线时需
   `with_accessibility_check(false)` 豁免或给名通道（本库测试面 popup.rs /

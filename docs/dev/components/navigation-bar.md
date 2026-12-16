@@ -147,7 +147,7 @@ icons：零新增（项图标码位调用方自传）。
 - **摆放方位**：本件是竖排侧边图标栏（qfw 文档页标题「Left
   Navigation Bar」）；控件本体无边缘约束（无窗级吸附），摆放位
   置归调用方布局——「底部导航条」是旧档误记，勿按底部条消费
-- **fill-height 件勿放 `ui.horizontal`**（egui 0.37 布局坑）：
+- **fill-height 件勿放 `ui.horizontal`**（egui 0.38 布局坑）：
   `ui.horizontal` 高度预设 `interact_size.y`（≈18px）——依赖「占
   满可用高」的控件放进去塌进 18px 高的行里（首版实测栏不可见）；
   本件栏高占满可用高，同容器横排用 `ui.horizontal_centered`
@@ -232,7 +232,7 @@ icons：零新增（项图标码位调用方自传）。
 - **越界 clamp 换算申报**：qfw 字典键空间缺键 no-op（setCurrentItem
   对不合法键直接返回）；本库索引空间 `Some` 越界每帧 clamp——
   两语义换算申报（clamp 保「Some⇒有效」不变量）
-- **a11y**：selected 落 Toggled 非 Selected（egui 0.37 框架 gap——
+- **a11y**：selected 落 Toggled 非 Selected（egui 0.38 框架 gap——
   tab_view/segmented/navigation_view 同口径；kittest 断言走
   `accesskit_node().toggled()` 通道）；selectable=false 项落
   `Role::Button`（官方 UIA 项恒 ListItem——本库语义化偏离申报）

@@ -17,7 +17,7 @@
 //! 坑注（迭代 review 实锤的机制结论，随实现留档；正典 30-spec §1 同源）：
 //!
 //! - **键盘步进预消费（探针 P1 定稿）**：TextEdit 读键走
-//!   `input.filtered_events(&event_filter)`（egui builder.rs:1228）——
+//!   `input.filtered_events(&event_filter)`（egui builder.rs:1254）——
 //!   与 `input.events` 同源。实现于 `ui.add` 前按帧首焦点预读
 //!   （`mem.has_focus(id)`）经 `count_and_consume_key(Modifiers::NONE, key)`
 //!   预消费 ↑↓/PageUp/PageDown（retain 删事件，input_state/mod.rs:712）
@@ -25,21 +25,21 @@
 //!   匹配走 `matches_logically`（modifiers.rs:211——NONE 图案不作 shift/alt
 //!   否决，Shift+↑ 也步进），与官方 PreviewKeyDown 按裸键拦截不查修饰键
 //!   同构。egui 内建方向键焦点导航不劫持（TextEdit 默认 event_filter 已含
-//!   vertical_arrows——builder.rs:148，焦点豁免分支 memory/mod.rs:575）
+//!   vertical_arrows——builder.rs:158，焦点豁免分支 memory/mod.rs:591）
 //! - **GotFocus 全选（探针 P2 定稿）**：`response.gained_focus()` 上升沿
 //!   `TextEditState::load` → `cursor.set_char_range(select_all_str)` →
-//!   `store`——TextEdit 自存于 add 内（builder.rs:1085），我们的后存覆盖；
+//!   `store`——TextEdit 自存于 add 内（builder.rs:1111），我们的后存覆盖；
 //!   下帧 TextEdit 载入时已聚焦（`owns_ime_events == has_focus`，memory/
-//!   mod.rs:1069）跳过非聚焦选区坍缩分支（builder.rs:619-621）——全选渲染
+//!   mod.rs:1118）跳过非聚焦选区坍缩分支（builder.rs:631-633）——全选渲染
 //!   存活
 //! - **Esc 丢焦豁免（探针 P3）**：egui 全局 Esc 交焦点清在 begin_pass
-//!   （memory/mod.rs:598）——按下帧 `lost_focus()` 与
+//!   （memory/mod.rs:614）——按下帧 `lost_focus()` 与
 //!   `key_pressed(Escape)` 同帧恒真，豁免裁决式
 //!   `lost_focus() && !key_pressed(Escape)`（egui DragValue 同款，
-//!   drag_value.rs:532/579）同帧生效；缓冲回退写在豁免判定同帧——
+//!   drag_value.rs:532/583）同帧生效；缓冲回退写在豁免判定同帧——
 //!   不豁免会把已回退的缓冲再提交回去
 //! - **Enter 提交不保焦点**：egui singleline Enter 即 surrender_focus
-//!   （builder.rs:1333「End input with enter」实锤）——提交语义经
+//!   （builder.rs:1357「End input with enter」实锤）——提交语义经
 //!   lost_focus 路径达成；官方 Enter 提交且焦点留框内，焦点行为偏离
 //!   官方（框架差异申报）
 //! - **官方加载期补解析无对应态**：官方 OnApplyTemplate「Text 已设、
@@ -59,12 +59,12 @@
 //!   text_edit 的「聚焦 + 缓冲非空」不同源（官方按 text 判）——边缘：
 //!   全选删除未失焦时缓冲已空而 value 仍 Some，清除钮仍可见（点击照
 //!   置 None，语义无害）
-//! - **SpinButton role 经 WidgetInfo 覆写（探针 P4 定稿）**：egui 0.37
-//!   WidgetInfo 持 accesskit Role 原值（data/output.rs:574 pub role）——
+//! - **SpinButton role 经 WidgetInfo 覆写（探针 P4 定稿）**：egui 0.38
+//!   WidgetInfo 持 accesskit Role 原值（data/output.rs:583 pub role）——
 //!   裸 `WidgetInfo::new(Role::SpinButton)` 会丢 value/placeholder 通道；
 //!   须 `WidgetInfo::text_edit(...)` 构造后直改 role 字段，三通道保全
-//!   （response.rs:1016 set_role 映射经 `Response::widget_info` 注册，
-//!   后到覆盖 TextEdit 自报 builder.rs:1088）。kittest a11y 名检查对
+//!   （response.rs:1045 set_role 映射经 `Response::widget_info` 注册，
+//!   后到覆盖 TextEdit 自报 builder.rs:1114）。kittest a11y 名检查对
 //!   SpinButton 生效（egui accessibility::is_input 含 SpinButton）——
 //!   placeholder 在场即过（has_name = label 或 placeholder）
 //! - **官方 Text 公开属性不暴露**：官方 Value/Text 双公开属性双向传播；
@@ -121,7 +121,7 @@
 //! - **双钮按压框体获焦（TextEdit drag 通道抢收）**：双钮 Sense::CLICK
 //!   常量非 focusable（不进 Tab 序——r1-I4 同款），但 hit_test 的 drag
 //!   顶物是框本体（双钮不感 drag）——按压经 TextEdit 的 did_interact
-//!   路径 request_focus 入框（builder.rs:878 实锤）。方向良性（焦点入框
+//!   路径 request_focus 入框（builder.rs:891-897 实锤）。方向良性（焦点入框
 //!   可续键盘步进）；GotFocus 全选照触发（设计无例外子句）——按钮起步
 //!   后键入为替换语义（官方钮点击不夺焦、键入无处落），up-pressed 快照
 //!   的「选中高亮+下划线」复合态属预期（基准已按实况钉住）

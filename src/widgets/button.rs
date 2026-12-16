@@ -68,7 +68,7 @@
 //!   时误当回归；Accent elevation 描边是 egui 单色 stroke 无法表达的纵向
 //!   渐变——toggle knob On 描边「省略」先例同款）；1px 描边件（standard/
 //!   drop_down——Default 档定义特征）stroke 1px border_default 直填，
-//!   内距按 egui frame.rs:313 公式 `inner_margin += expansion + 旧 stroke
+//!   内距按 egui frame.rs:312 公式 `inner_margin += expansion + 旧 stroke
 //!   宽 − 新 stroke 宽` 补偿——expansion 全态缺省恒 0（本库未覆盖）、
 //!   自拼帧基准 Frame::NONE 旧宽 0，塌缩为 −1px（[`button_inner_margin`]）
 //!   ：总内距（inner+stroke，egui frame.rs total_margin——inner_rect =
@@ -591,7 +591,7 @@ pub(crate) fn button_atom<'a>(ui: &Ui, atoms: impl IntoAtoms<'a>) -> WidgetAtom<
 
 /// 自拼帧内距（描边补偿——BA-1 ③）：egui 帧总内距 = inner_margin +
 /// stroke 宽（egui frame.rs total_margin——inner_rect = 钮 rect − 总内距，
-/// 内容嵌入深 = 两者之和）；主题通道按 egui frame.rs:313 公式
+/// 内容嵌入深 = 两者之和）；主题通道按 egui frame.rs:312 公式
 /// `inner_margin += expansion + 旧 stroke 宽 − 新 stroke 宽` 补偿使总内距
 /// 不随描边漂。自拼帧复刻该式——expansion 全态缺省恒 0（本库未覆盖）、
 /// 基准 Frame::NONE 旧 stroke 宽 0，塌缩为 `−= 新 stroke 宽`：1px 描边件

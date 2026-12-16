@@ -71,7 +71,7 @@
 //! - **按下缩放释放瞬回**（167ms 0.96 收缩、无反向动画——combo 取舍
 //!   同款）；选中按下 pill 16→8 收缩同通道 + accent pressed 档色插值
 //! - **官方 2-5 项不支持溢出**（无滚动无省略）——egui 自然布局照录
-//! - **a11y selected 落 Toggled 非 Selected**（egui 0.37 框架 gap——
+//! - **a11y selected 落 Toggled 非 Selected**（egui 0.38 框架 gap——
 //!   tab_view 同口径；kittest 断言走 `accesskit_node().toggled()` 通道）
 //! - **焦点环贴 rect**（家族口径）vs 官方 FocusVisualMargin=-3 外扩
 //!   3px——不复刻申报

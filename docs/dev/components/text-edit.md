@@ -64,10 +64,11 @@ multiline_text_edit / multiline_text_edit_with_width
   居中档——官方多行同模板无档）
 - **默认宽 = 撑满可用宽**（迭代㉙ 视觉破坏性变更——签名不变）：内部
   显式 `desired_width(ui.available_width())`。归因 = **载体有意偏离**：
-  egui 0.37 builder 无 multiline 分支，`TextEdit::multiline` 缺省同单行
-  一样吃 `text_edit_width`(280)——「撑满」非 egui 缺省语义，是本库依据
-  场景预期（多行编辑器撑满）+ XAML 布局缺省 HorizontalAlignment.Stretch
-  同向作出的偏离；`multiline_text_edit_with_width` 按传入宽定宽
+  egui 0.38 builder 的 desired_width 缺省无多行分支（builder.rs:580-584），
+  `TextEdit::multiline` 缺省同单行一样吃 `text_edit_width`(280)——「撑满」
+  非 egui 缺省语义，是本库依据场景预期（多行编辑器撑满）+ XAML 布局缺省
+  HorizontalAlignment.Stretch 同向作出的偏离；`multiline_text_edit_with_width`
+  按传入宽定宽
 - **结构：框 = 视口外沿**——Frame 包外层纵向滚动区 + 内层 TextEdit
   无框（内层带框会在封顶态把边框画进内容自然高底、随内容滚走被
   裁）；margin
@@ -166,7 +167,7 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
   at_most 钳制故 +2，默认撑满 desired(available) 触发钳制、外沿加回
   恰 == available（同一函数两分支两值——tests/text_edit_width.rs 口径）
 - **多行默认撑满为载体有意偏离 + 破坏性申报**：egui 缺省同吃
-  `text_edit_width`(280)（builder 无 multiline 分支），撑满是本库
+  `text_edit_width`(280)（desired_width 缺省无多行分支），撑满是本库
   场景预期决策非缺省语义——默认宽 280 → 撑满为视觉破坏性变更，
   README 申报位（迭代㉙）
 - **单行垂直居中载体差异（迭代㉙）**：官方无「单行 = 垂直居中」机制
@@ -190,6 +191,10 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
   按钮留位置。框宽 71 时文本区宽是单行 19、密码框 15、搜索框为负
   （文字不可见）。官方同样如此——这是门槛语义的直译，不是本库额外的
   行为；需要给文字留空间的调用方把框放宽到明显大于阈值
+- **多行框滚动区实例隔离**：内层纵向滚动区的持久 id 由外层自动 id 加
+  私有盐 `fluent2_ml_scroll`（`ML_SCROLL_ID_SALT`）派生——同一 ui 里并排
+  多个多行框各自持有滚动状态（滚轮只滚命中框），也不触发 egui 的
+  ScrollArea ID 冲突警告（gallery 的未封顶 + 封顶 120 双多行框是常驻回归面）。
 
 ## 验收标准
 
@@ -218,6 +223,9 @@ token：`input_bg`、`border_default`、`accent`、`accent_fg`、
   focused-scrolled 下划线视口底形态、双主题对比度、hint 显示
 - **人验收**：hosts 编辑器场景实机——键入流（高度跟随 + 100ms 动画节奏）、
   封顶滚动体验、与单行并排观感一致性拍板
+- 多行框实例隔离：同一 ui 两个多行框滚轮只滚命中框（tests/multiline_text_edit.rs
+  `two_multiline_boxes_isolate_scroll_state`）；gallery 全图无 ScrollArea 警告
+  形状（tests/snapshot.rs `gallery_emits_no_scroll_area_id_clash_warning`）。
 
 宽度通道与居中（迭代㉙，tests/text_edit_width.rs——①④③ 归本页测试面）：
 

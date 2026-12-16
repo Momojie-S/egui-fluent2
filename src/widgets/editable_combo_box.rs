@@ -129,7 +129,7 @@
 //!   已改 label 而选区仍旧值（次帧才跟上）的**同帧 text/selection 错位
 //!   消除**（读屏面，非测试专属收益）。边界钉源：TextPosition 公式复刻
 //!   egui `text_run_position`（单行 row 0、255 字符分块边界规则随源），
-//!   **egui 0.37 同版锁（Cargo.toml 铁律）下恒定；跨版漂移需随源跟随**
+//!   **egui 0.38 同版锁（Cargo.toml 铁律）下恒定；跨版漂移需随源跟随**
 //!   。选区高亮绘制仍次帧收敛（绘制读 add 内状态，无同帧通道——续键
 //!   入整段替换语义不受影响，探针实证）
 //! - **disabled 手绘位**：glyph 直换 `text_muted`（手绘位吃不到框架
@@ -1028,7 +1028,7 @@ fn store_text_cursor(ui: &Ui, edit_id: Id, range: Option<CCursorRange>) {
 /// 同帧 store 次帧才反映——补全写回帧把写定选区直接覆盖进当前 pass 的
 /// 节点树，消除「text 已改 label 而选区仍旧值」的同帧 a11y 错位并支撑
 /// D3 单帧断言通道。TextPosition 公式复刻 egui `text_run_position`
-/// （单行 row 0；255 字符分块边界规则随源）——egui 0.37 同版锁下恒定，
+/// （单行 row 0；255 字符分块边界规则随源）——egui 0.38 同版锁下恒定，
 /// 跨版漂移需随源跟随。
 fn push_text_selection(ctx: &Context, edit_id: Id, range: CCursorRange) {
     const MAX_CHARS_PER_TEXT_RUN: usize = 255; // egui accesskit_text 同值

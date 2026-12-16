@@ -37,7 +37,7 @@ fn build(state: String) -> egui_kittest::Harness<'static, String> {
         // blink=false：显式钉死光标相位，快照确定性不依赖 kittest 默认行为
         .with_context_setup(|ctx| {
             egui_fluent2::install_styles(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .build_ui_state(
@@ -57,7 +57,7 @@ fn build_disabled(state: String) -> egui_kittest::Harness<'static, String> {
         .with_size(egui::vec2(320.0, 96.0))
         .with_context_setup(|ctx| {
             egui_fluent2::install_styles(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .build_ui_state(
@@ -222,7 +222,7 @@ fn build_snap(
         .with_options(common::snapshot_opts().clone())
         .with_context_setup(|ctx| {
             common::context_setup(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .build_ui_state(
@@ -1369,7 +1369,7 @@ fn te_narrow_harness_body_size(
         .allow_missing_glyphs()
         .with_context_setup(move |ctx| {
             egui_fluent2::install_styles(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| {
                 style.visuals.text_cursor.blink = false;
                 if let Some(size) = body_size {
@@ -1411,7 +1411,7 @@ fn pw_width_harness(
         .allow_missing_glyphs()
         .with_context_setup(|ctx| {
             egui_fluent2::install_styles(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .build_ui_state(
@@ -1444,7 +1444,7 @@ fn search_width_harness(
         .allow_missing_glyphs()
         .with_context_setup(|ctx| {
             egui_fluent2::install_styles(ctx);
-            // egui 0.37 无 Context::style_mut，双主题同改走 all_styles_mut
+            // egui 0.38 无 Context::style_mut，双主题同改走 all_styles_mut
             ctx.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
         })
         .build_ui_state(

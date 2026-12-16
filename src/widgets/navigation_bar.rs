@@ -96,7 +96,7 @@
 //!   干扰——框架弱化只作用于 disabled Ui 整体，本件 disabled 判定在
 //!   项级显式分流，非 disabled 链路 rest 0.6 档无叠加弱化，10-ui 核
 //!   实项 2 回填）
-//! - **a11y selected 落 Toggled 非 Selected**（egui 0.37 框架 gap——
+//! - **a11y selected 落 Toggled 非 Selected**（egui 0.38 框架 gap——
 //!   tab_view/segmented/navigation_view 同口径；kittest 断言走
 //!   `accesskit_node().toggled()` 通道）；selectable=false 项落
 //!   `Role::Button`（官方 UIA 项恒 ListItem——本库语义化偏离申报：
@@ -515,7 +515,7 @@ impl NavBar {
         //      no-op + 跳过 disabled；qfw 无键盘——键盘集来源申报官方
         //      亲缘）----
 
-        // 聚焦项锁竖直方向键：egui 0.37 内建方向键空间焦点导航会抢先
+        // 聚焦项锁竖直方向键：egui 0.38 内建方向键空间焦点导航会抢先
         // 把 ↑/↓ 移到空间上相邻的任意控件——不锁则项间移焦失效
         // （navigation_view 逐字同款；filter 聚焦次帧起生效——
         // set_focus_lock_filter 要求 had_focus_last_frame）

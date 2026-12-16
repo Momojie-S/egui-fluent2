@@ -1,6 +1,6 @@
 # egui-fluent2
 
-自用 Fluent 2（Windows 11 / WinUI 3 原生设计语言）主题与控件子集，实现于 egui 0.37。
+自用 Fluent 2（Windows 11 / WinUI 3 原生设计语言）主题与控件子集，实现于 egui 0.38。
 
 从 rust-switchhosts R3–R5 三轮实机打磨的手绘控件提炼而来，逐步向 Fluent 2 官方规范
 全集补齐。目标：应用一眼可辨「Win11 原生应用」。
@@ -95,6 +95,13 @@ let p = palette(ctx.theme());
 
 ## 破坏性变更申报
 
+- **v0.x 破坏性（egui 0.38 适配批）**：依赖升级到 `egui` / `eframe` /
+  `egui_kittest` 0.38（与消费项目同版 unify 铁律不变；消费项目锁 0.37 时
+  须同批升级）。库的公开签名、re-export、颜色 token 零变化。行为修正：
+  `multiline_text_edit` 两个实例并排时各自持有独立滚动状态（滚一个框另
+  一个不动），gallery 与测试画面无 egui ID 冲突警告；升级后既有多行框
+  在运行态记下的滚动偏移会重置一次（重启等价）。申报同时见
+  docs/dev/components/text-edit.md 与 docs/dev/foundations/style.md
 - **v0.x 破坏性（迭代㊼）**：`password_edit` 的显隐钮出现条件收口
   到官方——聚焦后键入内容才出现；预填密码后聚焦不再出钮；聚焦后在已有
   内容上继续键入也不出钮；聚焦期间由调用方填入内容（包括填入与键入同
@@ -128,7 +135,7 @@ let p = palette(ctx.theme());
   docs/dev/components/number-box.md 规格（仓库无 CHANGELOG 文件，申报落
   本行——库惯例）
 - **v0.x 破坏性（迭代㉙）**：`multiline_text_edit` 默认宽 280 → 撑满可用宽
-  （egui builder 无 multiline 分支、缺省同单行一样吃 `text_edit_width`=280
+  （egui builder 的 desired_width 缺省无多行分支、缺省同单行一样吃 `text_edit_width`=280
   ——多行编辑器撑满是场景预期，本库有意偏离载体缺省）。签名不变零迁移；
   需要定宽的调用方改用 `multiline_text_edit_with_width`。申报同时见
   docs/dev/components/text-edit.md 规格（仓库无 CHANGELOG 文件，申报落

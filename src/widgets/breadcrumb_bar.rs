@@ -147,7 +147,7 @@
 //! - **溢出态 a11y**：隐藏项不注册 interact（结构性不在焦点链与 a11y
 //!   树——官方 arrange 零矩形 + ellipsis 降 Raw 的等价更干净形态，BB-11
 //!   申报）；官方可见项重编号 PositionInSet/SizeOfSet 与焦点首次落入编排
-//!   砍档申报（前者 egui 0.37 / accesskit 无通道；后者由 Tab 序注册次序
+//!   砍档申报（前者 egui 0.38 / accesskit 无通道；后者由 Tab 序注册次序
 //!   天然达成——ellipsis 注册最前，行为等价无专门编排）
 //! - **焦点锁 filter 次帧生效**：聚焦项逐帧
 //!   `set_focus_lock_filter(horizontal_arrows)`（egui 内建方向键空间焦点
@@ -523,7 +523,7 @@ pub fn breadcrumb_bar(
         .chain(responses[..interactive_count].iter())
         .collect();
 
-    // 聚焦项锁横向方向键：egui 0.37 内建方向键空间焦点导航会抢先移焦——
+    // 聚焦项锁横向方向键：egui 0.38 内建方向键空间焦点导航会抢先移焦——
     // 不锁则项间移焦失效（navigation_bar.rs L522-534 竖直锁水平镜像；
     // filter 次帧生效——focus 后先 run 一帧再按键）
     for (pos, resp) in focus_responses.iter().enumerate() {
@@ -732,12 +732,12 @@ pub fn breadcrumb_bar(
             ui.set_min_height(BREADCRUMB_DROPDOWN_MIN_HEIGHT);
             // 宽度稳态锚（I-t2-1——与 builder `.width(popup_width)` 同值
             // 双保险）：Area::end 每帧 `state.size = content min_size` 无
-            // 条件覆盖（egui area.rs L734）——行本体 = area − 12、内容
+            // 条件覆盖（egui area.rs L739）——行本体 = area − 12、内容
             // min_size 只含 margin.left → 无锚则 area 每帧 −5 失控收缩
             // （逐帧实测 578 → 每帧 −5 递减踩坑）；min_width 顶底后
             // min_size ≥ 钉定宽恒成立、area 稳定在钉定值（combo_box 同
             // 款自锁——L452 `ui.set_min_width(ui.available_width())` 的
-            // 家族机制，行号随 egui 0.37.0 实勘勘正——t2-r2 Minor 4）
+            // 家族机制，行号随 egui 0.38.1 实勘勘正——t2-r2 Minor 4）
             ui.set_min_width(popup_width);
             // 行距全由 margin 纵和 6 承担（popup.md「勿叠 egui 默认项距」
             // 坑注同款）

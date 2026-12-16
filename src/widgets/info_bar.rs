@@ -31,7 +31,7 @@
 //!   不可预知，预留取大更易转纵向、横排不溢出）对 `available_width`，超限
 //!   转纵向；极端长动作钮（实宽超预留且余量吃尽）横排溢出行为未定义，归
 //!   调用方文案纪律
-//! - **本体 a11y**：Role = `Role::Dialog`（核实项结论——egui 0.37
+//! - **本体 a11y**：Role = `Role::Dialog`（核实项结论——egui 0.38
 //!   `WidgetInfo::labeled` 直收 accesskit Role，`Role::Dialog` 构造可用，
 //!   官方 IsDialog 直译）；label = [`INFOBAR_LABEL`] 组件级固定名（取
 //!   Title/Message 文本则与段节点同名，kittest label 查询双匹配 panic）；
@@ -39,7 +39,7 @@
 //!   ——egui hit_test.rs 实读，hover 级节点不拦截关闭钮/动作钮点击）
 //! - **动作钮槽样式隔离**：闭包包子 Ui（scope_builder/horizontal）执行，
 //!   accent 前景与透明钮底样式只落子 Ui——直接 style_mut 落外层 ui 即样式
-//!   泄漏（egui ui.rs:404-410 实读，r3-m4 钉死）
+//!   泄漏（egui ui.rs:408-421 实读，r3-m4 钉死）
 //! - **纵向自然高的实现手法**：背景/描边先占 painter 插入序（`Shape::Noop`
 //!   占位，Frame::show 同手法），内容流渲染完按实际范围回填——内容画在底色
 //!   之上且本体高度由内容（含动作钮实际高）自然决定
@@ -175,7 +175,7 @@ pub fn info_bar(
     action: Option<impl FnOnce(&mut Ui)>,
 ) -> Response {
     // open 门（官方 Collapsed 直译）：false 时完全不渲染。空 Response 钉死
-    // 可编译形态（egui 0.37 Response 无 Default impl——r1-I4② 探针实证）
+    // 可编译形态（egui 0.38 Response 无 Default impl——r1-I4② 探针实证）
     if !*open {
         return ui.allocate_exact_size(Vec2::ZERO, Sense::hover()).1;
     }

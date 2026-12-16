@@ -775,7 +775,7 @@ impl TeachingTip {
         let ctx = ui.ctx().clone();
         let p = palette(ctx.theme());
         // 窗界（ShouldConstrainToRootBounds 恒 true 口径）——content_rect
-        // 与 egui popup 翻屏判定同基准（0.37 无 screen_rect，改名申报）
+        // 与 egui popup 翻屏判定同基准（ctx.content_rect()）
         let window = ctx.content_rect();
         let is_targeted = anchor.is_some();
 
@@ -1203,7 +1203,7 @@ fn body_label(ui: &mut Ui, text: WidgetText) {
 ///
 /// `base_w` = 贴宽基准（上帧实测气泡宽，show 传入）：标题列顶满
 /// base_w − 12 行宽（allocate_ui_with_layout 的 desired_size 非强制最小宽
-/// ——egui 0.37 ui.rs scope_dyn 按子实际 min_rect 推进父游标；set_min_width
+/// ——egui 0.38 ui.rs:2452 scope_dyn 按子实际 min_rect 推进父游标；set_min_width
 /// 钳住子 ui 宽度 → 游标推进满列 → ✕ 落点钉在气泡右缘、不随标题长度浮动
 /// ——I-1 修复；基准取实测宽而非 max_rect，防最小气泡被贪满链顶到 320）。
 fn title_row(
@@ -1251,7 +1251,7 @@ fn title_row(
         let title_w = ((base_w - CONTENT_MARGIN) - icon_w - title_right_inset).max(0.0);
         let label = title.clone().size(FONT_SIZE_BODY).strong();
         // 强制占满标题列（allocate_ui_with_layout 的 desired_size 非强制
-        // 最小宽——egui 0.37 ui.rs scope_dyn 按子实际 min_rect 推进父游标；
+        // 最小宽——egui 0.38 ui.rs:2452 scope_dyn 按子实际 min_rect 推进父游标；
         // set_min_width 钳住子 ui 宽度 → 游标推进满列 → ✕ 落点钉在气泡
         // 右缘、不随标题长度浮动——I-1 修复）。set_min_height 钳列高
         // CLOSE_BUTTON_SIZE 40 = ✕ 命中区的行高实测参与（Align::Min 无

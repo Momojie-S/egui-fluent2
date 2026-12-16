@@ -2,7 +2,7 @@
 //! 正典回写归 docs/dev/components/combo-box.md 文档阶段）。
 //!
 //! WinUI ComboBox：关闭态按钮（当前选中 + ChevronDown 箭头，无选中显示
-//! placeholder）→ 点击展开列表弹层 → 点项选择即关。弹层复用 egui 0.37
+//! placeholder）→ 点击展开列表弹层 → 点项选择即关。弹层复用 egui 0.38
 //! [`Popup`]（kind(Menu)——层内方向键导航白得；Escape 关层是 Popup 对一切
 //! kind 的通用路径；Enter/Space 提交也是白得：聚焦的 `Sense::click` 控件在
 //! Enter/Space 帧得合成点击 → `clicked()` 真 → 项点选择即关同路径自动覆盖，

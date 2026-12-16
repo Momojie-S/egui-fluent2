@@ -2,7 +2,7 @@
 //! 规格：迭代 change 10-ui.md 权威表，正典回写归
 //! docs/dev/components/popup.md 文档阶段）。
 //!
-//! 包装 egui 0.37 自带 [`egui::Popup`] 容器——锚件定位/自动翻屏/关闭语义/
+//! 包装 egui 0.38 自带 [`egui::Popup`] 容器——锚件定位/自动翻屏/关闭语义/
 //! Escape/层内方向键导航全链继承（不白手起家），叠 Fluent 视觉预设：
 //! `layer_bg` 底、1px `border_default` 边、`CORNER_WINDOW`(8) 容器圆角、
 //! 官方 padding 栅格（XAML "left,top,right,bottom" 逐项映射）、无阴影
@@ -657,7 +657,7 @@ pub fn menu_flyout<R>(
 ///
 /// 代价：首次开层多一帧不可见（60 赫兹下约 16.7 毫秒），内容闭包多跑
 /// 一次；淡入从测量帧起算、再量帧也占淡入时间——弹层晚一帧出现，一
-/// 出来就比不再量时更实一些（不透明度是按 egui 0.37 的淡入式子从时钟算
+/// 出来就比不再量时更实一些（不透明度是按 egui 0.38 的淡入式子从时钟算
 /// 出来的、不是从像素读出来的：60 赫兹下首个可见帧约 0.37，不再量约
 /// 0.23），到完全不透明的时刻不变。
 ///
@@ -887,7 +887,7 @@ impl<'a> MenuItem<'a> {
                     ui,
                     Some(TextWrapMode::Extend),
                     f32::INFINITY,
-                    TextStyle::Small, // 官方 KeyboardAcceleratorTextBlock Caption 阶直译（res §392，12px）——egui 0.37 无 Caption 档，本库 Small 档 12px 同值承载（style.rs 字阶 ramp：Body 14 / Small 12；impl-r1 F2 仲裁修正，初实现 Body 14 为漏译）
+                    TextStyle::Small, // 官方 KeyboardAcceleratorTextBlock Caption 阶直译（res §392，12px）——egui 0.38 无 Caption 档，本库 Small 档 12px 同值承载（style.rs 字阶 ramp：Body 14 / Small 12；impl-r1 F2 仲裁修正，初实现 Body 14 为漏译）
                 )
             });
 

@@ -47,14 +47,14 @@
 //!   gate = per-id 锁存「按钮上一帧已可见」（帧首读、渲染收尾写，**按住本框
 //!   期间冻结写入**），语义=手势开始时按钮已存在才分流。锁存动因（kittest
 //!   裸单事件逐帧实测 2026-11-17）：点击授焦落在按下帧（pointer_interaction
-//!   → request_focus，builder.rs:880-882 实锤），真实点击按下与释放隔帧到达，
+//!   → request_focus，builder.rs:891-897 实锤），真实点击按下与释放隔帧到达，
 //!   释放帧帧首聚焦预查已见聚焦——单纯帧首聚焦 gate 挡不住「未聚焦首点按钮
 //!   区误清空」（修复前实测 "草稿" 被清成 ""，10-ui 官方语义=只落光标）；
 //!   冻结写入把判定钉在手势开始前的值，settle 帧里按钮中途出现（聚焦后出现，
 //!   官方语义）也不污染判定；按下/释放同帧打包的输入同样被挡。锁存只管
 //!   分流——按钮**出现**时点按授焦路径分两档：**点击授焦**自释放帧起可见
 //!   （当帧分流生效）；**Tab/键盘授焦**在按键帧帧内经 interested_in_focus
-//!   落定（context.rs:1539），按钮**次帧**出现。守卫断言见 tests/text_edit.rs
+//!   落定（context.rs:1558），按钮**次帧**出现。守卫断言见 tests/text_edit.rs
 //!   first_click_on_button_zone_of_unfocused_box_only_places_caret 与
 //!   focused_box_button_zone_click_clears（正向对照）
 //! - **拖选帧序**（r3-N3 实锤 text_cursor_state.rs:204-218）：egui 拖选扩展
@@ -80,10 +80,11 @@
 //! - **宽度通道与多行默认撑满（迭代㉙）**：家族四件 `_with_width` 变体 =
 //!   主函数 + `desired_width` 单点覆盖（width = egui 直传、**无下限钳制**
 //!   ——退化/零宽随载体语义，不做防御）。**多行默认宽 280 → 撑满是本库
-//!   载体有意偏离**（egui 0.37 builder 无 multiline 分支 builder.rs
-//!   L568-572，`TextEdit::multiline` 缺省同单行一样吃 `text_edit_width`
-//!   =280——「撑满」非 egui 缺省语义：依据 = 多行编辑器撑满是场景预期 +
-//!   XAML 布局缺省 HorizontalAlignment.Stretch 同向；**视觉破坏性变更
+//!   载体有意偏离**（egui 0.38 builder 的 desired_width 缺省无多行分支
+//!   builder.rs:580-584，`TextEdit::multiline` 缺省同单行一样吃
+//!   `text_edit_width` =280——「撑满」非 egui 缺省语义：依据 = 多行编辑器
+//!   撑满是场景预期 + XAML 布局缺省 HorizontalAlignment.Stretch 同向；
+//!   **视觉破坏性变更
 //!   ——README 申报**）。返回 rect 口径分叉（at_most 钳制）：变体传值
 //!   ≤ 内容可用宽（不出滚动条态 = available − 2）不触发钳制 → 多行返回
 //!   = 传值 + 2（Frame 外沿含 stroke 每侧 1px）；默认撑满 desired(available)
@@ -274,7 +275,7 @@ fn text_edit_with_hint_inner(
     let p = palette(ui.ctx().theme());
 
     // id 预查：builder 不设显式 id 时 show() 内部取 `ui.next_auto_id()`
-    // （builder.rs:531-537 实锤，peek 不消费）——同一 id 做帧首聚焦预查
+    // （builder.rs:538-549 实锤，peek 不消费）——同一 id 做帧首聚焦预查
     let id = ui.next_auto_id();
 
     // 清除按钮可见性（帧首预查，与让位 margin / hover 子节点同一判定源）：
@@ -930,10 +931,11 @@ pub fn multiline_text_edit(
     hint: impl Into<WidgetText>,
     max_height: Option<f32>,
 ) -> Response {
-    // 默认撑满可用宽（**载体有意偏离**——egui 0.37 builder 无 multiline
-    // 分支，`TextEdit::multiline` 缺省同单行一样吃 `text_edit_width` = 280；
-    // 多行编辑器撑满是场景预期 + XAML 布局缺省 HorizontalAlignment.Stretch
-    // 同向。视觉破坏性变更：默认宽 280 → 撑满——README 申报）
+    // 默认撑满可用宽（**载体有意偏离**——egui 0.38 builder 的
+    // desired_width 缺省无多行分支，`TextEdit::multiline` 缺省同单行一样吃
+    // `text_edit_width` = 280；多行编辑器撑满是场景预期 + XAML 布局缺省
+    // HorizontalAlignment.Stretch 同向。视觉破坏性变更：默认宽 280 → 撑满
+    // ——README 申报）
     multiline_text_edit_inner(ui, text, hint, max_height, Some(ui.available_width()))
 }
 
@@ -1254,7 +1256,7 @@ fn button_fits_width(frame_width: f32, font_size: f32) -> bool {
 ///
 /// 置位要同时满足「调用开始时为空」与「本帧变更是输入事件」。调用方在两帧
 /// 之间改写文本时，调用开始时读到的已经是改写后的值，不置位（对齐官方：程序
-/// 设置 `Password` 属性不置位）。`changed()` 门控在 egui 0.37 下是防御性的
+/// 设置 `Password` 属性不置位）。`changed()` 门控在 egui 0.38 下是防御性的
 /// ——文本从空变非空只能经输入事件发生，真值表里它只在「调用开始空、本帧
 /// 非空、无输入事件」那一行上有判别力；留着它把「只认输入」写进判定式，不靠
 /// egui 内部实现来保证
@@ -1431,7 +1433,7 @@ mod button_gate_tests {
         );
         assert!(
             !f(false, false, true, false, false), // {11} 防御行：调用开始空、本帧非空、无输入事件
-            "egui 0.37 下到不了；changed() 门控的判别点"
+            "egui 0.38 下到不了；changed() 门控的判别点"
         );
     }
 }

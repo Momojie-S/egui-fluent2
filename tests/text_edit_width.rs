@@ -10,7 +10,7 @@
 //! - multiline 返回 rect = Frame 外沿含 stroke 每侧 1px（desired_width 只定
 //!   视口宽）→ 变体传 200 返回 202（+2）
 //! - multiline 默认撑满：desired(available) 触发 at_most 钳制（emath
-//!   at_most=min；builder.rs L566-573），Frame 外沿恰抵 → 返回恰 ==
+//!   at_most=min；builder.rs L578-584），Frame 外沿恰抵 → 返回恰 ==
 //!   available（原样、无 +2）——同一函数两分支两值，断言勿统一
 //!
 //! 确定性来源与 tests/text_edit.rs 相同（内置字体 / allow_missing_glyphs /

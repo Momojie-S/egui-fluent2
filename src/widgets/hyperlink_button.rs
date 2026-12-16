@@ -37,7 +37,7 @@
 //!   painter 整体——显式着色文本（text_muted 段色）**同样吃** 0.5 弱化
 //!   （disabled 合成实测 ≈0.5×text_muted 叠底，dark ≈#3E4145 系），与
 //!   设计色档表「text_muted + 框架弱化」一致（r2-N2 机制表述更正——原
-//!   「段色烘焙不吃 alpha」与 egui 0.37 实况相反；flat_text_button 家族
+//!   「段色烘焙不吃 alpha」与 egui 0.38 实况相反；flat_text_button 家族
 //!   同况）
 
 use egui::{

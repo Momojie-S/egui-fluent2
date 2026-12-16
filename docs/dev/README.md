@@ -37,7 +37,7 @@ apply_preference(ctx, pref);                         // 按偏好生效（System
 
 ## 版本与发布
 
-- 锁定 egui 0.37（与消费项目同版本 unify；升级 egui 是决策级变更，先改文档）
+- 锁定 egui 0.38（与消费项目同版本 unify；升级 egui 是决策级变更，先改文档）
 - 发布走 tag（`v0.1.0` 起）；消费项目以 `branch = "main"` 依赖 + Cargo.lock 锁 rev
 
 ## 官方参考

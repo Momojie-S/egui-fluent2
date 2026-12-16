@@ -206,7 +206,7 @@ icons：零新增（官方 PivotItem 无 icon 概念）。
   （几何不同构直译断裂）
 - **换选通知**：官方 SelectionChanged 语义 = `*selected` 写回本身
   （不另发回调）——变化边沿调用方 diff
-- **a11y selected 落 Toggled 非 Selected**（egui 0.37 框架 gap——
+- **a11y selected 落 Toggled 非 Selected**（egui 0.38 框架 gap——
   tab_view/segmented 同口径；kittest 断言走 `accesskit_node()
   .toggled()` 通道）
 - 快照字体：内置字体链——CJK 字符落替换形（allow_missing_glyphs；

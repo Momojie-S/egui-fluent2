@@ -86,7 +86,7 @@ fn build_titled(
         )
 }
 
-/// 开层收敛规程：state 置位（kittest lib.rs:638 在位；无指针注入无 hover/
+/// 开层收敛规程：state 置位（kittest lib.rs:666 在位；无指针注入无 hover/
 /// 光标污染）→ run()（sizing pass）→ run()（可见帧）。
 fn opened(theme: egui::Theme) -> egui_kittest::Harness<'static, TipState> {
     let mut harness = build(theme);

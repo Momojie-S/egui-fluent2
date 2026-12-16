@@ -1,4 +1,4 @@
-//! egui-fluent2：自用 Fluent 2（Windows 11 / WinUI 3）主题与控件子集，实现于 egui 0.37。
+//! egui-fluent2：自用 Fluent 2（Windows 11 / WinUI 3）主题与控件子集，实现于 egui 0.38。
 //!
 //! 从 rust-switchhosts R3–R5 三轮实机打磨的手绘控件提炼而来；不追求覆盖 Fluent 2
 //! 全集，只沉淀自己用得上的部分（`docs/dev/` 是唯一规格依据，token 表即验收
