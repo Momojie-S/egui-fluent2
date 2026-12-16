@@ -28,7 +28,7 @@ fn build_style(theme: Theme) -> Style {
     v.extreme_bg_color = p.input_bg;
     v.text_edit_bg_color = Some(p.input_bg);
     v.faint_bg_color = p.faint_bg;
-    v.code_bg_color = p.code_bg;
+    v.code.bg_color = p.code_bg;
     v.window_stroke = egui::Stroke::new(1.0, p.border_default);
     v.window_corner_radius = CornerRadius::same(8);
     v.menu_corner_radius = CornerRadius::same(8);
