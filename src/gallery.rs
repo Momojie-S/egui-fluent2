@@ -871,6 +871,51 @@ fn scroll_viewer_section(ui: &mut Ui) {
         });
 }
 
+/// FlowLayout / AdaptiveFlowLayout 演示节（迭代㊾装配）。零 GalleryState
+/// 增量——两布局均为纯布局、无状态（无调用方持态通道）。Flow 载体（P1）：
+/// 默认 10/10 间距下混合排标准钮 / label / 固定宽子 Ui（两行内容），展示
+/// 换行与行高差；Adaptive 载体（P2/P3）：min150 下六张 simple_card（可用宽
+/// 608 → 3 列等宽），展示等宽多列。容器零绘制、子项色随主题（P4 深浅切换
+/// 无残留）。
+fn flow_layout_section(ui: &mut Ui) {
+    ui.label("FlowLayout（默认 10/10）——标签 / 按钮 / 固定宽子 Ui 混合换行：");
+    let _ = crate::flow_layout(ui, |ui| {
+        let _ = crate::standard_button(ui, "流式钮甲");
+        ui.label("流式标签 1");
+        // 固定宽子 Ui 120：Flow 容器 wrap_mode = Extend 会继承到子 Ui，
+        // 显式重置 None 令内容按子 Ui 宽换行（flow_layout.rs 坑注 3——不
+        // 重置时长文本单行撑破固定宽）
+        ui.allocate_ui_with_layout(vec2(120.0, 0.0), Layout::top_down(Align::Min), |ui| {
+            ui.set_min_width(120.0);
+            ui.set_max_width(120.0);
+            ui.style_mut().wrap_mode = None;
+            ui.label("复合项 · 两行");
+            ui.label("固定宽 120");
+        });
+        let _ = crate::standard_button(ui, "流式钮乙");
+        ui.label("流式标签 2");
+        ui.label("流式标签 3");
+        ui.label("流式标签 4");
+        ui.label("流式标签 5");
+        ui.label("流式标签 6");
+        ui.label("流式标签 7");
+        let _ = crate::standard_button(ui, "流式钮丙");
+        ui.label("流式标签 8");
+    });
+    ui.label("AdaptiveFlowLayout（min150）——卡片等宽分列，随可用宽自动增减列数：");
+    let _ = crate::AdaptiveFlowLayout::new()
+        .widget_minimum_width(150.0)
+        .show(ui, |flow| {
+            for i in 1..=6 {
+                flow.item(|ui| {
+                    let _ = crate::simple_card(ui, |ui| {
+                        ui.label(format!("流式卡片 {i}"));
+                    });
+                });
+            }
+        });
+}
+
 /// 固定宽格子（复选框行五格共用）：给整行命中件一个钉宽子 Ui——整行命中件
 /// 直接横排会把首个撑到剩余全宽、把宿主可用宽推宽（下方 InfoBar 选择器行
 /// 坑注同一失效模式，修法同法：`allocate_ui_with_layout` 钉 宽 × 行高 28）。
@@ -1835,6 +1880,9 @@ pub fn gallery_ui(ui: &mut Ui, state: &mut GalleryState) {
     // wheel 与条带交互 / 横向宽条带——箭头点击通道 / 双向小窗——角部形态
     // ）。详见 scroll_viewer_section doc
     scroll_viewer_section(ui);
+    // FlowLayout / AdaptiveFlowLayout 演示节（迭代㊾）：Flow 混合尺寸换行 +
+    // Adaptive 等宽卡列；零状态袋增量。详见 flow_layout_section doc
+    flow_layout_section(ui);
     // NavigationView 行：pane 开合钮联动 + 动态项集（一项带两子项）+
     // footer 两项 + content 区显示选中路径。人验收载体：切页（指示器随
     // 选）、开合 pane（320↔48）、子项展开收起（内联缩进 31）、footer 项
