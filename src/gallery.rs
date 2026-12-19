@@ -884,7 +884,7 @@ fn flow_layout_section(ui: &mut Ui) {
         ui.label("流式标签 1");
         // 固定宽子 Ui 120：Flow 容器 wrap_mode = Extend 会继承到子 Ui，
         // 显式重置 None 令内容按子 Ui 宽换行（flow_layout.rs 坑注 3——不
-        // 重置时长文本单行撑破固定宽）
+        // 重置时，长文本单行撑破固定宽）
         ui.allocate_ui_with_layout(vec2(120.0, 0.0), Layout::top_down(Align::Min), |ui| {
             ui.set_min_width(120.0);
             ui.set_max_width(120.0);

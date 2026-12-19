@@ -1,4 +1,4 @@
-//! flow_layout / adaptive_flow_layout 断言（迭代㊸「FlowLayout / AdaptiveFlowLayout」
+//! flow_layout / adaptive_flow_layout 断言（迭代㊾「FlowLayout / AdaptiveFlowLayout」
 //! T1 断言先行——设计定稿 `.temp/changes/2026-12-17-flow-layout/`）。
 //!
 //! 断言面：40-acceptance.md §一 A1-A4 / B1-B18 / C1-C17 / D1-D4 / E1-E3（共 46 条，
@@ -228,7 +228,7 @@ fn run_flow_labels_in_host(width: f32, count: usize) -> (Rect, Vec<Rect>) {
 
 /// 固定宽宿主内运行 `AdaptiveFlowLayout`（cell 内容 = `available_width × h` exact 项），
 /// 捕获容器 rect、各 cell rect、以及各 `.item` 闭包内读到的 `available_width`（item_w 通道）。
-#[allow(clippy::type_complexity)] // Rc<RefCell<三mut元组>> 捕获槽豁免（navigation_view 先例）
+#[allow(clippy::type_complexity)] // Rc<RefCell<三字段捕获槽>> 豁免（navigation_view 先例）
 fn run_adaptive_exact(
     width: f32,
     layout: AdaptiveFlowLayout,
@@ -365,6 +365,11 @@ fn a2_thin_functions_equal_builders() {
     let (new_outer, new_items) = run_flow_thin_or_new(true, &FLOW_MIXED);
     assert_rect_close(thin_outer, new_outer, "A2 Flow 容器 rect 等价");
     assert_eq!(thin_items.len(), new_items.len(), "A2 Flow 项数相等");
+    assert_eq!(
+        thin_items.len(),
+        FLOW_MIXED.len(),
+        "A2 Flow 项数 == 5（FLOW_MIXED.len()）"
+    );
     for (i, (thin, built)) in thin_items.iter().zip(new_items.iter()).enumerate() {
         assert_rect_close(*thin, *built, &format!("A2 Flow 项 {i} rect 等价"));
     }
@@ -373,6 +378,11 @@ fn a2_thin_functions_equal_builders() {
     let (new_outer, new_cells) = run_adaptive_thin_or_new(true, &H_MIXED);
     assert_rect_close(thin_outer, new_outer, "A2 Adaptive 容器 rect 等价");
     assert_eq!(thin_cells.len(), new_cells.len(), "A2 Adaptive cell 数相等");
+    assert_eq!(
+        thin_cells.len(),
+        H_MIXED.len(),
+        "A2 Adaptive cell 数 == 5（H_MIXED.len()）"
+    );
     for (i, (thin, built)) in thin_cells.iter().zip(new_cells.iter()).enumerate() {
         assert_rect_close(*thin, *built, &format!("A2 Adaptive cell {i} rect 等价"));
     }
@@ -1327,7 +1337,7 @@ fn c11_cell_children_keep_natural_width() {
 
 /// C12：卡内 label 在 cell 宽内换行（长 label 134.188 宽 / cell 高 48；短 label cell 高 16，同行顶对齐）。
 #[test]
-#[allow(clippy::type_complexity)] // Rc<RefCell<三mut元组>> 捕获槽豁免（navigation_view 先例）
+#[allow(clippy::type_complexity)] // Rc<RefCell<三字段捕获槽>> 豁免（navigation_view 先例）
 fn c12_long_label_wraps_within_cell() {
     let captured: Rc<RefCell<(Rect, Vec<Rect>, Vec<Rect>)>> =
         Rc::new(RefCell::new((Rect::NOTHING, Vec::new(), Vec::new())));
@@ -1377,7 +1387,7 @@ fn c12_long_label_wraps_within_cell() {
 
 /// C13：卡内 simple_card 填充（三张卡 2 列；card 宽 155；容器 320×42）。
 #[test]
-#[allow(clippy::type_complexity)] // Rc<RefCell<三mut元组>> 捕获槽豁免（navigation_view 先例）
+#[allow(clippy::type_complexity)] // Rc<RefCell<三字段捕获槽>> 豁免（navigation_view 先例）
 fn c13_simple_card_fills_cell_width() {
     let captured: Rc<RefCell<(Rect, Vec<Rect>, Vec<Rect>)>> =
         Rc::new(RefCell::new((Rect::NOTHING, Vec::new(), Vec::new())));
@@ -1492,7 +1502,7 @@ fn c15_cell_inner_available_width_equals_item_w() {
 
 /// C16：Adaptive 嵌套在 Flow 内仍换行（显式 Wrap 重置；与独立调用同值）。
 #[test]
-#[allow(clippy::type_complexity)] // Rc<RefCell<四mut元组>> 捕获槽豁免（navigation_view 先例）
+#[allow(clippy::type_complexity)] // Rc<RefCell<四字段捕获槽>> 豁免（navigation_view 先例）
 fn c16_adaptive_nested_in_flow_wraps() {
     // 嵌套载体：Flow（10/10，W=320）内包 Adaptive（min150、10/10、1 个长 label cell）
     let nested: Rc<RefCell<(Rect, Rect, Vec<Rect>, Vec<Rect>)>> = Rc::new(RefCell::new((
@@ -1585,7 +1595,7 @@ fn c17_negative_spacing_clamps_to_zero() {
 
 /// D1：容器中心像素 == panel_bg（零额外绘制；采样点落无子项绘制区）。
 #[test]
-#[allow(clippy::type_complexity)] // Rc<RefCell<五mut元组>> 捕获槽豁免（navigation_view 先例）
+#[allow(clippy::type_complexity)] // Rc<RefCell<五字段捕获槽>> 豁免（navigation_view 先例）
 fn d1_container_center_pixel_is_panel_bg() {
     let captured: Rc<RefCell<(Rect, Rect, Rect, Rect, Rect)>> = Rc::new(RefCell::new((
         Rect::NOTHING,
@@ -1749,7 +1759,7 @@ fn d3_container_does_not_steal_clicks() {
 
 /// D4：容器响应类型 = Response、rect == 容器 rect；空闭包高 0。
 #[test]
-#[allow(clippy::type_complexity)] // Rc<RefCell<六mut元组>> 捕获槽豁免（navigation_view 先例）
+#[allow(clippy::type_complexity)] // Rc<RefCell<六字段捕获槽>> 豁免（navigation_view 先例）
 fn d4_container_response_type_and_empty_height() {
     let captured: Rc<RefCell<(Rect, Pos2, Rect, Pos2, Rect, Rect)>> = Rc::new(RefCell::new((
         Rect::NOTHING,
@@ -1895,9 +1905,10 @@ fn e3_adaptive_item_returns_inner_value_and_cell_rect() {
 
 /// 快照夹具（40 §二 / §0）：与断言夹具 `harness_dark` 同构——336×900 窗 +
 /// 零内边距 `CentralPanel` frame（avail 320）、装库样式、Builtin 字体链、
-/// 缺字形替换形；差异 = 换装 `common::snapshot_opts`（基线路由）+ 关无障碍
-/// 检查（静态纯布局无 input 节点）。`.with_theme(theme)` 钉死 S3 dark / S4
-/// light 的底色（panel_bg 填充）。
+/// 缺字形替换形、`common::snapshot_opts`（基线路由）；差异 =
+/// `with_accessibility_check(false)`（静态纯布局无 input 节点）+
+/// `theme` 参数化（`.with_theme(theme)` 钉死 S3 dark / S4 light 的底色，
+/// panel_bg 填充）。
 fn build_snapshot(
     theme: egui::Theme,
     mut add: impl FnMut(&mut Ui) + 'static,

@@ -38,7 +38,7 @@
 //!    - 直接 `ui.label` 在 Flow 容器内是单行原子项（Extend）；**不要**用
 //!      `Label::wrap_mode(TextWrapMode::Wrap)` 作 Flow 项——其多行分支用
 //!      `ui.max_rect().left()` 定位并按行 `allocate_rect`，会压住前项且被 tail
-//!      压住。文本要换行请放进固定宽子 Ui 并显式重置 `wrap_mode`（见第一条）。
+//!      压住。文本要换行请放进固定宽子 Ui 并显式重置 `wrap_mode`（见本坑注第 1 小节）。
 //! 4. **`wrap_mode` / `item_spacing` 作用域隔离**：两者改在
 //!    `allocate_ui_with_layout` 的子 Ui 上，不改父 Ui。
 //! 5. **容器宽度必须 `set_min_width(avail)`**：不设时子 Ui 收缩到内容右缘，
@@ -46,9 +46,12 @@
 //! 6. **Adaptive cell 用 `set_min_width(w)` + `set_max_width(w)`**：只
 //!    `set_min_width` 时内容溢出不收紧、只 `set_max_width` 时内容小于 `w` 时
 //!    cell 会收缩；两者同用得精确 `w`，cell 内 `ui.available_width() = w`。
+//!    cell 用 `Layout::top_down(Align::Min)` 不强拉（不拉伸）直接子控件，
+//!    子控件保持自然宽。
 //! 7. **Adaptive 必须显式 `end_row()`**：egui 自然 wrap 按宽度换行；`max`
 //!    封顶使 `item_w` 变小时同一行会塞入超过 `cols` 个项，故每 `cols` 项用
-//!    `end_row()` 强制换行（判据 `index.is_multiple_of(cols)`）。
+//!    `end_row()` 强制换行（判据 `index.is_multiple_of(cols)`）。`max_w`
+//!    封顶只钳 `item_w`、不重算 `columns`、行尾留白。
 //! 8. **空闭包推进父级 `item_spacing`**：空容器响应 rect 高 0（y 不变），但
 //!    `scope_dyn_shrunk` 的 `advance_cursor_after_rect` 使后续项起点 + 父
 //!    `item_spacing.y`——连续空布局会留出纵向空隙。
