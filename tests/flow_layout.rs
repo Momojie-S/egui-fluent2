@@ -2,8 +2,10 @@
 //! T1 断言先行——设计定稿 `.temp/changes/2026-12-17-flow-layout/`）。
 //!
 //! 断言面：40-acceptance.md §一 A1-A4 / B1-B18 / C1-C17 / D1-D4 / E1-E3（共 46 条，
-//! 值逐字取自 50-plan.md §3 值前置块；几何/常量规格源 10-ui.md §2/§4）。本文件只落
-//! 断言（46 个测试函数）；4 个快照测试函数归 T3（不在此文件）。
+//! 值逐字取自 50-plan.md §3 值前置块；几何/常量规格源 10-ui.md §2/§4）。
+//! 快照面（T3 追加）：40-acceptance.md §二 S1-S4 共 4 个快照测试函数
+//! （`fl-dark-flow-mixed` / `fl-dark-flow-labels` / `fl-dark-adaptive-cards` /
+//! `fl-light-adaptive-clamp`），夹具 `build_snapshot` 与断言夹具同构。
 //!
 //! 确定性来源：`common::context_setup` 装库样式（Builtin 字体链 = Ubuntu-Light，
 //! 由 dev-dependencies 的 eframe `default_fonts` 启用；label/按钮度量以 Builtin
@@ -226,6 +228,7 @@ fn run_flow_labels_in_host(width: f32, count: usize) -> (Rect, Vec<Rect>) {
 
 /// 固定宽宿主内运行 `AdaptiveFlowLayout`（cell 内容 = `available_width × h` exact 项），
 /// 捕获容器 rect、各 cell rect、以及各 `.item` 闭包内读到的 `available_width`（item_w 通道）。
+#[allow(clippy::type_complexity)] // Rc<RefCell<三mut元组>> 捕获槽豁免（navigation_view 先例）
 fn run_adaptive_exact(
     width: f32,
     layout: AdaptiveFlowLayout,
@@ -1324,6 +1327,7 @@ fn c11_cell_children_keep_natural_width() {
 
 /// C12：卡内 label 在 cell 宽内换行（长 label 134.188 宽 / cell 高 48；短 label cell 高 16，同行顶对齐）。
 #[test]
+#[allow(clippy::type_complexity)] // Rc<RefCell<三mut元组>> 捕获槽豁免（navigation_view 先例）
 fn c12_long_label_wraps_within_cell() {
     let captured: Rc<RefCell<(Rect, Vec<Rect>, Vec<Rect>)>> =
         Rc::new(RefCell::new((Rect::NOTHING, Vec::new(), Vec::new())));
@@ -1373,6 +1377,7 @@ fn c12_long_label_wraps_within_cell() {
 
 /// C13：卡内 simple_card 填充（三张卡 2 列；card 宽 155；容器 320×42）。
 #[test]
+#[allow(clippy::type_complexity)] // Rc<RefCell<三mut元组>> 捕获槽豁免（navigation_view 先例）
 fn c13_simple_card_fills_cell_width() {
     let captured: Rc<RefCell<(Rect, Vec<Rect>, Vec<Rect>)>> =
         Rc::new(RefCell::new((Rect::NOTHING, Vec::new(), Vec::new())));
@@ -1487,6 +1492,7 @@ fn c15_cell_inner_available_width_equals_item_w() {
 
 /// C16：Adaptive 嵌套在 Flow 内仍换行（显式 Wrap 重置；与独立调用同值）。
 #[test]
+#[allow(clippy::type_complexity)] // Rc<RefCell<四mut元组>> 捕获槽豁免（navigation_view 先例）
 fn c16_adaptive_nested_in_flow_wraps() {
     // 嵌套载体：Flow（10/10，W=320）内包 Adaptive（min150、10/10、1 个长 label cell）
     let nested: Rc<RefCell<(Rect, Rect, Vec<Rect>, Vec<Rect>)>> = Rc::new(RefCell::new((
@@ -1579,6 +1585,7 @@ fn c17_negative_spacing_clamps_to_zero() {
 
 /// D1：容器中心像素 == panel_bg（零额外绘制；采样点落无子项绘制区）。
 #[test]
+#[allow(clippy::type_complexity)] // Rc<RefCell<五mut元组>> 捕获槽豁免（navigation_view 先例）
 fn d1_container_center_pixel_is_panel_bg() {
     let captured: Rc<RefCell<(Rect, Rect, Rect, Rect, Rect)>> = Rc::new(RefCell::new((
         Rect::NOTHING,
@@ -1742,6 +1749,7 @@ fn d3_container_does_not_steal_clicks() {
 
 /// D4：容器响应类型 = Response、rect == 容器 rect；空闭包高 0。
 #[test]
+#[allow(clippy::type_complexity)] // Rc<RefCell<六mut元组>> 捕获槽豁免（navigation_view 先例）
 fn d4_container_response_type_and_empty_height() {
     let captured: Rc<RefCell<(Rect, Pos2, Rect, Pos2, Rect, Rect)>> = Rc::new(RefCell::new((
         Rect::NOTHING,
@@ -1879,4 +1887,135 @@ fn e3_adaptive_item_returns_inner_value_and_cell_rect() {
     let origin = c.2.min;
     assert_rect(rel(c.2, origin), 0.0, 0.0, 320.0, 20.0);
     assert_rect(rel(c.1, origin), 0.0, 0.0, 155.0, 20.0);
+}
+
+// ---------------------------------------------------------------------------
+// §二 快照 S1-S4（第 2 层，T3）：dark 3 + light 1
+// ---------------------------------------------------------------------------
+
+/// 快照夹具（40 §二 / §0）：与断言夹具 `harness_dark` 同构——336×900 窗 +
+/// 零内边距 `CentralPanel` frame（avail 320）、装库样式、Builtin 字体链、
+/// 缺字形替换形；差异 = 换装 `common::snapshot_opts`（基线路由）+ 关无障碍
+/// 检查（静态纯布局无 input 节点）。`.with_theme(theme)` 钉死 S3 dark / S4
+/// light 的底色（panel_bg 填充）。
+fn build_snapshot(
+    theme: egui::Theme,
+    mut add: impl FnMut(&mut Ui) + 'static,
+) -> egui_kittest::Harness<'static, ()> {
+    let fill = egui_fluent2::palette(theme).panel_bg;
+    egui_kittest::Harness::builder()
+        .allow_missing_glyphs()
+        .with_size(vec2(336.0, 900.0))
+        .with_theme(theme)
+        .with_options(common::snapshot_opts().clone())
+        .with_accessibility_check(false)
+        .with_context_setup(common::context_setup)
+        .build_ui(move |ui| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE.fill(fill))
+                .show(ui, |ui| add(ui));
+        })
+}
+
+/// S1 `fl-dark-flow-mixed`（40 §二表逐字）：dark；Flow 默认（10/10）；宿主
+/// W=320；7 项混合（Save 50.75×32 / item0 / item1 / 固定宽子 Ui 80×42 内含
+/// box+sub / Open 56.625×32 / item2 / item3）。预期 outer 320×68；行1 y=0
+/// 五顶（末项右缘 300.125≤320），行2 y=52 两项（correction1.log S1）。
+/// 覆盖面：换行 + 行高差（42/32/16）+ 行内顶对齐 + 行列距 10 + 可绘制混合项。
+#[test]
+fn snapshot_fl_dark_flow_mixed() {
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut harness = build_snapshot(egui::Theme::Dark, |ui| {
+        let _ = fixed_host(ui, 320.0, |ui| {
+            FlowLayout::new().show(ui, |ui| {
+                egui_fluent2::standard_button(ui, "Save");
+                ui.label("item0");
+                ui.label("item1");
+                ui.allocate_ui_with_layout(vec2(80.0, 44.0), Layout::top_down(Align::Min), |ui| {
+                    ui.set_min_width(80.0);
+                    ui.set_max_width(80.0);
+                    ui.label("box");
+                    ui.label("sub");
+                });
+                egui_fluent2::standard_button(ui, "Open");
+                ui.label("item2");
+                ui.label("item3");
+            });
+        });
+    });
+    harness.run();
+    harness.snapshot("fl-dark-flow-mixed");
+}
+
+/// S2 `fl-dark-flow-labels`（40 §二表逐字）：dark；Flow 默认；宿主 W=320；
+/// 8 个 `ui.label("itemN")`（Extend 单行原子项 36.375×16）→ 首行 7 个 +
+/// 第 2 行 1 个，outer 320×42（correction1.log S2）。覆盖面：label 两行排布
+/// 不重叠 + 等距 + 换行。
+#[test]
+fn snapshot_fl_dark_flow_labels() {
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut harness = build_snapshot(egui::Theme::Dark, |ui| {
+        let _ = fixed_host(ui, 320.0, |ui| {
+            FlowLayout::new().show(ui, |ui| {
+                for i in 0..8 {
+                    ui.label(format!("item{i}"));
+                }
+            });
+        });
+    });
+    harness.run();
+    harness.snapshot("fl-dark-flow-labels");
+}
+
+/// S3 `fl-dark-adaptive-cards`（40 §二表逐字）：dark；Adaptive min150（默认
+/// 10/10）；宿主 W=320；5 个 `simple_card(ui, |ui| ui.label("卡片 N"))` →
+/// 2 列 155×16 卡墙（cell y=0/26/52），outer 320×68（correction1.log S3）。
+/// 覆盖面：等宽卡列 + 卡内文字左对齐 + 2 列 3 行。
+#[test]
+fn snapshot_fl_dark_adaptive_cards() {
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut harness = build_snapshot(egui::Theme::Dark, |ui| {
+        let _ = fixed_host(ui, 320.0, |ui| {
+            AdaptiveFlowLayout::new()
+                .widget_minimum_width(150.0)
+                .show(ui, |flow| {
+                    for i in 0..5 {
+                        flow.item(|ui| {
+                            egui_fluent2::simple_card(ui, |ui| {
+                                ui.label(format!("卡片 {i}"));
+                            });
+                        });
+                    }
+                });
+        });
+    });
+    harness.run();
+    harness.snapshot("fl-dark-adaptive-cards");
+}
+
+/// S4 `fl-light-adaptive-clamp`（40 §二表逐字）：light；Adaptive min150 +
+/// max120（默认 10/10）；宿主 W=320；5 个 `simple_card` → 2 列 120×16、
+/// outer 320×68、行尾留白 70（320−(2×120+10)）（correction1.log S4）。
+/// 覆盖面：封顶后列数不变 + 行尾留白 + light 底。
+#[test]
+fn snapshot_fl_light_adaptive_clamp() {
+    let _guard = RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut harness = build_snapshot(egui::Theme::Light, |ui| {
+        let _ = fixed_host(ui, 320.0, |ui| {
+            AdaptiveFlowLayout::new()
+                .widget_minimum_width(150.0)
+                .widget_maximum_width(120.0)
+                .show(ui, |flow| {
+                    for i in 0..5 {
+                        flow.item(|ui| {
+                            egui_fluent2::simple_card(ui, |ui| {
+                                ui.label(format!("卡片 {i}"));
+                            });
+                        });
+                    }
+                });
+        });
+    });
+    harness.run();
+    harness.snapshot("fl-light-adaptive-clamp");
 }
