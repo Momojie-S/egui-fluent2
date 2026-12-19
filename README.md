@@ -71,6 +71,7 @@ let p = palette(ctx.theme());
 | `settings_card`（+ `switch_setting_card` / `range_setting_card` / `push_setting_card` / `primary_push_setting_card` / `hyperlink_setting_card` / `combo_box_setting_card` 预装组装六函数） | 设置卡：图标 + Header/Description 双行 + 动作区闭包槽、双形态（静态/可点击）、476/286 双阈值换向（WCT SettingsCard 规范）；预装档组装函数 = 静态卡 + 现役内件（开关/滑杆+值标签/标准钮/主色钮/超链接/下拉）的便捷封装，卡本体恒静态交互归内件（qfw 五件对位） |
 | `card` / `simple_card` | 卡片地基：通用卡容器两档——可点击卡（卡系三态底色档 + 焦点环 + 必填 a11y 名通道 + `clicked()`）与纯静态卡（`expander_content_bg` 底），内容闭包自管布局（官方 CardBackground/CardStroke 色刷锚） |
 | `separator` / `separator_vertical` | 分隔线：横/竖 1px hairline（`divider` 专槽）、交叉方向前后间隙各 1（总占高/宽恒 3 与参数无关）、`Role::Splitter` a11y 节点 |
+| `flow_layout` / `FlowLayout`、`adaptive_flow_layout` / `AdaptiveFlowLayout`（+ `AdaptiveFlowLayoutUi`） | 流式布局两入口：FlowLayout 左到右排项、放不下（严格 `>`）换行、行高取行内最高项、项左上对齐保持自然尺寸（默认间距 10/10，固定宽子 Ui 内须重置 wrap_mode 才换行）；AdaptiveFlowLayout 按最小项宽（默认 200）算每行列数、均分可用宽为等宽卡（可最大宽封顶不重算列数）、每 cell 固定宽内容自然高（间距 10/10，默认无封顶）；零绘制纯布局、无动画（qfw FlowLayout / AdaptiveFlowLayout 直译——非官方形态，opt-in） |
 | `label_caption` ~ `label_display` | 字阶九档薄函数族：官方 Typography ramp 全档（Caption 12 / Body 14 / Body Strong / Body Large 18 / Body Large Strong / Subtitle 20 / Title 28 / Title Large 40 / Display 68），Semibold 档 ui-bold 映射、色不预设 |
 | `toggle_switch` / `toggle_switch_labeled` | 开关：纯开关件（40×30 独立命中，卡片/行内装配）与整行带 label 两形态、40×20 胶囊轨道 + 圆 knob 双态、On accent 底 + 位移动画（Fluent 规格） |
 | `settings_expander`（+ `settings_expander_item`） | 设置卡展开器：header 行 + 可展开子项区、平移+裁切展开动画、子项档卡（WCT SettingsExpander 规范） |

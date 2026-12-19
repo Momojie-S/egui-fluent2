@@ -1,5 +1,5 @@
 //! Fluent 流式布局（qfw FlowLayout / AdaptiveFlowLayout 直译；非官方形态 opt-in）。
-//! 规格真源：docs/dev/components/flow-layout.md（设计期：10-ui / 20-api）。
+//! 规格真源：docs/dev/components/flow-layout.md。
 //!
 //! 两个入口（纯布局、零绘制、零状态、无 a11y 语义）：
 //!
